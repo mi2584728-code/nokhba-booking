@@ -7,11 +7,11 @@
   <meta name="description" content="احجز مقعدك في حصص مركز النخبة التعليمي: مجموعات صغيرة، مدرسين متخصصين، ومتابعة أسبوعية." />
   <meta name="theme-color" content="#0f4c46" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f4c46'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Tahoma' fill='white' text-anchor='middle'%3E%D9%86%3C/text%3E%3C/svg%3E" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="icon-180.png" />
   <link rel="stylesheet" href="style.css" />
   <script src="theme.js"></script>
 </head>
@@ -21,43 +21,44 @@
       <span class="brand-mark">ن</span>
       <span class="brand-text">
         <strong>مركز النخبة</strong>
-        <small>حصص صغيرة ومتابعة فردية</small>
+        <small data-i18n="heroTag">حصص صغيرة ومتابعة فردية</small>
       </span>
     </a>
     <div class="topbar-actions">
+      <button class="theme-btn" id="lang-toggle" type="button" onclick="toggleLanguage()">EN</button>
       <button class="theme-btn" id="theme-toggle" type="button">ليلي</button>
-      <button class="install-btn" id="install-app" type="button" hidden onclick="installApp()">ثبّت التطبيق</button>
-      <a class="admin-link" href="admin.html">لوحة الإدارة</a>
+      <button class="install-btn" id="install-app" type="button" hidden onclick="installApp()" data-i18n="installBtn">ثبّت التطبيق</button>
+      <a class="admin-link" href="admin.html" data-i18n="adminLink">لوحة الإدارة</a>
     </div>
   </header>
 
   <main>
     <section class="hero">
-      <span class="hero-tag">التسجيل مفتوح للترم الثاني</span>
-      <h1>احجز مقعدك في الحصة القادمة</h1>
-      <p>مجموعات من ١٢ طالب بالكتير، مدرسين متخصصين، وتقرير أسبوعي لولي الأمر.</p>
-      <a class="btn btn-primary" href="#sessions">شوف الحصص المتاحة</a>
+      <span class="hero-tag" data-i18n="heroTag">التسجيل مفتوح للترم الثاني</span>
+      <h1 data-i18n="heroTitle">احجز مقعدك في الحصة القادمة</h1>
+      <p data-i18n="heroLead">مجموعات من ١٢ طالب بالكتير، مدرسين متخصصين، وتقرير أسبوعي لولي الأمر.</p>
+      <a class="btn btn-primary" href="#sessions" data-i18n="heroCta">شوف الحصص المتاحة</a>
 
       <div class="hero-stats">
         <div>
           <strong id="stat-students">0</strong>
-          <span>طالب مسجل</span>
+          <span data-i18n="statStudents">طالب مسجل</span>
         </div>
         <div>
           <strong id="stat-sessions">0</strong>
-          <span>حصة أسبوعيًا</span>
+          <span data-i18n="statSessions">حصة أسبوعيًا</span>
         </div>
         <div>
           <strong id="stat-seats">0</strong>
-          <span>مقعد متاح</span>
+          <span data-i18n="statSeats">مقعد متاح</span>
         </div>
       </div>
     </section>
 
     <section class="sessions" id="sessions">
       <div class="section-head">
-        <h2>الحصص المتاحة</h2>
-        <p>اختار الصف عشان تشوف حصصه، وبعدها اضغط احجز.</p>
+        <h2 data-i18n="sessionsTitle">الحصص المتاحة</h2>
+        <p data-i18n="sessionsSub">اختار الصف عشان تشوف حصصه، وبعدها اضغط احجز.</p>
       </div>
 
       <div class="filters" id="grade-filters"></div>
@@ -68,9 +69,9 @@
   <footer class="site-footer">
     <strong id="footer-name">مركز النخبة التعليمي</strong>
     <div id="footer-address">شارع النصر، أمام مسجد النور</div>
-    <div>للحجز والاستفسار: <span id="footer-phone">0100 123 4567</span></div>
+    <div><span data-i18n="footerBook">للحجز والاستفسار:</span> <span id="footer-phone">0100 123 4567</span></div>
     <div style="margin-top: 10px">
-      <a href="admin.html">لوحة الإدارة</a>
+      <a href="admin.html" data-i18n="adminLink">لوحة الإدارة</a>
     </div>
   </footer>
 
@@ -80,8 +81,8 @@
     <div class="sheet-handle"></div>
     <div class="sheet-head">
       <div>
-        <h2 id="sheet-title">تأكيد الحجز</h2>
-        <p id="sheet-subtitle">املأ البيانات وسيتم حجز المقعد فورًا.</p>
+        <h2 id="sheet-title" data-i18n="sheetTitle">تأكيد الحجز</h2>
+        <p id="sheet-subtitle" data-i18n="sheetSubtitle">املأ البيانات وسيتم حجز المقعد فورًا.</p>
       </div>
       <button class="icon-btn" id="close-sheet" type="button" aria-label="إغلاق">✕</button>
     </div>
@@ -90,78 +91,79 @@
       <div class="form-error" id="form-error" hidden></div>
 
       <div class="field">
-        <label for="student-name">اسم الطالب</label>
-        <input id="student-name" name="name" type="text" placeholder="الاسم ثلاثي" autocomplete="name" />
+        <label for="student-name" data-i18n="labelName">اسم الطالب</label>
+        <input id="student-name" name="name" type="text" data-i18n-placeholder="placeholderName" placeholder="الاسم ثلاثي" autocomplete="name" />
       </div>
 
       <div class="field">
-        <label for="student-phone">رقم الموبايل</label>
+        <label for="student-phone" data-i18n="labelPhone">رقم الموبايل</label>
         <input id="student-phone" name="phone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" maxlength="11" />
-        <div class="field-hint">11 رقم يبدأ بـ 01، بنستخدمه للتواصل وتأكيد الحضور.</div>
+        <div class="field-hint" data-i18n="phoneHint">11 رقم يبدأ بـ 01، بنستخدمه للتواصل وتأكيد الحضور.</div>
       </div>
 
       <div class="field">
-        <label for="student-grade">الصف الدراسي</label>
+        <label for="student-grade" data-i18n="labelGrade">الصف الدراسي</label>
         <input id="student-grade" type="text" readonly />
       </div>
 
       <div class="field">
-        <label for="session-name">الحصة</label>
+        <label for="session-name" data-i18n="labelSession">الحصة</label>
         <input id="session-name" type="text" readonly />
       </div>
 
       <div class="field">
-        <label for="package-select">طريقة الدفع</label>
+        <label for="package-select" data-i18n="labelPayment">طريقة الدفع</label>
         <select id="package-select">
-          <option value="">حصة واحدة — الدفع عند الحضور</option>
+          <option value="" data-i18n="paySingle">حصة واحدة — الدفع عند الحضور</option>
         </select>
-        <div class="field-hint">الباقة بتوفر فلوس، والحصص بتتخصم من رصيدك حصة بحصة.</div>
+        <div class="field-hint" data-i18n="payHint">الباقة بتوفر فلوس، والحصص بتتخصم من رصيدك حصة بحصة.</div>
       </div>
 
       <div class="field">
-        <label for="discount-code">كود الخصم (اختياري)</label>
-        <input id="discount-code" type="text" placeholder="مثال: WELCOME10" autocomplete="off" />
+        <label for="discount-code" data-i18n="labelDiscount">كود الخصم (اختياري)</label>
+        <input id="discount-code" type="text" data-i18n-placeholder="placeholderDiscount" placeholder="مثال: WELCOME10" autocomplete="off" />
       </div>
 
       <div class="summary-line">
-        <span>المطلوب عند الحضور</span>
+        <span data-i18n="priceLabel">المطلوب عند الحضور</span>
         <b id="session-price">0 ج.م</b>
       </div>
 
-      <button class="btn btn-solid btn-block" type="submit">تأكيد الحجز</button>
+      <button class="btn btn-solid btn-block" type="submit" data-i18n="submit">تأكيد الحجز</button>
     </form>
   </section>
 
   <div class="confirmation" id="confirmation" hidden>
     <div class="confirm-card">
       <div class="confirm-icon">✓</div>
-      <h2>تم حجز المقعد</h2>
-      <p>احتفظ برقم الحجز، هتحتاجه عند الاستفسار أو التعديل.</p>
+      <h2 data-i18n="confirmTitle">تم حجز المقعد</h2>
+      <p data-i18n="confirmLead">احتفظ برقم الحجز، هتحتاجه عند الاستفسار أو التعديل.</p>
 
       <div class="ref-box">
-        <span>رقم الحجز</span>
+        <span data-i18n="refLabel">رقم الحجز</span>
         <strong id="confirm-ref">NK-0000</strong>
       </div>
 
       <div class="confirm-list">
-        <div><span>الطالب</span><b id="confirm-name">—</b></div>
-        <div><span>الحصة</span><b id="confirm-session">—</b></div>
-        <div><span>المدرس</span><b id="confirm-teacher">—</b></div>
-        <div><span>الميعاد</span><b id="confirm-time">—</b></div>
-        <div><span>المبلغ</span><b id="confirm-price">—</b></div>
-        <div id="confirm-extra-row" hidden><span>الباقة / الخصم</span><b id="confirm-extra">—</b></div>
+        <div><span data-i18n="rowStudent">الطالب</span><b id="confirm-name">—</b></div>
+        <div><span data-i18n="rowSession">الحصة</span><b id="confirm-session">—</b></div>
+        <div><span data-i18n="rowTeacher">المدرس</span><b id="confirm-teacher">—</b></div>
+        <div><span data-i18n="rowTime">الميعاد</span><b id="confirm-time">—</b></div>
+        <div><span data-i18n="rowAmount">المبلغ</span><b id="confirm-price">—</b></div>
+        <div id="confirm-extra-row" hidden><span data-i18n="rowExtra">الباقة / الخصم</span><b id="confirm-extra">—</b></div>
       </div>
 
       <div class="confirm-actions">
-        <button class="btn btn-solid btn-block" id="copy-ref" type="button">نسخ رقم الحجز</button>
-        <a class="btn btn-wa btn-block" id="whatsapp-details" href="#" target="_blank" rel="noopener">إرسال التفاصيل على واتساب</a>
-        <a class="btn btn-soft btn-block" id="student-card" href="#">كارت الطالب بكود الحضور</a>
-        <button class="btn btn-soft btn-block" id="book-another" type="button">حجز حصة تانية</button>
+        <button class="btn btn-solid btn-block" id="copy-ref" type="button" data-i18n="copyRef">نسخ رقم الحجز</button>
+        <a class="btn btn-wa btn-block" id="whatsapp-details" href="#" target="_blank" rel="noopener" data-i18n="waDetails">إرسال التفاصيل على واتساب</a>
+        <a class="btn btn-soft btn-block" id="student-card" href="#" data-i18n="cardLink">كارت الطالب بكود الحضور</a>
+        <button class="btn btn-soft btn-block" id="book-another" type="button" data-i18n="bookAnother">حجز حصة تانية</button>
       </div>
     </div>
   </div>
 
   <script src="store.js"></script>
+  <script src="i18n.js"></script>
   <script src="script.js"></script>
   <script src="pwa.js"></script>
 </body>
