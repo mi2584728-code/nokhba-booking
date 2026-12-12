@@ -5,6 +5,7 @@ let activeView = 'today';
 let searchTerm = '';
 let attendanceSessionId = data.sessions[0].id;
 let activeStudentId = null;
+let showArchived = false;
 
 function byId(id) {
   return document.getElementById(id);
@@ -166,12 +167,15 @@ function studentRows(students) {
 function filterStudents() {
   const term = searchKey(searchTerm);
   const digits = searchTerm.replace(/[^0-9]/g, '');
+  const visible = data.students.filter(function (student) {
+    return showArchived || !student.archived;
+  });
 
   if (!term && !digits) {
-    return data.students;
+    return visible;
   }
 
-  return data.students.filter(function (student) {
+  return visible.filter(function (student) {
     const byName = term && searchKey(student.name).indexOf(term) !== -1;
     const byPhone = digits && student.phone.indexOf(digits) !== -1;
     return Boolean(byName || byPhone);
@@ -219,7 +223,8 @@ function renderStudents() {
     '</div>' +
     '<div class="block-title">' + (searchTerm ? 'نتيجة البحث' : 'كل الطلاب') + ' <small id="student-count"></small>' +
     '<button class="small-btn" id="import-students" type="button">استيراد CSV</button>' +
-    '<button class="small-btn" id="export-students" type="button">تصدير CSV</button></div>' +
+    '<button class="small-btn" id="export-students" type="button">تصدير CSV</button>' +
+    '<button class="small-btn" id="toggle-archived" type="button">' + (showArchived ? 'إخفاء المؤرشفين' : 'المؤرشفين') + '</button></div>' +
     '<input id="import-file" type="file" accept=".csv,text/csv" hidden />' +
     '<div id="student-list"></div>';
 
@@ -230,6 +235,10 @@ function renderStudents() {
     byId('import-file').click();
   });
   byId('import-file').addEventListener('change', readImportFile);
+  byId('toggle-archived').addEventListener('click', function () {
+    showArchived = !showArchived;
+    renderStudents();
+  });
 
   let timer = null;
 
@@ -917,6 +926,67 @@ function bindReceiptSection(student) {
   });
 }
 
+/* Notes on a student: level, behaviour, a follow-up for next time. */
+function noteSection(student) {
+  const notes = (student.notes || []).slice(0, 8).map(function (note) {
+    const at = new Date(note.at);
+    const day = at.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+    return '<div class="log-row"><span>' + note.text + '</span><small>' + day + '</small></div>';
+  }).join('');
+
+  return '<div class="block-title">ملاحظات <small>' + (student.notes || []).length + '</small></div>' +
+    '<div class="panel log-list">' +
+    '<div class="note-box">' +
+    '<label class="visually-hidden" for="note-text">ملاحظة جديدة</label>' +
+    '<textarea class="text-input" id="note-text" rows="2" placeholder="ملاحظة عن الطالب (المستوى، السلوك، متابعة)"></textarea>' +
+    '<button class="small-btn is-active" id="note-save" type="button">حفظ الملاحظة</button>' +
+    '</div>' +
+    (notes || '<div class="row"><div class="row-main"><small>مفيش ملاحظات لسه.</small></div></div>') +
+    '</div>';
+}
+
+function bindNoteSection(student) {
+  const button = byId('note-save');
+
+  if (!button) {
+    return;
+  }
+
+  button.addEventListener('click', function () {
+    const box = byId('note-text');
+    const note = addStudentNote(data, student.id, box.value);
+
+    if (!note) {
+      showToast('اكتب الملاحظة الأول');
+      return;
+    }
+
+    logAction(data, 'note', 'ملاحظة على ' + student.name);
+    renderStudent();
+    showToast('الملاحظة اتحفظت');
+  });
+}
+
+function exportStudentJson(student) {
+  const payload = {
+    student: student,
+    balance: studentBalance(data, student.id),
+    bookings: bookingsOfStudent(data, student.id),
+    receipts: receiptsOfStudent(data, student.id),
+    notes: student.notes || []
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = 'student-' + codeOf(student) + '.json';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 function renderStudent() {
   const student = findStudent(data, activeStudentId);
 
@@ -957,6 +1027,8 @@ function renderStudent() {
     '<a class="small-btn" href="report.html?student=' + student.id + '">تقرير شهري</a>' +
     '<a class="small-btn" href="weekly.html?student=' + student.id + '">تقرير أسبوعي</a>' +
     '<a class="wa-btn" href="' + whatsappLink(student.phone, reminderMessage(data, rows[rows.length - 1] || { studentId: student.id, sessionId: data.sessions[0].id, ref: '' })) + '" target="_blank" rel="noopener">واتساب</a>' +
+    '<button class="small-btn" id="export-student" type="button">تصدير بياناته</button>' +
+    '<button class="small-btn" id="archive-student" type="button">' + (student.archived ? 'إرجاع للقائمة' : 'أرشفة') + '</button>' +
     '</div>' +
     '<div class="stat-grid">' +
     '<div class="stat-card"><span>حضر</span><strong>' + present + '</strong></div>' +
@@ -970,11 +1042,25 @@ function renderStudent() {
     (absent > 0
       ? '<div class="absence-note">' + absent + ' غياب مسجل. اضغط "إبلاغ" جنب الحصة عشان تبعت رسالة واتساب لولي الأمر.</div>'
       : '') +
+    noteSection(student) +
     '<div class="block-title">حجوزات الطالب <small>' + rows.length + ' حصة</small></div>' +
     '<div class="panel">' + bookingRows + '</div>';
 
   byId('student-back').addEventListener('click', function () {
     switchView('students');
+  });
+
+  bindNoteSection(student);
+
+  byId('export-student').addEventListener('click', function () {
+    exportStudentJson(student);
+  });
+
+  byId('archive-student').addEventListener('click', function () {
+    setStudentArchived(data, student.id, !student.archived);
+    logAction(data, 'student', (student.archived ? 'أرشفة: ' : 'إرجاع: ') + student.name);
+    renderStudent();
+    showToast(student.archived ? 'الطالب اتأرشف' : 'الطالب رجع للقائمة');
   });
 
   bindQuizSection(student);
