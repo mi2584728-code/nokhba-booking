@@ -516,6 +516,7 @@ function loadStore() {
       data.gate = data.gate || [];
       data.expenses = data.expenses || [];
       data.dayCloses = data.dayCloses || [];
+      data.requests = data.requests || [];
       data.studentCounter = data.studentCounter || 100;
       return data;
     } catch (error) {
@@ -637,6 +638,44 @@ function expenseTotal(data, monthKey) {
   return expensesOfMonth(data, monthKey).reduce(function (sum, item) {
     return sum + item.amount;
   }, 0);
+}
+
+/* Teacher requests: reschedules and notes that need the admin to look. */
+function addTeacherRequest(data, form) {
+  data.requests = data.requests || [];
+
+  const row = {
+    id: 'rq-' + Date.now().toString(36),
+    at: new Date().toISOString(),
+    teacher: form.teacher,
+    sessionId: form.sessionId || '',
+    kind: form.kind || 'reschedule',
+    text: String(form.text || '').trim(),
+    status: 'open'
+  };
+
+  data.requests.push(row);
+  logAction(data, 'request', 'طلب من ' + row.teacher + ': ' + row.text);
+  saveStore(data);
+  return row;
+}
+
+function openRequests(data) {
+  return (data.requests || []).filter(function (row) {
+    return row.status === 'open';
+  }).sort(function (a, b) {
+    return a.at < b.at ? 1 : -1;
+  });
+}
+
+function resolveRequest(data, requestId, status) {
+  (data.requests || []).forEach(function (row) {
+    if (row.id === requestId) {
+      row.status = status;
+    }
+  });
+  saveStore(data);
+  return openRequests(data);
 }
 
 /* End-of-day cash close: what the books say against what is in the drawer. */
