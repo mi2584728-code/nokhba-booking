@@ -4,9 +4,22 @@ const data = loadStore();
 
 let activeGrade = 'all';
 let selectedSessionId = null;
+let lastResult = null;
 
 function byId(id) {
   return document.getElementById(id);
+}
+
+function subjectOf(session) {
+  return lang === 'en' && session.subjectEn ? session.subjectEn : session.subject;
+}
+
+function gradeOf(session) {
+  return lang === 'en' && session.gradeEn ? session.gradeEn : session.grade;
+}
+
+function sessionTime(session) {
+  return dayName(session.day) + ' · ' + clockTime(session.time);
 }
 
 function renderCentre() {
@@ -34,7 +47,7 @@ function renderFilters() {
   const box = byId('grade-filters');
 
   box.innerHTML = gradeList().map(function (grade) {
-    const label = grade === 'all' ? 'كل الصفوف' : grade;
+    const label = grade === 'all' ? t('filterAll') : gradeOf(findSessionByGrade(grade));
     const active = grade === activeGrade ? ' is-active' : '';
     return '<button type="button" class="chip' + active + '" data-grade="' + grade + '">' + label + '</button>';
   }).join('');
@@ -46,6 +59,10 @@ function renderFilters() {
       renderSessions();
     });
   });
+}
+
+function findSessionByGrade(grade) {
+  return data.sessions.find(function (session) { return session.grade === grade; });
 }
 
 function capacityClass(left, capacity) {
@@ -64,29 +81,29 @@ function sessionCard(session) {
   const left = seatsLeft(data, session.id);
   const taken = session.capacity - left;
   const percent = Math.round((taken / session.capacity) * 100);
-  const seatsLabel = left === 0 ? 'العدد مكتمل' : left + ' مقعد متاح';
+  const seatsLabel = left === 0 ? t('seatsFull') : t('seatsLeft', { n: left });
   const button = left === 0
-    ? '<button class="btn-book" type="button" disabled>مكتمل</button>'
-    : '<button class="btn-book" type="button" data-book="' + session.id + '">احجز</button>';
+    ? '<button class="btn-book" type="button" disabled>' + t('bookFull') + '</button>'
+    : '<button class="btn-book" type="button" data-book="' + session.id + '">' + t('book') + '</button>';
 
   return [
     '<article class="session-card">',
     '  <div class="session-top">',
-    '    <span class="subject-chip">' + session.subject + '</span>',
-    '    <span class="grade-chip">' + session.grade + '</span>',
+    '    <span class="subject-chip">' + subjectOf(session) + '</span>',
+    '    <span class="grade-chip">' + gradeOf(session) + '</span>',
     '  </div>',
     '  <h3 class="session-title">' + session.teacher + '</h3>',
     '  <div class="session-meta">',
-    '    <span><i class="meta-dot"></i>' + formatDay(session.day) + '</span>',
-    '    <span>' + session.time + '</span>',
+    '    <span><i class="meta-dot"></i>' + dayName(session.day) + '</span>',
+    '    <span>' + clockTime(session.time) + '</span>',
     '    <span>' + seatsLabel + '</span>',
     '  </div>',
     '  <div class="capacity">',
     '    <div class="capacity-bar' + capacityClass(left, session.capacity) + '"><i style="width: ' + percent + '%"></i></div>',
-    '    <div class="capacity-text"><span>محجوز <b>' + taken + '</b> من ' + session.capacity + '</span><span>' + percent + '%</span></div>',
+    '    <div class="capacity-text"><span>' + t('bookedOf', { taken: taken, capacity: session.capacity }) + '</span><span>' + percent + '%</span></div>',
     '  </div>',
     '  <div class="session-foot">',
-    '    <div class="price"><strong>' + session.price + ' ج.م</strong><small>للحصة الواحدة</small></div>',
+    '    <div class="price"><strong>' + money(session.price) + '</strong><small>' + t('perSession') + '</small></div>',
     button,
     '  </div>',
     '</article>'
@@ -100,7 +117,7 @@ function renderSessions() {
     : data.sessions.filter(function (session) { return session.grade === activeGrade; });
 
   if (rows.length === 0) {
-    list.innerHTML = '<div class="empty-state">مفيش حصص متاحة للصف ده حاليًا.</div>';
+    list.innerHTML = '<div class="empty-state">' + t('emptySessions') + '</div>';
     return;
   }
 
@@ -113,35 +130,17 @@ function renderSessions() {
   });
 }
 
-function openSheet(sessionId) {
-  const session = findSession(data, sessionId);
-
-  if (!session) {
-    return;
-  }
-
-  byId('booking-form').reset();
-  selectedSessionId = session.id;
-  byId('student-grade').value = session.grade;
-  byId('session-name').value = session.subject + ' — ' + formatDay(session.day) + ' ' + session.time;
-  byId('session-price').textContent = session.price + ' ج.م';
-  byId('form-error').hidden = true;
-  renderPackageOptions(session);
-  updatePrice();
-
-  byId('sheet-backdrop').hidden = false;
-  byId('booking-sheet').hidden = false;
-  byId('student-name').focus();
-}
-
 function renderPackageOptions(session) {
   const select = byId('package-select');
   const options = data.packages.map(function (item) {
     const saving = session.price * item.sessions - item.price;
-    return '<option value="' + item.id + '">' + item.name + ' — ' + item.price + ' ج.م (توفر ' + saving + ' ج.م)</option>';
+    const name = lang === 'en' && item.nameEn ? item.nameEn : item.name;
+    return '<option value="' + item.id + '">' +
+      t('packageOption', { name: name, price: money(item.price), saving: money(saving) }) +
+      '</option>';
   }).join('');
 
-  select.innerHTML = '<option value="">حصة واحدة — الدفع عند الحضور</option>' + options;
+  select.innerHTML = '<option value="">' + t('paySingle') + '</option>' + options;
 }
 
 function currentPrice() {
@@ -156,7 +155,40 @@ function currentPrice() {
 }
 
 function updatePrice() {
-  byId('session-price').textContent = currentPrice() + ' ج.م';
+  byId('session-price').textContent = money(currentPrice());
+}
+
+function openSheet(sessionId) {
+  const session = findSession(data, sessionId);
+
+  if (!session) {
+    return;
+  }
+
+  byId('booking-form').reset();
+  selectedSessionId = session.id;
+  byId('student-grade').value = gradeOf(session);
+  byId('session-name').value = subjectOf(session) + ' — ' + sessionTime(session);
+  byId('form-error').hidden = true;
+  renderPackageOptions(session);
+  updatePrice();
+
+  byId('sheet-backdrop').hidden = false;
+  byId('booking-sheet').hidden = false;
+  byId('student-name').focus();
+}
+
+function refreshSheet() {
+  const session = findSession(data, selectedSessionId);
+
+  if (!session) {
+    return;
+  }
+
+  byId('student-grade').value = gradeOf(session);
+  byId('session-name').value = subjectOf(session) + ' — ' + sessionTime(session);
+  renderPackageOptions(session);
+  updatePrice();
 }
 
 function closeSheet() {
@@ -183,11 +215,11 @@ function readForm() {
 
 function validate(form) {
   if (form.name.length < 3) {
-    return 'اكتب اسم الطالب كامل.';
+    return t('errName');
   }
 
   if (!/^01[0-9]{9}$/.test(form.phone)) {
-    return 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01.';
+    return t('errPhone');
   }
 
   return '';
@@ -207,10 +239,11 @@ function handleSubmit(event) {
   const result = addBooking(data, form);
 
   if (result.error) {
-    showError(result.error);
+    showError(lang === 'en' && result.error === 'كود الخصم غير صحيح' ? t('errDiscount') : result.error);
     return;
   }
 
+  lastResult = result;
   closeSheet();
   renderStats();
   renderSessions();
@@ -222,25 +255,26 @@ function showConfirmation(result) {
 
   byId('confirm-ref').textContent = result.booking.ref;
   byId('confirm-name').textContent = result.student.name;
-  byId('confirm-session').textContent = session.subject + ' — ' + session.grade;
+  byId('confirm-session').textContent = subjectOf(session) + ' — ' + gradeOf(session);
   byId('confirm-teacher').textContent = session.teacher;
-  byId('confirm-time').textContent = formatDay(session.day) + ' — ' + session.time;
-  byId('confirm-price').textContent = bookingPrice(data, result.booking) + ' ج.م';
+  byId('confirm-time').textContent = dayName(session.day) + ' — ' + clockTime(session.time);
+  byId('confirm-price').textContent = money(bookingPrice(data, result.booking));
+  byId('whatsapp-details').href = whatsappLink(data.centre.phone, bookingMessage(data, result.booking));
+  byId('student-card').href = 'card.html?code=' + codeOf(result.student);
 
   const extra = byId('confirm-extra');
   const extraRow = byId('confirm-extra-row');
 
   if (result.purchase) {
-    extra.textContent = result.purchase.sessions + ' حصص — باقي ' + result.purchase.sessionsLeft + ' حصص';
+    extra.textContent = t('packageExtra', { sessions: result.purchase.sessions, left: result.purchase.sessionsLeft });
     extraRow.hidden = false;
   } else if (bookingPrice(data, result.booking) !== session.price) {
-    extra.textContent = 'خصم ' + (session.price - bookingPrice(data, result.booking)) + ' ج.م';
+    extra.textContent = t('discountExtra', { amount: money(session.price - bookingPrice(data, result.booking)) });
     extraRow.hidden = false;
   } else {
     extraRow.hidden = true;
   }
-  byId('whatsapp-details').href = whatsappLink(data.centre.phone, bookingMessage(data, result.booking));
-  byId('student-card').href = 'card.html?code=' + codeOf(result.student);
+
   byId('confirmation').hidden = false;
   byId('confirmation').scrollTop = 0;
 }
@@ -250,8 +284,8 @@ function copyReference() {
   const button = byId('copy-ref');
 
   const done = function () {
-    button.textContent = 'تم النسخ ✓';
-    setTimeout(function () { button.textContent = 'نسخ رقم الحجز'; }, 2000);
+    button.textContent = t('copied');
+    setTimeout(function () { button.textContent = t('copyRef'); }, 2000);
   };
 
   if (navigator.clipboard) {
@@ -268,6 +302,21 @@ function bookAnother() {
 
 function limitToDigits(event) {
   event.target.value = event.target.value.replace(/[^0-9]/g, '').slice(0, 11);
+}
+
+/* Called by the language toggle so everything on screen is redrawn. */
+function refreshPublicPage() {
+  renderStats();
+  renderFilters();
+  renderSessions();
+
+  if (!byId('booking-sheet').hidden && selectedSessionId) {
+    refreshSheet();
+  }
+
+  if (!byId('confirmation').hidden && lastResult) {
+    showConfirmation(lastResult);
+  }
 }
 
 function start() {
@@ -290,6 +339,8 @@ function start() {
       closeSheet();
     }
   });
+
+  applyLanguage();
 }
 
 start();
