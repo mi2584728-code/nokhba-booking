@@ -517,6 +517,7 @@ function loadStore() {
       data.expenses = data.expenses || [];
       data.dayCloses = data.dayCloses || [];
       data.requests = data.requests || [];
+      data.leads = data.leads || [];
       data.studentCounter = data.studentCounter || 100;
       return data;
     } catch (error) {
@@ -638,6 +639,58 @@ function expenseTotal(data, monthKey) {
   return expensesOfMonth(data, monthKey).reduce(function (sum, item) {
     return sum + item.amount;
   }, 0);
+}
+
+/* ---------- enquiries: a lead moves from a call to a trial to a subscriber ---------- */
+
+const LEAD_STAGES = [
+  { key: 'lead', label: 'استفسار' },
+  { key: 'trial', label: 'تجربة' },
+  { key: 'joined', label: 'مشترك' },
+  { key: 'lost', label: 'مش هيجي' }
+];
+
+function addLead(data, form) {
+  data.leads = data.leads || [];
+
+  const row = {
+    id: 'ld-' + Date.now().toString(36),
+    at: new Date().toISOString(),
+    name: String(form.name || '').trim(),
+    phone: String(form.phone || '').trim(),
+    source: String(form.source || '').trim(),
+    note: String(form.note || '').trim(),
+    stage: form.stage || 'lead'
+  };
+
+  data.leads.push(row);
+  logAction(data, 'lead', 'استفسار جديد: ' + row.name);
+  saveStore(data);
+  return row;
+}
+
+function setLeadStage(data, leadId, stage) {
+  (data.leads || []).forEach(function (row) {
+    if (row.id === leadId) {
+      row.stage = stage;
+      row.updatedAt = new Date().toISOString();
+    }
+  });
+  saveStore(data);
+  return data.leads;
+}
+
+function leadsOfStage(data, stage) {
+  return (data.leads || []).filter(function (row) {
+    return row.stage === stage;
+  }).sort(function (a, b) {
+    return a.at < b.at ? 1 : -1;
+  });
+}
+
+function leadStageLabel(key) {
+  const found = LEAD_STAGES.find(function (stage) { return stage.key === key; });
+  return found ? found.label : key;
 }
 
 /* ---------- backup and restore ---------- */
