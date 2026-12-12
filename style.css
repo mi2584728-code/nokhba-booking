@@ -99,6 +99,24 @@ button {
   color: var(--muted);
 }
 
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.install-btn {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border: 1px solid #cfe3de;
+  border-radius: 999px;
+  padding: 6px 11px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .admin-link {
   font-size: 12px;
   color: var(--brand);
