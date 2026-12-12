@@ -387,10 +387,36 @@ function roomOptions(selectedId) {
   }).join('');
 }
 
+/* A teacher booked into two sessions at the same day and time. */
+function teacherClashes() {
+  const seen = {};
+  const rows = [];
+
+  data.sessions.forEach(function (session) {
+    const key = session.teacher + '|' + session.day + '|' + session.time;
+
+    if (seen[key]) {
+      rows.push({ first: seen[key], second: session });
+    } else {
+      seen[key] = session;
+    }
+  });
+
+  return rows;
+}
+
 function clashNotes() {
   const clashes = sessionClashes(data);
   const overflow = roomOverflows(data);
+  const teacherRows = teacherClashes();
   let html = '';
+
+  if (teacherRows.length) {
+    html = html + '<div class="clash-note">المدرس في حصتين في نفس الوقت: ' + teacherRows.map(function (row) {
+      return row.first.teacher + ' — ' + row.first.subject + ' (' + row.first.grade + ') و ' +
+        row.second.subject + ' (' + row.second.grade + ') ' + formatDay(row.first.day) + ' ' + row.first.time;
+    }).join(' · ') + '</div>';
+  }
 
   if (clashes.length) {
     html = html + '<div class="clash-note">تعارض في القاعة: ' + clashes.map(function (row) {
@@ -557,6 +583,8 @@ function renderAttendance() {
 
   byId('view-attendance').innerHTML =
     '<h2 class="view-title">تسجيل الحضور</h2>' +
+    '<div class="block-title">الحصة <small>' + sessionLabel(session) + '</small>' +
+    '<button class="small-btn" id="print-attendance" type="button">طباعة كشف الحضور</button></div>' +
     '<select class="select-box" id="attendance-session">' + options + '</select>' +
     '<div class="scan-box">' +
     '<input id="code-input" type="text" inputmode="text" autocomplete="off" placeholder="امسح أو اكتب كود الطالب (NK-0000)" />' +
@@ -570,6 +598,14 @@ function renderAttendance() {
     '</p>' +
     '<div class="block-title">المسجلين في الحصة <small>حضر ' + present + ' من ' + rows.length + '</small></div>' +
     (rows.length ? '<div class="panel">' + studentRowsHtml + '</div>' : emptyPanel('مفيش طلاب محجوزين في الحصة دي.') );
+
+  const printButton = byId('print-attendance');
+
+  if (printButton) {
+    printButton.addEventListener('click', function () {
+      window.print();
+    });
+  }
 
   byId('attendance-session').addEventListener('change', function (event) {
     stopScan();
