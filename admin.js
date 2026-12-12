@@ -113,7 +113,9 @@ function studentRows(students) {
     return '<div class="row">' +
       '<div class="avatar">' + student.name.trim().charAt(0) + '</div>' +
       '<div class="row-main"><b>' + student.name + '</b><small>' + student.phone + ' · ' + student.grade + ' · ' + count + ' حصة</small></div>' +
-      '<div class="row-side">' + badge + '</div>' +
+      '<div class="row-side">' + badge +
+      '<a class="small-btn" href="report.html?student=' + student.id + '">تقرير</a>' +
+      '</div>' +
       '</div>';
   }).join('');
 }
