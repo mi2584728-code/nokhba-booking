@@ -172,6 +172,60 @@ function compareSection(monthKey, summary) {
     '</tbody></table>';
 }
 
+/* Daily collections for the month, as simple bars. */
+function dailyRevenue(monthKey) {
+  const days = {};
+
+  (data.receipts || []).forEach(function (receipt) {
+    if (String(receipt.at).slice(0, 7) !== monthKey) {
+      return;
+    }
+
+    const day = Number(String(receipt.at).slice(8, 10));
+    days[day] = (days[day] || 0) + receipt.amount;
+  });
+
+  const keys = Object.keys(days).map(Number).sort(function (a, b) { return a - b; });
+
+  if (!keys.length) {
+    return '<div class="empty">مفيش تحصيل مسجل في الشهر ده.</div>';
+  }
+
+  const max = Math.max.apply(null, keys.map(function (day) { return days[day]; }));
+
+  const bars = keys.map(function (day) {
+    const height = max ? Math.round((days[day] / max) * 100) : 0;
+    return '<div class="bar-col" title="' + day + ': ' + money(days[day]) + '">' +
+      '<i style="height:' + height + '%"></i>' +
+      '<small>' + day + '</small>' +
+      '</div>';
+  }).join('');
+
+  return '<div class="bar-chart">' + bars + '</div>' +
+    '<p class="summary">أعلى تحصيل في يوم واحد: <b>' + money(max) + '</b></p>';
+}
+
+/* Students who joined in this month. */
+function newStudentsTable(monthKey) {
+  const rows = data.students.filter(function (student) {
+    return String(student.joined || '').slice(0, 7) === monthKey;
+  });
+
+  if (!rows.length) {
+    return '<div class="empty">مفيش طلبة جداد في الشهر ده.</div>';
+  }
+
+  return '<table><thead><tr><th>الطالب</th><th>الصف</th><th>الموبايل</th><th>المصدر</th></tr></thead><tbody>' +
+    rows.map(function (student) {
+      return '<tr>' +
+        '<td data-label="الطالب">' + student.name + '</td>' +
+        '<td data-label="الصف">' + student.grade + '</td>' +
+        '<td data-label="الموبايل">' + student.phone + '</td>' +
+        '<td data-label="المصدر">' + (student.source || '—') + '</td>' +
+        '</tr>';
+    }).join('') + '</tbody></table>';
+}
+
 function render(monthKey) {
   const summary = centreMonthSummary(data, monthKey);
   const attendanceRows = studentAttendance(monthKey);
@@ -219,6 +273,8 @@ function render(monthKey) {
       ? '<table><thead><tr><th>الطالب</th><th>حجوزات</th><th>حضور</th><th>غياب</th><th>لم يُسجل</th><th>النسبة</th></tr></thead><tbody>' +
         attendanceRows.map(studentAttendanceRow).join('') + '</tbody></table>'
       : '<div class="empty">مفيش حجوزات في الشهر ده.</div>') +
+    '<h3 class="report-sub">التحصيل اليومي</h3>' + dailyRevenue(monthKey) +
+    '<h3 class="report-sub">الطلبة الجدد في الشهر</h3>' + newStudentsTable(monthKey) +
     '<h3 class="report-sub">مقارنة بالشهر اللي فات</h3>' + compareSection(monthKey, summary) +
 
     '<p class="summary">' + summaryText(summary) + '</p>' +
