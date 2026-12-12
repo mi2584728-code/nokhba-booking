@@ -182,6 +182,11 @@ button {
   color: #fff;
 }
 
+.btn-wa {
+  background: #25d366;
+  color: #073b26;
+}
+
 .hero-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
