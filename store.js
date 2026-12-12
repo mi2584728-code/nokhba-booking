@@ -577,6 +577,38 @@ function addStudent(data, form) {
   return { student: student };
 }
 
+/* A short note about a student: level, behaviour, a follow-up. */
+function addStudentNote(data, studentId, text) {
+  const student = findStudent(data, studentId);
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+
+  if (!student || !clean) {
+    return null;
+  }
+
+  if (!Array.isArray(student.notes)) {
+    student.notes = [];
+  }
+
+  const note = { at: new Date().toISOString(), text: clean.slice(0, 300) };
+  student.notes.unshift(note);
+  saveStore(data);
+  return note;
+}
+
+/* Archiving keeps the history but takes the student off the working lists. */
+function setStudentArchived(data, studentId, archived) {
+  const student = findStudent(data, studentId);
+
+  if (!student) {
+    return null;
+  }
+
+  student.archived = Boolean(archived);
+  saveStore(data);
+  return student;
+}
+
 function findStudentByPhone(data, phone) {
   const clean = phone.replace(/\s/g, '');
   return data.students.find(function (student) { return student.phone === clean; });
