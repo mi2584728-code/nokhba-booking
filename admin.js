@@ -93,11 +93,14 @@ function renderToday() {
   byId('view-today').innerHTML =
     '<h2 class="view-title">ملخص اليوم</h2>' +
     '<div class="stat-grid">' + statHtml + '</div>' +
-    '<div class="block-title">حجوزات النهاردة <small>' + todays.length + ' حجز</small></div>' +
+    '<div class="block-title">حجوزات النهاردة <small>' + todays.length + ' حجز</small>' +
+    '<button class="small-btn" id="export-bookings" type="button">تصدير CSV</button></div>' +
     (todays.length ? '<div class="panel">' + bookingRows + '</div>' : emptyPanel('مفيش حجوزات جديدة النهاردة لحد الآن.')) +
     (todaySessions.length
       ? '<div class="block-title">حصص النهاردة <small>' + formatDay(weekday) + '</small></div><div class="panel">' + sessionRows + '</div>'
       : '');
+
+  byId('export-bookings').addEventListener('click', exportBookings);
 }
 
 /* ---------- students ---------- */
@@ -145,8 +148,11 @@ function renderStudents() {
     '<div class="search-box">' +
     '<input id="student-search" type="search" placeholder="ابحث بالاسم أو رقم الموبايل" value="' + searchTerm + '" />' +
     '</div>' +
-    '<div class="block-title">' + (searchTerm ? 'نتيجة البحث' : 'كل الطلاب') + ' <small>' + students.length + ' طالب</small></div>' +
+    '<div class="block-title">' + (searchTerm ? 'نتيجة البحث' : 'كل الطلاب') + ' <small>' + students.length + ' طالب</small>' +
+    '<button class="small-btn" id="export-students" type="button">تصدير CSV</button></div>' +
     (students.length ? '<div class="panel">' + studentRows(students) + '</div>' : emptyPanel('مفيش طالب بالاسم أو الرقم ده.'));
+
+  byId('export-students').addEventListener('click', exportStudents);
 
   byId('student-search').addEventListener('input', function (event) {
     searchTerm = event.target.value;
@@ -379,8 +385,11 @@ function renderMoney() {
   byId('view-money').innerHTML =
     '<h2 class="view-title">الحسابات</h2>' +
     cards +
-    '<div class="block-title">مستحقات الطلاب <small>' + debtors.length + ' طالب</small></div>' +
+    '<div class="block-title">مستحقات الطلاب <small>' + debtors.length + ' طالب</small>' +
+    '<button class="small-btn" id="export-money" type="button">تصدير CSV</button></div>' +
     (debtors.length ? '<div class="panel">' + rows + '</div>' : emptyPanel('كل الطلاب مسددين.'));
+
+  byId('export-money').addEventListener('click', exportMoney);
 
   byId('view-money').querySelectorAll('[data-collect]').forEach(function (button) {
     button.addEventListener('click', function () {
@@ -399,6 +408,92 @@ function showToast(message) {
   toast.hidden = false;
   clearTimeout(showToast.timer);
   showToast.timer = setTimeout(function () { toast.hidden = true; }, 2200);
+}
+
+/* ---------- csv export ---------- */
+
+function stamp() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function studentsCsv() {
+  const rows = [['الاسم', 'الموبايل', 'الصف', 'الكود', 'عدد الحصص', 'إجمالي مستحق', 'مدفوع', 'متبقي', 'رصيد باقات']];
+
+  data.students.forEach(function (student) {
+    const balance = studentBalance(data, student.id);
+    rows.push([
+      student.name,
+      student.phone,
+      student.grade,
+      codeOf(student),
+      bookingsOfStudent(data, student.id).length,
+      balance.charged,
+      balance.paid,
+      Math.max(balance.due, 0),
+      packageBalance(data, student.id)
+    ]);
+  });
+
+  return rows;
+}
+
+function bookingsCsv() {
+  const rows = [['رقم الحجز', 'تاريخ الحجز', 'الطالب', 'الموبايل', 'الصف', 'الحصة', 'المدرس', 'الميعاد', 'الحضور', 'المبلغ', 'المدفوع']];
+
+  data.bookings.forEach(function (booking) {
+    const student = findStudent(data, booking.studentId);
+    const session = findSession(data, booking.sessionId);
+    const attended = booking.attended === true ? 'حاضر' : booking.attended === false ? 'غايب' : 'لم يُسجل';
+
+    rows.push([
+      booking.ref,
+      booking.createdAt,
+      student ? student.name : '',
+      student ? student.phone : '',
+      session.grade,
+      session.subject,
+      session.teacher,
+      sessionTime(session),
+      attended,
+      bookingPrice(data, booking),
+      booking.paid
+    ]);
+  });
+
+  return rows;
+}
+
+function moneyCsv() {
+  const rows = [['الطالب', 'الموبايل', 'إجمالي مستحق', 'مدفوع', 'متبقي', 'رصيد باقات']];
+
+  data.students.forEach(function (student) {
+    const balance = studentBalance(data, student.id);
+    rows.push([
+      student.name,
+      student.phone,
+      balance.charged,
+      balance.paid,
+      Math.max(balance.due, 0),
+      packageBalance(data, student.id)
+    ]);
+  });
+
+  return rows;
+}
+
+function exportStudents() {
+  downloadCsv('nokhba-students-' + stamp() + '.csv', studentsCsv());
+  showToast('تم تصدير ملف الطلاب');
+}
+
+function exportBookings() {
+  downloadCsv('nokhba-bookings-' + stamp() + '.csv', bookingsCsv());
+  showToast('تم تصدير ملف الحجوزات');
+}
+
+function exportMoney() {
+  downloadCsv('nokhba-money-' + stamp() + '.csv', moneyCsv());
+  showToast('تم تصدير ملف الحسابات');
 }
 
 function renderView(view) {
