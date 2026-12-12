@@ -1062,3 +1062,56 @@ select:focus-visible,
     line-height: 1.55;
   }
 }
+
+/* Count on the اليوم tab. */
+.tab { position: relative; }
+.tab-badge {
+  position: absolute;
+  inset-inline-end: 18%;
+  top: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* A clean A4 print: only the content, no chrome. */
+@media print {
+  .admin-top,
+  .tabbar,
+  .toast,
+  .skip-link,
+  .small-btn,
+  .mini-btn,
+  .search-box,
+  .wa-btn,
+  .row-actions {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    padding: 0;
+  }
+  .view {
+    padding: 0;
+  }
+  .panel,
+  .money-card,
+  .stat-card {
+    box-shadow: none;
+    border: 1px solid #ddd;
+    break-inside: avoid;
+  }
+  .row {
+    break-inside: avoid;
+  }
+  a[href]::after {
+    content: "";
+  }
+}
