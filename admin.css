@@ -1307,3 +1307,11 @@ select:focus-visible,
   color: var(--muted);
   margin-top: 2px;
 }
+
+/* ---------- notices ---------- */
+.notice-box {
+  border-inline-start: 4px solid var(--accent);
+  background: var(--accent-soft);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
