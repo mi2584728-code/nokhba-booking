@@ -175,6 +175,34 @@ function renderStudents() {
 
 /* ---------- sessions ---------- */
 
+function roomOptions(selectedId) {
+  return '<option value="">بدون قاعة</option>' + (data.rooms || []).map(function (room) {
+    const selected = room.id === selectedId ? ' selected' : '';
+    return '<option value="' + room.id + '"' + selected + '>' + room.name + ' · ' + room.capacity + ' مقعد</option>';
+  }).join('');
+}
+
+function clashNotes() {
+  const clashes = sessionClashes(data);
+  const overflow = roomOverflows(data);
+  let html = '';
+
+  if (clashes.length) {
+    html = html + '<div class="clash-note">تعارض في القاعة: ' + clashes.map(function (row) {
+      return row.room.name + ' — ' + row.first.subject + ' (' + row.first.grade + ') و ' +
+        row.second.subject + ' (' + row.second.grade + ') ' + formatDay(row.first.day) + ' ' + row.first.time;
+    }).join(' · ') + '</div>';
+  }
+
+  if (overflow.length) {
+    html = html + '<div class="clash-note is-warn">قاعة أصغر من عدد الطلاب: ' + overflow.map(function (session) {
+      return session.subject + ' (' + session.grade + ') ' + session.capacity + ' طالب في ' + roomName(data, session);
+    }).join(' · ') + '</div>';
+  }
+
+  return html;
+}
+
 function renderSessions() {
   const rows = data.sessions.map(function (session) {
     const left = seatsLeft(data, session.id);
@@ -183,6 +211,7 @@ function renderSessions() {
       '<b>' + sessionLabel(session) + '</b>' +
       '<small>' + session.teacher + ' · ' + sessionTime(session) + ' · ' + money(session.price) + '</small>' +
       capacityBar(session) +
+      '<select class="select-box room-select" data-room-of="' + session.id + '">' + roomOptions(session.roomId) + '</select>' +
       '</div>' +
       '<div class="row-side">' +
       '<div style="margin-bottom: 6px"><span class="badge ' + (left === 0 ? 'badge-due' : 'badge-accent') + '">' + (left === 0 ? 'مكتمل' : left + ' متاح') + '</span></div>' +
@@ -191,15 +220,37 @@ function renderSessions() {
       '</div>';
   }).join('');
 
+  const roomRows = roomsWithLoad(data).map(function (entry) {
+    const names = entry.sessions.map(function (session) { return session.subject; }).join(' · ');
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + entry.room.name + '</b>' +
+      '<small>' + (entry.sessions.length ? entry.sessions.length + ' حصة · ' + names : 'فاضية') + '</small></div>' +
+      '<div class="row-side"><span class="badge badge-neutral">' + entry.room.capacity + ' مقعد</span></div>' +
+      '</div>';
+  }).join('');
+
   byId('view-sessions').innerHTML =
-    '<h2 class="view-title">الحصص والسعة</h2>' +
+    '<h2 class="view-title">الحصص والقاعات</h2>' +
+    clashNotes() +
     '<div class="block-title">الأسبوع الحالي <small>' + data.sessions.length + ' حصة</small></div>' +
-    '<div class="panel">' + rows + '</div>';
+    '<div class="panel">' + rows + '</div>' +
+    '<div class="block-title">القاعات <small>' + (data.rooms || []).length + ' قاعة</small></div>' +
+    '<div class="panel">' + roomRows + '</div>';
 
   byId('view-sessions').querySelectorAll('[data-attend]').forEach(function (button) {
     button.addEventListener('click', function () {
       attendanceSessionId = button.dataset.attend;
       switchView('attendance');
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-room-of]').forEach(function (select) {
+    select.addEventListener('change', function () {
+      const session = findSession(data, select.dataset.roomOf);
+      session.roomId = select.value;
+      saveStore(data);
+      renderSessions();
+      showToast('اتحفظت قاعة ' + sessionLabel(session));
     });
   });
 }

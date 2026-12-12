@@ -22,15 +22,22 @@ function findPrice(sessions, sessionId) {
 }
 
 function buildSeed() {
+  const rooms = [
+    { id: 'r1', name: 'قاعة 1', capacity: 12 },
+    { id: 'r2', name: 'قاعة 2', capacity: 10 },
+    { id: 'r3', name: 'معمل الحاسب', capacity: 8 },
+    { id: 'r4', name: 'قاعة 3', capacity: 14 }
+  ];
+
   const sessions = [
-    { id: 's1', subject: 'رياضيات', subjectEn: 'Mathematics', grade: 'الصف الثالث الثانوي', gradeEn: 'Grade 12', teacher: 'أ. محمد إبراهيم', day: 6, time: '4:00 م', price: 150, capacity: 12 },
-    { id: 's2', subject: 'فيزياء', subjectEn: 'Physics', grade: 'الصف الثالث الثانوي', gradeEn: 'Grade 12', teacher: 'أ. كريم مصطفى', day: 6, time: '6:00 م', price: 150, capacity: 12 },
-    { id: 's3', subject: 'لغة إنجليزية', subjectEn: 'English', grade: 'الصف الثاني الثانوي', gradeEn: 'Grade 11', teacher: 'أ. سارة أحمد', day: 0, time: '3:00 م', price: 120, capacity: 10 },
-    { id: 's4', subject: 'برمجة و ICT', subjectEn: 'Programming and ICT', grade: 'الصف الأول الثانوي', gradeEn: 'Grade 10', teacher: 'أ. هبة سالم', day: 0, time: '5:00 م', price: 130, capacity: 10 },
-    { id: 's5', subject: 'رياضيات', subjectEn: 'Mathematics', grade: 'الصف الثاني الثانوي', gradeEn: 'Grade 11', teacher: 'أ. محمد إبراهيم', day: 1, time: '4:30 م', price: 140, capacity: 12 },
-    { id: 's6', subject: 'كيمياء', subjectEn: 'Chemistry', grade: 'الصف الثالث الثانوي', gradeEn: 'Grade 12', teacher: 'أ. منى فؤاد', day: 2, time: '5:00 م', price: 150, capacity: 10 },
-    { id: 's7', subject: 'لغة عربية', subjectEn: 'Arabic', grade: 'الصف الثالث الإعدادي', gradeEn: 'Grade 9', teacher: 'أ. أحمد سمير', day: 3, time: '2:00 م', price: 100, capacity: 10 },
-    { id: 's8', subject: 'فيزياء', subjectEn: 'Physics', grade: 'الصف الثاني الثانوي', gradeEn: 'Grade 11', teacher: 'أ. كريم مصطفى', day: 4, time: '6:00 م', price: 140, capacity: 10 }
+    { id: 's1', subject: 'رياضيات', subjectEn: 'Mathematics', grade: 'الصف الثالث الثانوي', gradeEn: 'Grade 12', teacher: 'أ. محمد إبراهيم', day: 6, time: '4:00 م', price: 150, capacity: 12, roomId: 'r1' },
+    { id: 's2', subject: 'فيزياء', subjectEn: 'Physics', grade: 'الصف الثالث الثانوي', gradeEn: 'Grade 12', teacher: 'أ. كريم مصطفى', day: 6, time: '6:00 م', price: 150, capacity: 12, roomId: 'r1' },
+    { id: 's3', subject: 'لغة إنجليزية', subjectEn: 'English', grade: 'الصف الثاني الثانوي', gradeEn: 'Grade 11', teacher: 'أ. سارة أحمد', day: 0, time: '3:00 م', price: 120, capacity: 10, roomId: 'r2' },
+    { id: 's4', subject: 'برمجة و ICT', subjectEn: 'Programming and ICT', grade: 'الصف الأول الثانوي', gradeEn: 'Grade 10', teacher: 'أ. هبة سالم', day: 0, time: '5:00 م', price: 130, capacity: 10, roomId: 'r3' },
+    { id: 's5', subject: 'رياضيات', subjectEn: 'Mathematics', grade: 'الصف الثاني الثانوي', gradeEn: 'Grade 11', teacher: 'أ. محمد إبراهيم', day: 1, time: '4:30 م', price: 140, capacity: 12, roomId: 'r2' },
+    { id: 's6', subject: 'كيمياء', subjectEn: 'Chemistry', grade: 'الصف الثالث الثانوي', gradeEn: 'Grade 12', teacher: 'أ. منى فؤاد', day: 2, time: '5:00 م', price: 150, capacity: 10, roomId: 'r1' },
+    { id: 's7', subject: 'لغة عربية', subjectEn: 'Arabic', grade: 'الصف الثالث الإعدادي', gradeEn: 'Grade 9', teacher: 'أ. أحمد سمير', day: 3, time: '2:00 م', price: 100, capacity: 10, roomId: 'r4' },
+    { id: 's8', subject: 'فيزياء', subjectEn: 'Physics', grade: 'الصف الثاني الثانوي', gradeEn: 'Grade 11', teacher: 'أ. كريم مصطفى', day: 6, time: '6:00 م', price: 140, capacity: 10, roomId: 'r1' }
   ];
 
   const students = [
@@ -139,11 +146,68 @@ function buildSeed() {
       phone: '0100 123 4567',
       address: 'شارع النصر، أمام مسجد النور'
     },
+    rooms: rooms,
     sessions: sessions,
     students: students,
     bookings: bookings,
     counter: counter
   };
+}
+
+/* ---------- rooms and clashes ---------- */
+
+function findRoom(data, roomId) {
+  return (data.rooms || []).find(function (room) { return room.id === roomId; });
+}
+
+function roomName(data, session) {
+  const room = findRoom(data, session.roomId);
+  return room ? room.name : 'بدون قاعة';
+}
+
+function cleanTime(value) {
+  return String(value).replace(/\s+/g, '');
+}
+
+/* Two sessions in the same room, same day, same time. */
+function sessionClashes(data) {
+  const rows = [];
+
+  data.sessions.forEach(function (first, index) {
+    data.sessions.slice(index + 1).forEach(function (second) {
+      if (!first.roomId || first.roomId !== second.roomId) {
+        return;
+      }
+
+      if (first.day !== second.day || cleanTime(first.time) !== cleanTime(second.time)) {
+        return;
+      }
+
+      rows.push({ first: first, second: second, room: findRoom(data, first.roomId) });
+    });
+  });
+
+  return rows;
+}
+
+/* A group bigger than the room it sits in. */
+function roomOverflows(data) {
+  return data.sessions.filter(function (session) {
+    const room = findRoom(data, session.roomId);
+    return room && session.capacity > room.capacity;
+  });
+}
+
+function roomsWithLoad(data) {
+  return (data.rooms || []).map(function (room) {
+    const sessions = data.sessions.filter(function (session) { return session.roomId === room.id; });
+
+    return {
+      room: room,
+      sessions: sessions,
+      seats: sessions.reduce(function (sum, session) { return sum + session.capacity; }, 0)
+    };
+  });
 }
 
 /* ---------- monthly centre report ---------- */
@@ -365,6 +429,13 @@ function loadStore() {
       data.purchases = data.purchases || [];
       data.quizzes = data.quizzes || seed.quizzes;
       data.attempts = data.attempts || [];
+      data.rooms = data.rooms || seed.rooms;
+      data.sessions.forEach(function (session) {
+        if (!session.roomId) {
+          const match = seed.sessions.find(function (item) { return item.id === session.id; });
+          session.roomId = match ? match.roomId : '';
+        }
+      });
       data.receipts = data.receipts || [];
       data.receiptCounter = data.receiptCounter || 1000;
       return data;
