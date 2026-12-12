@@ -1472,7 +1472,8 @@ function renderStudent() {
     '<div class="student-hero">' +
     '<div class="avatar is-big">' + student.name.trim().charAt(0) + '</div>' +
     '<div><h2>' + student.name + '</h2>' +
-    '<p>' + student.phone + ' · ' + student.grade + ' · كود ' + codeOf(student) + '</p></div>' +
+    '<p>' + student.phone + ' · ' + student.grade + ' · كود ' + codeOf(student) +
+    (student.source ? ' · عرفنا من: ' + student.source : '') + '</p></div>' +
     '</div>' +
     '<div class="row-actions detail-actions">' +
     '<a class="small-btn" href="card.html?code=' + codeOf(student) + '">الكارت</a>' +
@@ -1750,6 +1751,7 @@ function leadsSection() {
   }).join('');
 
   return '<div class="block-title">متابعة الاستفسارات <small>' + (data.leads || []).length + ' استفسار مسجل</small></div>' +
+    sourcesLine() +
     '<div class="stat-grid">' + counts + '</div>' +
     '<form class="expense-form" id="lead-form">' +
     '<input id="lead-name" type="text" placeholder="اسم المتصل" aria-label="اسم المتصل" />' +
@@ -1758,6 +1760,30 @@ function leadsSection() {
     '<button class="small-btn is-active" type="submit">إضافة استفسار</button>' +
     '</form>' +
     (rows ? '<div class="panel">' + rows + '</div>' : emptyPanel('مفيش استفسارات مفتوحة. أي حد بيسأل سجله هنا عشان تتابعه.'));
+}
+
+/* Where the students came from, from the booking form and the leads. */
+function sourcesLine() {
+  const counts = {};
+
+  data.students.forEach(function (student) {
+    if (student.source) {
+      counts[student.source] = (counts[student.source] || 0) + 1;
+    }
+  });
+
+  (data.leads || []).forEach(function (lead) {
+    if (lead.source) {
+      counts[lead.source] = (counts[lead.source] || 0) + 1;
+    }
+  });
+
+  const parts = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })
+    .map(function (key) { return key + ' ' + counts[key]; });
+
+  return parts.length
+    ? '<div class="panel log-row"><span>مصادر الطلبة</span><small>' + parts.join(' · ') + '</small></div>'
+    : '';
 }
 
 function bindLeads() {
