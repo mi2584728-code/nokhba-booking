@@ -13,8 +13,12 @@ function paintTheme(theme) {
   const button = document.getElementById('theme-toggle');
 
   if (button) {
-    button.textContent = theme === 'dark' ? 'نهاري' : 'ليلي';
-    button.setAttribute('aria-label', theme === 'dark' ? 'التبديل للوضع النهاري' : 'التبديل للوضع الليلي');
+    const label = theme === 'dark'
+      ? (typeof t === 'function' ? t('themeLight') : 'نهاري')
+      : (typeof t === 'function' ? t('themeDark') : 'ليلي');
+
+    button.textContent = label;
+    button.setAttribute('aria-label', label);
   }
 }
 
