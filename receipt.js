@@ -56,6 +56,9 @@ function render() {
       : '<p class="summary">إيصال رسمي من ' + data.centre.name + ' باستلام مبلغ <b>' + money(receipt.amount) +
         '</b> من الطالب <b>' + (student ? student.name : '') + '</b>. احتفظ بالإيصال للمراجعة.</p>') +
 
+    '<div class="receipt-qr"><canvas id="receipt-qr" aria-hidden="true"></canvas>' +
+    '<small>امسح الكود للتحقق من الإيصال</small></div>' +
+
     '<div class="sign-line">' +
     '<div>' + (english ? 'Received by' : 'توقيع المستلم') + '</div>' +
     '<div>' + (english ? 'Parent signature' : 'توقيع ولي الأمر') + '</div>' +
@@ -68,6 +71,12 @@ function render() {
 
   if (student) {
     byId('back-link').href = 'admin.html?student=' + encodeURIComponent(student.id);
+  }
+
+  const qrCanvas = byId('receipt-qr');
+
+  if (qrCanvas && typeof drawQr === 'function') {
+    drawQr(qrCanvas, receipt.no, 4);
   }
 
   document.documentElement.lang = english ? 'en' : 'ar';
