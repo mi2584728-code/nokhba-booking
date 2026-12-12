@@ -244,7 +244,8 @@ function readForm() {
     phone: byId('student-phone').value.trim(),
     sessionId: selectedSessionId,
     packageId: byId('package-select').value,
-    discount: byId('discount-code').value.trim()
+    discount: byId('discount-code').value.trim(),
+    source: byId('source-select') ? byId('source-select').value : ''
   };
 }
 
