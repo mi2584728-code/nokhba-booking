@@ -380,6 +380,12 @@ button {
   font-weight: 700;
 }
 
+a.small-btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
 .small-btn.is-danger {
   color: var(--danger);
   border-color: #f3d3cf;
