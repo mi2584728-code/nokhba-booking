@@ -197,6 +197,7 @@ function showConfirmation(result) {
   byId('confirm-teacher').textContent = session.teacher;
   byId('confirm-time').textContent = formatDay(session.day) + ' — ' + session.time;
   byId('confirm-price').textContent = session.price + ' ج.م';
+  byId('whatsapp-details').href = whatsappLink(data.centre.phone, bookingMessage(data, result.booking));
   byId('confirmation').hidden = false;
   byId('confirmation').scrollTop = 0;
 }
