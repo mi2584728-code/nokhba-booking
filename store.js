@@ -24,7 +24,7 @@ function findPrice(sessions, sessionId) {
 function buildSeed() {
   const rooms = [
     { id: 'r1', name: 'قاعة 1', capacity: 12 },
-    { id: 'r2', name: 'قاعة 2', capacity: 10 },
+    { id: 'r2', name: 'قاعة 2', capacity: 12 },
     { id: 'r3', name: 'معمل الحاسب', capacity: 8 },
     { id: 'r4', name: 'قاعة 3', capacity: 14 }
   ];
