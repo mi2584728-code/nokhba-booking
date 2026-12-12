@@ -1103,6 +1103,7 @@ function addBooking(data, form) {
       phone: phone,
       grade: session.grade,
       joined: todayKey(),
+      source: String(form.source || '').trim(),
       code: studentCode(phone)
     };
     data.students.push(student);
