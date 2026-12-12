@@ -1072,6 +1072,24 @@ function absencesOfStudent(data, studentId) {
 }
 
 /* The message the centre sends the parent when a student misses a session. */
+/* A message for a student who still owes money. */
+function duesMessage(data, student) {
+  const balance = studentBalance(data, student.id);
+
+  return 'تذكير ودّي من ' + data.centre.name + '\n' +
+    'الطالب: ' + student.name + '\n' +
+    'المتبقي: ' + Math.max(balance.due, 0) + ' ج.م\n' +
+    'لو تحب نراجع الحساب معاك، كلمنا على ' + data.centre.phone + '.';
+}
+
+/* The first message to a new student. */
+function welcomeMessage(data, student) {
+  return 'أهلاً ' + student.name + ' 👋\n' +
+    'إحنا ' + data.centre.name + '، ' + data.centre.address + '\n' +
+    'كودك عندنا: ' + codeOf(student) + '\n' +
+    'أي حاجة تحتاجها كلمنا على ' + data.centre.phone + '.';
+}
+
 function absenceMessage(data, booking) {
   const session = findSession(data, booking.sessionId);
   const student = findStudent(data, booking.studentId);
