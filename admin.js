@@ -113,9 +113,11 @@ function renderToday() {
       : '') +
     (recent.length
       ? '<div class="block-title">سجل العمليات <small>آخر ' + recent.length + '</small></div><div class="panel log-list">' + logRows + '</div>'
-      : '');
+      : '') +
+    settingsSection();
 
   byId('export-bookings').addEventListener('click', exportBookings);
+  bindSettings();
 
   /* A small count on the اليوم tab, so new bookings are visible from any view. */
   const todayTab = document.querySelector('.tab[data-view="today"]');
@@ -133,6 +135,50 @@ function renderToday() {
       badge.remove();
     }
   }
+}
+
+/* ---------- centre settings ---------- */
+
+function settingsSection() {
+  const centre = data.centre || {};
+
+  return '<div class="block-title">إعدادات السنتر <small>الاسم والتليفون والعنوان بيظهروا في التقرير والإيصال</small></div>' +
+    '<div class="panel settings-box">' +
+    '<label class="field"><span>اسم السنتر</span>' +
+    '<input class="text-input" id="centre-name" type="text" value="' + (centre.name || '') + '" /></label>' +
+    '<label class="field"><span>التليفون</span>' +
+    '<input class="text-input" id="centre-phone" type="tel" inputmode="tel" value="' + (centre.phone || '') + '" /></label>' +
+    '<label class="field"><span>العنوان</span>' +
+    '<input class="text-input" id="centre-address" type="text" value="' + (centre.address || '') + '" /></label>' +
+    '<div class="row-actions"><button class="small-btn is-active" id="centre-save" type="button">حفظ الإعدادات</button></div>' +
+    '</div>';
+}
+
+function bindSettings() {
+  const button = byId('centre-save');
+
+  if (!button) {
+    return;
+  }
+
+  button.addEventListener('click', function () {
+    const name = byId('centre-name').value.trim();
+    const phone = byId('centre-phone').value.trim();
+    const address = byId('centre-address').value.trim();
+
+    if (name.length < 3) {
+      showToast('اسم السنتر قصير');
+      return;
+    }
+
+    data.centre = data.centre || {};
+    data.centre.name = name;
+    data.centre.phone = phone;
+    data.centre.address = address;
+    saveStore(data);
+    logAction(data, 'settings', 'تعديل إعدادات السنتر');
+    showToast('الإعدادات اتحفظت');
+  });
 }
 
 /* ---------- students ---------- */
@@ -707,9 +753,31 @@ function renderMoney() {
       '</div>';
   }).join('');
 
+  const byTeacher = {};
+  data.bookings.forEach(function (booking) {
+    const session = findSession(data, booking.sessionId);
+    if (!session) {
+      return;
+    }
+    const gap = bookingPrice(data, booking) - booking.paid;
+    if (gap <= 0) {
+      return;
+    }
+    byTeacher[session.teacher] = (byTeacher[session.teacher] || 0) + gap;
+  });
+
+  const teacherRows = Object.keys(byTeacher)
+    .sort(function (a, b) { return byTeacher[b] - byTeacher[a]; })
+    .map(function (teacher) {
+      return '<div class="log-row"><span>' + teacher + '</span><small>' + money(byTeacher[teacher]) + '</small></div>';
+    }).join('');
+
   byId('view-money').innerHTML =
     '<h2 class="view-title">الحسابات</h2>' +
     cards +
+    (teacherRows
+      ? '<div class="block-title">المتأخرات حسب المدرس</div><div class="panel log-list">' + teacherRows + '</div>'
+      : '') +
     '<div class="block-title">مستحقات الطلاب <small>' + debtors.length + ' طالب</small>' +
     '<a class="small-btn" href="monthly.html">تقرير الشهر</a>' +
     '<button class="small-btn" id="export-money" type="button">تصدير CSV</button></div>' +
