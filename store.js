@@ -640,6 +640,93 @@ function expenseTotal(data, monthKey) {
   }, 0);
 }
 
+/* ---------- backup and restore ---------- */
+
+const BACKUP_KEY = 'nokhba_backup_at';
+
+function backupPayload(data) {
+  return {
+    app: 'nokhba',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    centre: data.centre,
+    data: data
+  };
+}
+
+function markBackupNow() {
+  try {
+    localStorage.setItem(BACKUP_KEY, new Date().toISOString());
+  } catch (error) {
+    /* storage full or blocked: the export itself still worked */
+  }
+}
+
+function lastBackupAt() {
+  try {
+    return localStorage.getItem(BACKUP_KEY) || '';
+  } catch (error) {
+    return '';
+  }
+}
+
+function backupAgeDays() {
+  const at = lastBackupAt();
+
+  if (!at) {
+    return null;
+  }
+
+  return Math.floor((Date.now() - new Date(at).getTime()) / 86400000);
+}
+
+/* Accepts either a full payload or a raw store object. */
+function restorePayload(text) {
+  const parsed = JSON.parse(text);
+  const candidate = parsed && parsed.data ? parsed.data : parsed;
+
+  if (!candidate || !Array.isArray(candidate.students) || !Array.isArray(candidate.sessions)) {
+    throw new Error('الملف مش نسخة احتياطية صحيحة للنظام');
+  }
+
+  saveStore(candidate);
+  return candidate;
+}
+
+/* ---------- students who stopped coming ---------- */
+
+function lastAttendedDate(data, studentId) {
+  const dates = bookingsOfStudent(data, studentId)
+    .filter(function (booking) { return booking.attended === true; })
+    .map(function (booking) { return booking.createdAt; })
+    .sort();
+
+  return dates.length ? dates[dates.length - 1] : '';
+}
+
+function stalledStudents(data, weeks) {
+  const limit = weeks || 3;
+  const now = new Date();
+
+  return data.students.filter(function (student) {
+    if (student.archived) {
+      return false;
+    }
+
+    const last = lastAttendedDate(data, student.id);
+
+    if (!last) {
+      return true;
+    }
+
+    const days = Math.floor((now - new Date(last + 'T12:00:00')) / 86400000);
+    return days >= limit * 7;
+  }).map(function (student) {
+    const last = lastAttendedDate(data, student.id);
+    return { student: student, last: last };
+  });
+}
+
 /* Teacher requests: reschedules and notes that need the admin to look. */
 function addTeacherRequest(data, form) {
   data.requests = data.requests || [];
