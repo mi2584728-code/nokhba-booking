@@ -117,6 +117,7 @@ function renderToday() {
       : '') +
     backupBanner() +
     requestsSection() +
+    leadsSection() +
     stalledSection() +
     reportsSection() +
     settingsSection();
@@ -127,6 +128,7 @@ function renderToday() {
   bindReports();
   bindRequests();
   bindStalled();
+  bindLeads();
   bindSettings();
 
   /* A small count on the اليوم tab, so new bookings are visible from any view. */
@@ -1597,6 +1599,69 @@ function bindReports() {
 
   picker.addEventListener('change', sync);
   sync();
+}
+
+/* Enquiries pipeline: who called, who came for a trial, who subscribed. */
+function leadsSection() {
+  const counts = LEAD_STAGES.map(function (stage) {
+    return '<div class="stat-card"><span>' + stage.label + '</span><strong>' + leadsOfStage(data, stage.key).length + '</strong></div>';
+  }).join('');
+
+  const open = leadsOfStage(data, 'lead').concat(leadsOfStage(data, 'trial')).slice(0, 8);
+
+  const rows = open.map(function (lead) {
+    const options = LEAD_STAGES.map(function (stage) {
+      return '<option value="' + stage.key + '"' + (stage.key === lead.stage ? ' selected' : '') + '>' + stage.label + '</option>';
+    }).join('');
+
+    return '<div class="row">' +
+      '<div class="avatar">' + lead.name.trim().charAt(0) + '</div>' +
+      '<div class="row-main"><b>' + lead.name + '</b><small>' + lead.phone +
+      (lead.source ? ' · ' + lead.source : '') + (lead.note ? ' · ' + lead.note : '') + '</small></div>' +
+      '<div class="row-side">' +
+      '<select class="select-box lead-stage" data-lead="' + lead.id + '" aria-label="مرحلة الاستفسار">' + options + '</select>' +
+      '<a class="wa-btn" href="' + whatsappLink(lead.phone, 'أهلاً ' + lead.name + '، معاك ' + data.centre.name + '. تحب نحجزلك حصة تجربة؟') + '" target="_blank" rel="noopener">واتساب</a>' +
+      '</div>' +
+      '</div>';
+  }).join('');
+
+  return '<div class="block-title">متابعة الاستفسارات <small>' + (data.leads || []).length + ' استفسار مسجل</small></div>' +
+    '<div class="stat-grid">' + counts + '</div>' +
+    '<form class="expense-form" id="lead-form">' +
+    '<input id="lead-name" type="text" placeholder="اسم المتصل" aria-label="اسم المتصل" />' +
+    '<input id="lead-phone" type="tel" inputmode="tel" placeholder="الموبايل" aria-label="الموبايل" />' +
+    '<input id="lead-source" type="text" placeholder="عرفنا منين (اختياري)" aria-label="المصدر" />' +
+    '<button class="small-btn is-active" type="submit">إضافة استفسار</button>' +
+    '</form>' +
+    (rows ? '<div class="panel">' + rows + '</div>' : emptyPanel('مفيش استفسارات مفتوحة. أي حد بيسأل سجله هنا عشان تتابعه.'));
+}
+
+function bindLeads() {
+  byId('lead-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    const name = byId('lead-name').value.trim();
+    const phone = byId('lead-phone').value.trim();
+
+    if (name.length < 3 || phone.replace(/[^0-9]/g, '').length < 8) {
+      showToast('اكتب الاسم ورقم موبايل صحيح');
+      return;
+    }
+
+    guardButton(byId('lead-form').querySelector('button'), function () {
+      addLead(data, { name: name, phone: phone, source: byId('lead-source').value });
+      renderToday();
+      showToast('اتسجل الاستفسار');
+    });
+  });
+
+  byId('view-today').querySelectorAll('[data-lead]').forEach(function (select) {
+    select.addEventListener('change', function () {
+      setLeadStage(data, select.dataset.lead, select.value);
+      renderToday();
+      showToast('المرحلة بقت: ' + leadStageLabel(select.value));
+    });
+  });
 }
 
 /* A quiet reminder when the last backup is old. */
