@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>مركز النخبة التعليمي | احجز حصتك</title>
+  <meta name="description" content="احجز مقعدك في حصص مركز النخبة التعليمي: مجموعات صغيرة، مدرسين متخصصين، ومتابعة أسبوعية." />
+  <meta name="theme-color" content="#0f4c46" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f4c46'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Tahoma' fill='white' text-anchor='middle'%3E%D9%86%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">ن</span>
+      <span class="brand-text">
+        <strong>مركز النخبة</strong>
+        <small>حصص صغيرة ومتابعة فردية</small>
+      </span>
+    </a>
+    <a class="admin-link" href="admin.html">لوحة الإدارة</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="hero-tag">التسجيل مفتوح للترم الثاني</span>
+      <h1>احجز مقعدك في الحصة القادمة</h1>
+      <p>مجموعات من ١٢ طالب بالكتير، مدرسين متخصصين، وتقرير أسبوعي لولي الأمر.</p>
+      <a class="btn btn-primary" href="#sessions">شوف الحصص المتاحة</a>
+
+      <div class="hero-stats">
+        <div>
+          <strong id="stat-students">0</strong>
+          <span>طالب مسجل</span>
+        </div>
+        <div>
+          <strong id="stat-sessions">0</strong>
+          <span>حصة أسبوعيًا</span>
+        </div>
+        <div>
+          <strong id="stat-seats">0</strong>
+          <span>مقعد متاح</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sessions" id="sessions">
+      <div class="section-head">
+        <h2>الحصص المتاحة</h2>
+        <p>اختار الصف عشان تشوف حصصه، وبعدها اضغط احجز.</p>
+      </div>
+
+      <div class="filters" id="grade-filters"></div>
+      <div class="session-list" id="session-list"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <strong id="footer-name">مركز النخبة التعليمي</strong>
+    <div id="footer-address">شارع النصر، أمام مسجد النور</div>
+    <div>للحجز والاستفسار: <span id="footer-phone">0100 123 4567</span></div>
+    <div style="margin-top: 10px">
+      <a href="admin.html">لوحة الإدارة</a>
+    </div>
+  </footer>
+
+  <div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+
+  <section class="sheet" id="booking-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <div>
+        <h2 id="sheet-title">تأكيد الحجز</h2>
+        <p id="sheet-subtitle">املأ البيانات وسيتم حجز المقعد فورًا.</p>
+      </div>
+      <button class="icon-btn" id="close-sheet" type="button" aria-label="إغلاق">✕</button>
+    </div>
+
+    <form id="booking-form" novalidate>
+      <div class="form-error" id="form-error" hidden></div>
+
+      <div class="field">
+        <label for="student-name">اسم الطالب</label>
+        <input id="student-name" name="name" type="text" placeholder="الاسم ثلاثي" autocomplete="name" />
+      </div>
+
+      <div class="field">
+        <label for="student-phone">رقم الموبايل</label>
+        <input id="student-phone" name="phone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" maxlength="11" />
+        <div class="field-hint">11 رقم يبدأ بـ 01، بنستخدمه للتواصل وتأكيد الحضور.</div>
+      </div>
+
+      <div class="field">
+        <label for="student-grade">الصف الدراسي</label>
+        <input id="student-grade" type="text" readonly />
+      </div>
+
+      <div class="field">
+        <label for="session-name">الحصة</label>
+        <input id="session-name" type="text" readonly />
+      </div>
+
+      <div class="summary-line">
+        <span>المطلوب عند الحضور</span>
+        <b id="session-price">0 ج.م</b>
+      </div>
+
+      <button class="btn btn-solid btn-block" type="submit">تأكيد الحجز</button>
+    </form>
+  </section>
+
+  <div class="confirmation" id="confirmation" hidden>
+    <div class="confirm-card">
+      <div class="confirm-icon">✓</div>
+      <h2>تم حجز المقعد</h2>
+      <p>احتفظ برقم الحجز، هتحتاجه عند الاستفسار أو التعديل.</p>
+
+      <div class="ref-box">
+        <span>رقم الحجز</span>
+        <strong id="confirm-ref">NK-0000</strong>
+      </div>
+
+      <div class="confirm-list">
+        <div><span>الطالب</span><b id="confirm-name">—</b></div>
+        <div><span>الحصة</span><b id="confirm-session">—</b></div>
+        <div><span>المدرس</span><b id="confirm-teacher">—</b></div>
+        <div><span>الميعاد</span><b id="confirm-time">—</b></div>
+        <div><span>المبلغ</span><b id="confirm-price">—</b></div>
+      </div>
+
+      <div class="confirm-actions">
+        <button class="btn btn-solid btn-block" id="copy-ref" type="button">نسخ رقم الحجز</button>
+        <button class="btn btn-ghost btn-block" id="book-another" type="button" style="background: #eef4f2; color: var(--brand); border-color: var(--line)">حجز حصة تانية</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="store.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
