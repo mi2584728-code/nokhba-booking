@@ -5,6 +5,43 @@ const STORAGE_KEY = 'nokhba_centre_v1';
 
 const WEEK_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
+const LOG_LIMIT = 300;
+
+/* One line per admin action, newest first. The admin screen reads the last few. */
+function logAction(data, kind, text) {
+  if (!data.log) {
+    data.log = [];
+  }
+
+  data.log.unshift({ at: new Date().toISOString(), kind: kind, text: text });
+
+  if (data.log.length > LOG_LIMIT) {
+    data.log.length = LOG_LIMIT;
+  }
+
+  saveStore(data);
+  return data.log[0];
+}
+
+function recentLog(data, count) {
+  return (data.log || []).slice(0, count || 12);
+}
+
+/* Search key: alef, ya and ta-marbuta variants and diacritics fold together,
+   so typing "احمد" finds "أحمد" and "مصطفي" finds "مصطفى". */
+function searchKey(value) {
+  return String(value === undefined || value === null ? '' : value)
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
 function daysAgo(count) {
   const date = new Date();
   date.setDate(date.getDate() - count);
@@ -475,6 +512,8 @@ function loadStore() {
       });
       data.receipts = data.receipts || [];
       data.receiptCounter = data.receiptCounter || 1000;
+      data.log = data.log || [];
+      data.studentCounter = data.studentCounter || 100;
       return data;
     } catch (error) {
       localStorage.removeItem(STORAGE_KEY);
@@ -502,6 +541,40 @@ function findSession(data, sessionId) {
 
 function findStudent(data, studentId) {
   return data.students.find(function (student) { return student.id === studentId; });
+}
+
+/* Adds one student from the booking form or an imported row.
+   Returns { error } or { student }. */
+function addStudent(data, form) {
+  const name = String(form.name || '').replace(/\s+/g, ' ').trim();
+  const phone = String(form.phone || '').replace(/[^0-9]/g, '');
+  const grade = String(form.grade || '').trim();
+
+  if (name.length < 3) {
+    return { error: 'الاسم قصير' };
+  }
+
+  if (!/^01[0-9]{9}$/.test(phone)) {
+    return { error: 'رقم الموبايل مش صح' };
+  }
+
+  if (findStudentByPhone(data, phone)) {
+    return { error: 'الرقم متسجل قبل كده' };
+  }
+
+  data.studentCounter = (data.studentCounter || 100) + 1;
+
+  const student = {
+    id: 'st' + data.studentCounter,
+    name: name,
+    phone: phone,
+    grade: grade,
+    joined: todayKey()
+  };
+
+  data.students.push(student);
+  saveStore(data);
+  return { student: student };
 }
 
 function findStudentByPhone(data, phone) {
@@ -904,12 +977,17 @@ function payStudent(data, studentId, amount, note) {
 
   saveStore(data);
 
-  return addReceipt(data, {
+  const receipt = addReceipt(data, {
     studentId: studentId,
     amount: allocated,
     note: note || 'دفعة',
     dueAfter: Math.max(studentBalance(data, studentId).due, 0)
   });
+
+  const student = findStudent(data, studentId);
+  logAction(data, 'payment', 'دفعة ' + allocated + ' ج.م — ' + (student ? student.name : 'طالب'));
+
+  return receipt;
 }
 
 /* ---------- absence tracking ---------- */
@@ -981,6 +1059,9 @@ function setAttendance(data, bookingId, attended) {
   if (booking) {
     booking.attended = attended;
     saveStore(data);
+
+    const student = findStudent(data, booking.studentId);
+    logAction(data, 'attendance', (attended ? 'حضور: ' : 'غياب: ') + (student ? student.name : 'طالب'));
   }
 }
 
