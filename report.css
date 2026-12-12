@@ -383,3 +383,71 @@ tbody tr:last-child td {
     flex-wrap: wrap;
   }
 }
+
+/* ---------- payment receipt ---------- */
+
+.receipt-sheet {
+  max-width: 560px;
+}
+
+.receipt-amount {
+  background: var(--brand);
+  color: #fff;
+  border-radius: 16px;
+  padding: 18px;
+  text-align: center;
+  margin: 18px 0;
+}
+
+.receipt-amount span {
+  display: block;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.receipt-amount strong {
+  display: block;
+  font-size: 30px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+.receipt-rows {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.receipt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 8px;
+  font-size: 13px;
+}
+
+.receipt-row span {
+  color: var(--muted);
+}
+
+.receipt-row b {
+  font-weight: 700;
+}
+
+.sign-line {
+  margin-top: 26px;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sign-line div {
+  flex: 1;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  text-align: center;
+}

@@ -557,6 +557,60 @@ function loyaltySection(student) {
     '</div>';
 }
 
+function receiptSection(student) {
+  const rows = receiptsOfStudent(data, student.id);
+  const due = Math.max(studentBalance(data, student.id).due, 0);
+
+  const list = rows.length ? rows.map(function (receipt) {
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + receipt.no + '</b><small>' + shortDate(receipt.at) + ' · ' + receipt.note + '</small></div>' +
+      '<div class="row-side"><span class="badge badge-ok">' + money(receipt.amount) + '</span>' +
+      '<a class="small-btn" href="receipt.html?no=' + encodeURIComponent(receipt.no) + '">إيصال</a></div>' +
+      '</div>';
+  }).join('') : '<div class="row"><div class="row-main"><small>مفيش مدفوعات مسجلة للطالب ده.</small></div></div>';
+
+  return '<div class="block-title">المدفوعات والإيصالات <small>' + rows.length + ' إيصال</small></div>' +
+    '<div class="panel">' + list + '</div>' +
+    '<div class="panel quiz-form">' +
+    '<div class="form-title">تسجيل دفعة</div>' +
+    '<div class="inline-fields">' +
+    '<input class="text-input" id="pay-amount" type="number" min="1" inputmode="numeric" placeholder="المبلغ" />' +
+    '<input class="text-input" id="pay-note" type="text" placeholder="البيان (اختياري)" />' +
+    '</div>' +
+    '<div class="row-actions">' +
+    '<button class="small-btn is-active" id="pay-save" type="button">تحصيل وإصدار إيصال</button>' +
+    '</div>' +
+    '<div class="form-hint">المتبقي على الطالب ' + money(due) + '. الدفعة بتتوزع على أقدم الحصص غير المدفوعة، وكل دفعة بتاخد رقم إيصال.</div>' +
+    '</div>';
+}
+
+function bindReceiptSection(student) {
+  const button = byId('pay-save');
+
+  if (!button) {
+    return;
+  }
+
+  button.addEventListener('click', function () {
+    const amount = Number(byId('pay-amount').value);
+
+    if (!amount || amount <= 0) {
+      showToast('اكتب مبلغ صحيح');
+      return;
+    }
+
+    const receipt = payStudent(data, student.id, amount, byId('pay-note').value.trim() || 'دفعة');
+
+    if (!receipt) {
+      showToast('مفيش مبلغ مستحق على الطالب');
+      return;
+    }
+
+    renderStudent();
+    showToast('إيصال ' + receipt.no + ' بمبلغ ' + money(receipt.amount));
+  });
+}
+
 function renderStudent() {
   const student = findStudent(data, activeStudentId);
 
@@ -602,6 +656,7 @@ function renderStudent() {
     '</div>' +
     loyaltySection(student) +
     quizSection(student) +
+    receiptSection(student) +
     '<div class="block-title">حجوزات الطالب <small>' + rows.length + ' حصة</small></div>' +
     '<div class="panel">' + bookingRows + '</div>';
 
@@ -610,6 +665,7 @@ function renderStudent() {
   });
 
   bindQuizSection(student);
+  bindReceiptSection(student);
 }
 
 /* ---------- shell ---------- */
@@ -766,6 +822,12 @@ function renderTodayLabel() {
 function start() {
   renderTodayLabel();
   switchView('today');
+
+  const linked = new URLSearchParams(window.location.search).get('student');
+
+  if (linked && findStudent(data, linked)) {
+    openStudent(linked);
+  }
 
   document.querySelectorAll('.tab').forEach(function (tab) {
     tab.addEventListener('click', function () {

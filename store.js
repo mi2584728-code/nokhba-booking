@@ -113,6 +113,8 @@ function buildSeed() {
     purchases: [],
     quizzes: buildQuizzes(sessions),
     attempts: [],
+    receipts: [],
+    receiptCounter: 1000,
     centre: {
       name: 'مركز النخبة التعليمي',
       phone: '0100 123 4567',
@@ -267,6 +269,8 @@ function loadStore() {
       data.purchases = data.purchases || [];
       data.quizzes = data.quizzes || seed.quizzes;
       data.attempts = data.attempts || [];
+      data.receipts = data.receipts || [];
+      data.receiptCounter = data.receiptCounter || 1000;
       return data;
     } catch (error) {
       localStorage.removeItem(STORAGE_KEY);
@@ -487,6 +491,16 @@ function addBooking(data, form) {
   data.bookings.push(booking);
   saveStore(data);
 
+  if (paid > 0) {
+    addReceipt(data, {
+      studentId: student.id,
+      bookingId: booking.id,
+      amount: paid,
+      note: purchase ? 'باقة ' + purchase.sessions + ' حصص' : 'دفع مع الحجز',
+      dueAfter: Math.max(studentBalance(data, student.id).due, 0)
+    });
+  }
+
   return { booking: booking, student: student, session: session, purchase: purchase, free: free };
 }
 
@@ -612,6 +626,88 @@ function parentWeekMessage(data, student, startKey) {
   return text + '\nالتقرير كامل: ' + weeklyReportLink(student.id, startKey) + '\n' + data.centre.phone;
 }
 
+/* ---------- receipts: every payment gets a number ---------- */
+
+function nextReceiptNo(data) {
+  data.receiptCounter = (data.receiptCounter || 1000) + 1;
+  return 'R-' + data.receiptCounter;
+}
+
+function addReceipt(data, receipt) {
+  data.receipts = data.receipts || [];
+  const row = {
+    id: 'rc' + Date.now() + Math.floor(Math.random() * 1000),
+    no: nextReceiptNo(data),
+    studentId: receipt.studentId,
+    bookingId: receipt.bookingId || '',
+    amount: receipt.amount,
+    dueAfter: receipt.dueAfter === undefined ? null : receipt.dueAfter,
+    at: receipt.at || todayKey(),
+    note: receipt.note || 'دفعة'
+  };
+
+  data.receipts.push(row);
+  saveStore(data);
+  return row;
+}
+
+function receiptsOfStudent(data, studentId) {
+  return (data.receipts || [])
+    .filter(function (receipt) { return receipt.studentId === studentId; })
+    .sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
+}
+
+function findReceipt(data, number) {
+  const clean = String(number || '').trim().toUpperCase();
+
+  return (data.receipts || []).find(function (receipt) { return receipt.no === clean; });
+}
+
+/* Takes a payment from a student: fills the oldest unpaid sessions first,
+   then writes one receipt for what was actually collected. */
+function payStudent(data, studentId, amount, note) {
+  const due = Math.max(studentBalance(data, studentId).due, 0);
+  const value = Math.min(Math.max(Number(amount) || 0, 0), due);
+
+  if (value <= 0) {
+    return null;
+  }
+
+  let remaining = value;
+  let allocated = 0;
+
+  bookingsOfStudent(data, studentId).forEach(function (booking) {
+    if (remaining <= 0) {
+      return;
+    }
+
+    const gap = bookingPrice(data, booking) - booking.paid;
+
+    if (gap <= 0) {
+      return;
+    }
+
+    const payment = Math.min(gap, remaining);
+    booking.paid = booking.paid + payment;
+    allocated = allocated + payment;
+    remaining = remaining - payment;
+  });
+
+  if (allocated <= 0) {
+    saveStore(data);
+    return null;
+  }
+
+  saveStore(data);
+
+  return addReceipt(data, {
+    studentId: studentId,
+    amount: allocated,
+    note: note || 'دفعة',
+    dueAfter: Math.max(studentBalance(data, studentId).due, 0)
+  });
+}
+
 function setAttendance(data, bookingId, attended) {
   const booking = data.bookings.find(function (item) { return item.id === bookingId; });
 
@@ -622,25 +718,9 @@ function setAttendance(data, bookingId, attended) {
 }
 
 function collectDue(data, studentId) {
-  const balance = studentBalance(data, studentId);
-  const rows = bookingsOfStudent(data, studentId);
-  let remaining = balance.due;
+  const receipt = payStudent(data, studentId, studentBalance(data, studentId).due, 'تحصيل متأخرات');
 
-  rows.forEach(function (booking) {
-    if (remaining <= 0) {
-      return;
-    }
-
-    const price = sessionPrice(data, booking.sessionId);
-    const gap = price - booking.paid;
-    const payment = Math.min(gap, remaining);
-
-    booking.paid = booking.paid + payment;
-    remaining = remaining - payment;
-  });
-
-  saveStore(data);
-  return balance.due;
+  return receipt ? receipt.amount : 0;
 }
 
 /* Turns a local number such as 01012345678 into the international form wa.me needs. */
