@@ -515,6 +515,7 @@ function loadStore() {
       data.log = data.log || [];
       data.gate = data.gate || [];
       data.expenses = data.expenses || [];
+      data.dayCloses = data.dayCloses || [];
       data.studentCounter = data.studentCounter || 100;
       return data;
     } catch (error) {
@@ -636,6 +637,58 @@ function expenseTotal(data, monthKey) {
   return expensesOfMonth(data, monthKey).reduce(function (sum, item) {
     return sum + item.amount;
   }, 0);
+}
+
+/* End-of-day cash close: what the books say against what is in the drawer. */
+function paymentsOn(data, dateKey) {
+  return (data.receipts || []).filter(function (receipt) {
+    return receipt.at === dateKey;
+  });
+}
+
+function collectedOn(data, dateKey) {
+  return paymentsOn(data, dateKey).reduce(function (sum, receipt) {
+    return sum + receipt.amount;
+  }, 0);
+}
+
+function dayCloseOf(data, dateKey) {
+  return (data.dayCloses || []).find(function (row) {
+    return row.date === dateKey;
+  }) || null;
+}
+
+function closeDay(data, form) {
+  data.dayCloses = data.dayCloses || [];
+
+  const dateKey = form.date || todayKey();
+  const expected = collectedOn(data, dateKey);
+  const counted = Math.max(Number(form.counted) || 0, 0);
+  const row = {
+    id: 'dc-' + Date.now().toString(36),
+    date: dateKey,
+    expected: expected,
+    counted: counted,
+    diff: counted - expected,
+    note: String(form.note || '').trim(),
+    at: new Date().toISOString()
+  };
+
+  data.dayCloses = data.dayCloses.filter(function (item) {
+    return item.date !== dateKey;
+  });
+  data.dayCloses.push(row);
+  logAction(data, 'close', 'قفل يوم ' + dateKey + ' — فرق ' + row.diff + ' ج.م');
+  saveStore(data);
+  return row;
+}
+
+function reopenDay(data, dateKey) {
+  data.dayCloses = (data.dayCloses || []).filter(function (row) {
+    return row.date !== dateKey;
+  });
+  saveStore(data);
+  return data.dayCloses;
 }
 
 /* Reception check-ins, newest last. Kept small on purpose: the last 200. */
@@ -1006,7 +1059,8 @@ function addReceipt(data, receipt) {
     amount: receipt.amount,
     dueAfter: receipt.dueAfter === undefined ? null : receipt.dueAfter,
     at: receipt.at || todayKey(),
-    note: receipt.note || 'دفعة'
+    note: receipt.note || 'دفعة',
+    reason: receipt.reason || ''
   };
 
   data.receipts.push(row);
@@ -1028,7 +1082,7 @@ function findReceipt(data, number) {
 
 /* Takes a payment from a student: fills the oldest unpaid sessions first,
    then writes one receipt for what was actually collected. */
-function payStudent(data, studentId, amount, note) {
+function payStudent(data, studentId, amount, note, reason) {
   const due = Math.max(studentBalance(data, studentId).due, 0);
   const value = Math.min(Math.max(Number(amount) || 0, 0), due);
 
@@ -1067,6 +1121,7 @@ function payStudent(data, studentId, amount, note) {
     studentId: studentId,
     amount: allocated,
     note: note || 'دفعة',
+    reason: reason || '',
     dueAfter: Math.max(studentBalance(data, studentId).due, 0)
   });
 
