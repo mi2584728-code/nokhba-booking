@@ -114,7 +114,10 @@ function studentRows(students) {
       '<div class="avatar">' + student.name.trim().charAt(0) + '</div>' +
       '<div class="row-main"><b>' + student.name + '</b><small>' + student.phone + ' · ' + student.grade + ' · ' + count + ' حصة</small></div>' +
       '<div class="row-side">' + badge +
+      '<div class="row-actions">' +
       '<a class="small-btn" href="report.html?student=' + student.id + '">تقرير</a>' +
+      '<a class="small-btn" href="card.html?code=' + codeOf(student) + '">كارت</a>' +
+      '</div>' +
       '</div>' +
       '</div>';
   }).join('');
@@ -184,6 +187,56 @@ function renderSessions() {
 
 /* ---------- attendance ---------- */
 
+let scanTimer = null;
+let scanStream = null;
+
+function stopScan() {
+  if (scanTimer) {
+    clearInterval(scanTimer);
+    scanTimer = null;
+  }
+
+  if (scanStream) {
+    scanStream.getTracks().forEach(function (track) { track.stop(); });
+    scanStream = null;
+  }
+}
+
+/* Marks the student who owns this code as present in the open session. */
+function submitCode(code) {
+  const clean = code.trim().toUpperCase();
+
+  if (!clean) {
+    return;
+  }
+
+  const student = findStudentByCode(data, clean);
+  const session = findSession(data, attendanceSessionId);
+
+  if (!student) {
+    showToast('كود غير معروف: ' + clean);
+    return;
+  }
+
+  const booking = bookingsOfSession(data, session.id).find(function (row) {
+    return row.studentId === student.id;
+  });
+
+  if (!booking) {
+    showToast(student.name + ' مش محجوز في ' + session.subject);
+    return;
+  }
+
+  if (booking.attended === true) {
+    showToast(student.name + ' متسجل حاضر بالفعل');
+    return;
+  }
+
+  setAttendance(data, booking.id, true);
+  renderAttendance();
+  showToast('تم تسجيل حضور ' + student.name);
+}
+
 function renderAttendance() {
   const options = data.sessions.map(function (session) {
     const selected = session.id === attendanceSessionId ? ' selected' : '';
@@ -212,16 +265,40 @@ function renderAttendance() {
       '</div>';
   }).join('');
 
+  const cameraSupported = 'BarcodeDetector' in window && !!navigator.mediaDevices;
+
   byId('view-attendance').innerHTML =
     '<h2 class="view-title">تسجيل الحضور</h2>' +
     '<select class="select-box" id="attendance-session">' + options + '</select>' +
+    '<div class="scan-box">' +
+    '<input id="code-input" type="text" inputmode="text" autocomplete="off" placeholder="امسح أو اكتب كود الطالب (NK-0000)" />' +
+    (cameraSupported ? '<button class="small-btn" id="scan-camera" type="button">الكاميرا</button>' : '') +
+    '</div>' +
+    '<video id="scan-video" class="scan-video" hidden playsinline></video>' +
+    '<p class="scan-hint">' +
+    (cameraSupported
+      ? 'الكود على كارت الطالب. تقدر تكتبه أو تصوّره بالكاميرا.'
+      : 'المتصفح ده مش بيدعم قراءة الكاميرا، فاكتب كود الطالب أو الصقه واضغط Enter.') +
+    '</p>' +
     '<div class="block-title">المسجلين في الحصة <small>حضر ' + present + ' من ' + rows.length + '</small></div>' +
     (rows.length ? '<div class="panel">' + studentRowsHtml + '</div>' : emptyPanel('مفيش طلاب محجوزين في الحصة دي.') );
 
   byId('attendance-session').addEventListener('change', function (event) {
+    stopScan();
     attendanceSessionId = event.target.value;
     renderAttendance();
   });
+
+  byId('code-input').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      submitCode(event.target.value);
+      event.target.value = '';
+    }
+  });
+
+  if (cameraSupported) {
+    byId('scan-camera').addEventListener('click', startScan);
+  }
 
   byId('view-attendance').querySelectorAll('[data-present]').forEach(function (button) {
     button.addEventListener('click', function () {
@@ -237,6 +314,36 @@ function renderAttendance() {
       renderAttendance();
       showToast('تم تسجيل الغياب');
     });
+  });
+}
+
+/* Camera scanning uses the browser's own barcode detector, no library. */
+function startScan() {
+  if (scanStream) {
+    stopScan();
+    return;
+  }
+
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (stream) {
+    const video = byId('scan-video');
+    const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+
+    scanStream = stream;
+    video.srcObject = stream;
+    video.hidden = false;
+    video.play();
+
+    scanTimer = setInterval(function () {
+      detector.detect(video).then(function (codes) {
+        if (codes.length > 0) {
+          stopScan();
+          video.hidden = true;
+          submitCode(codes[0].rawValue);
+        }
+      });
+    }, 400);
+  }).catch(function () {
+    showToast('مش قادر أفتح الكاميرا، اكتب الكود بدل منها');
   });
 }
 
@@ -307,6 +414,10 @@ function renderView(view) {
 }
 
 function switchView(view) {
+  if (view !== 'attendance') {
+    stopScan();
+  }
+
   activeView = view;
 
   document.querySelectorAll('.view').forEach(function (section) {
