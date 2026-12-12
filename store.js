@@ -260,16 +260,3 @@ function collectDue(data, studentId) {
 function formatDay(day) {
   return WEEK_DAYS[day];
 }
-
-function formatDate(value) {
-  if (value === todayKey()) {
-    return 'اليوم';
-  }
-
-  if (value === daysAgo(1)) {
-    return 'أمس';
-  }
-
-  const date = new Date(value + 'T12:00:00');
-  return date.getDate() + ' ' + date.toLocaleDateString('ar-EG', { month: 'long' });
-}
