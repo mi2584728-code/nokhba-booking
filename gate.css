@@ -1,0 +1,278 @@
+/* Reception kiosk styles: big targets, readable from a step back. */
+
+:root {
+  --brand: #0f4c46;
+  --brand-dark: #0a3733;
+  --brand-soft: #e6f2ef;
+  --accent: #e9a13b;
+  --ink: #12212b;
+  --muted: #64778a;
+  --line: #e3e9ee;
+  --surface: #ffffff;
+  --bg: #f2f5f4;
+  --ok: #1f8a5f;
+  --danger: #c0392b;
+  --radius: 18px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.gate-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  background: var(--brand);
+  color: #fff;
+}
+
+.gate-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.gate-brand small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 18px;
+}
+
+.gate-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mini-btn {
+  font-family: inherit;
+  font-size: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gate-main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 60px;
+}
+
+.gate-form {
+  display: flex;
+  gap: 10px;
+}
+
+.gate-form input {
+  flex: 1;
+  font-family: inherit;
+  font-size: 20px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 2px solid var(--brand);
+  background: #fff;
+}
+
+.gate-go {
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  padding: 0 22px;
+  border-radius: 14px;
+  border: 0;
+  background: var(--brand);
+  color: #fff;
+  cursor: pointer;
+}
+
+.gate-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 10px 2px 18px;
+}
+
+.gate-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: 0 8px 24px rgba(14, 27, 36, 0.08);
+}
+
+.gate-card.is-missing {
+  border: 1px solid #f0c4be;
+  color: var(--danger);
+}
+
+.gate-name {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.gate-meta {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.gate-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 6px;
+}
+
+.pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef2f5;
+  color: var(--muted);
+}
+
+.pill.is-ok {
+  background: #e7f6ee;
+  color: var(--ok);
+}
+
+.pill.is-bad {
+  background: #fdecea;
+  color: var(--danger);
+}
+
+.gate-block-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 16px 0 8px;
+}
+
+.gate-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.gate-session small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.gate-session-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gate-mark {
+  font-family: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  font-weight: 700;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--brand);
+  color: #fff;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.gate-empty {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 10px 0;
+}
+
+.gate-foot {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 16px;
+}
+
+.gate-clear {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  cursor: pointer;
+}
+
+.gate-list {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 6px 16px;
+}
+
+.gate-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.gate-row:last-child {
+  border-bottom: 0;
+}
+
+.gate-row small {
+  color: var(--muted);
+}
+
+.toast {
+  position: fixed;
+  inset-inline: 16px;
+  bottom: 18px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #12212b;
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+}
