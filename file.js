@@ -1,0 +1,128 @@
+/* The whole student file on one printable page: details, attendance,
+   payments, receipts, quiz results and notes. Reads ?student=. */
+
+const data = loadStore();
+const params = new URLSearchParams(window.location.search);
+const student = findStudent(data, params.get('student'));
+
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function money(value) {
+  return Math.abs(value).toLocaleString('en-US') + ' ج.م';
+}
+
+function attendanceTag(booking) {
+  if (booking.attended === true) {
+    return '<span class="tag tag-ok">حاضر</span>';
+  }
+
+  if (booking.attended === false) {
+    return '<span class="tag tag-bad">غايب</span>';
+  }
+
+  return '<span class="tag tag-none">لم يُسجل</span>';
+}
+
+function render() {
+  const balance = studentBalance(data, student.id);
+  const bookings = bookingsOfStudent(data, student.id).slice().reverse();
+  const receipts = receiptsOfStudent(data, student.id);
+  const notes = (student.notes || []).slice().reverse();
+  const attempts = attemptsOfStudent(data, student.id);
+  const average = quizAverage(data, student.id);
+  const present = bookings.filter(function (booking) { return booking.attended === true; }).length;
+  const absent = bookings.filter(function (booking) { return booking.attended === false; }).length;
+
+  const bookingRows = bookings.length
+    ? '<table><thead><tr><th>التاريخ</th><th>الحصة</th><th>الحضور</th><th>السعر</th><th>مدفوع</th></tr></thead><tbody>' +
+      bookings.map(function (booking) {
+        const session = findSession(data, booking.sessionId);
+        return '<tr>' +
+          '<td data-label="التاريخ">' + shortDay(booking.createdAt) + '</td>' +
+          '<td data-label="الحصة">' + (session ? session.subject + ' — ' + session.grade : '') + '</td>' +
+          '<td data-label="الحضور">' + attendanceTag(booking) + '</td>' +
+          '<td data-label="السعر">' + money(bookingPrice(data, booking)) + '</td>' +
+          '<td data-label="مدفوع">' + money(booking.paid) + '</td>' +
+          '</tr>';
+      }).join('') + '</tbody></table>'
+    : '<div class="empty">مفيش حجوزات للطالب ده.</div>';
+
+  const receiptRows = receipts.length
+    ? '<table><thead><tr><th>الإيصال</th><th>التاريخ</th><th>المبلغ</th><th>البيان</th></tr></thead><tbody>' +
+      receipts.map(function (receipt) {
+        return '<tr>' +
+          '<td data-label="الإيصال">' + receipt.no + '</td>' +
+          '<td data-label="التاريخ">' + shortDay(receipt.at) + '</td>' +
+          '<td data-label="المبلغ">' + money(receipt.amount) + '</td>' +
+          '<td data-label="البيان">' + receipt.note + (receipt.reason ? ' · ' + receipt.reason : '') + '</td>' +
+          '</tr>';
+      }).join('') + '</tbody></table>'
+    : '<div class="empty">مفيش مدفوعات مسجلة.</div>';
+
+  const quizRows = attempts.length
+    ? '<table><thead><tr><th>الحصة</th><th>الدرجة</th><th>النسبة</th></tr></thead><tbody>' +
+      attempts.map(function (attempt) {
+        const session = findSession(data, attempt.sessionId);
+        const percent = Math.round((attempt.score / attempt.total) * 100);
+        return '<tr>' +
+          '<td data-label="الحصة">' + (session ? session.subject : 'اختبار') + '</td>' +
+          '<td data-label="الدرجة">' + attempt.score + ' من ' + attempt.total + '</td>' +
+          '<td data-label="النسبة">' + percent + '%</td>' +
+          '</tr>';
+      }).join('') + '</tbody></table>'
+    : '<div class="empty">مفيش نتايج اختبارات.</div>';
+
+  const noteList = notes.length
+    ? '<ul class="file-notes">' + notes.map(function (note) {
+        return '<li><small>' + shortDay(String(note.at).slice(0, 10)) + '</small> ' + note.text + '</li>';
+      }).join('') + '</ul>'
+    : '<div class="empty">مفيش ملاحظات.</div>';
+
+  byId('file').innerHTML =
+    '<header class="report-head">' +
+    '<div class="brandline"><span class="mark">ن</span><div><strong>' + data.centre.name + '</strong>' +
+    '<small>' + data.centre.address + ' · ' + data.centre.phone + '</small></div></div>' +
+    '<div class="report-title"><h1>ملف الطالب</h1><p>' + codeOf(student) + '</p></div>' +
+    '</header>' +
+
+    '<section class="student-block">' +
+    '<div><h2>' + student.name + '</h2>' +
+    '<p>' + student.grade + ' · ' + student.phone + '</p></div>' +
+    '<div class="stat-row">' +
+    '<div class="stat"><span>حضر</span><strong>' + present + '</strong></div>' +
+    '<div class="stat"><span>غاب</span><strong>' + absent + '</strong></div>' +
+    '<div class="stat"><span>مدفوع</span><strong>' + money(balance.paid) + '</strong></div>' +
+    '<div class="stat"><span>متبقي</span><strong>' + money(Math.max(balance.due, 0)) + '</strong></div>' +
+    '</div>' +
+    '</section>' +
+
+    '<h3 class="report-sub">الحجوزات والحضور</h3>' + bookingRows +
+    '<h3 class="report-sub">المدفوعات والإيصالات</h3>' + receiptRows +
+    '<h3 class="report-sub">الاختبارات' + (average === null ? '' : ' · متوسط ' + average + '%') + '</h3>' + quizRows +
+    '<h3 class="report-sub">الملاحظات</h3>' + noteList +
+
+    '<footer class="report-foot">' +
+    '<span>صدر في ' + shortDay(todayKey()) + '</span>' +
+    '<span>' + data.centre.name + ' · ' + data.centre.phone + '</span>' +
+    '</footer>';
+
+  byId('back-link').href = 'admin.html?student=' + encodeURIComponent(student.id);
+  byId('week-link').href = 'weekly.html?student=' + encodeURIComponent(student.id);
+}
+
+function start() {
+  if (!student) {
+    byId('file').innerHTML = '<div class="empty">الطالب مش موجود. افتح الملف من صفحة الطالب في لوحة الإدارة.</div>';
+    return;
+  }
+
+  render();
+
+  byId('print-file').addEventListener('click', function () {
+    window.print();
+  });
+}
+
+start();
