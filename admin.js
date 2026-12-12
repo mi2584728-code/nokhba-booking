@@ -115,9 +115,13 @@ function renderToday() {
     (recent.length
       ? '<div class="block-title">سجل العمليات <small>آخر ' + recent.length + '</small></div><div class="panel log-list">' + logRows + '</div>'
       : '') +
+    reportsSection() +
     settingsSection();
 
-  byId('export-bookings').addEventListener('click', exportBookings);
+  byId('export-bookings').addEventListener('click', function () {
+    guardButton(byId('export-bookings'), exportBookings);
+  });
+  bindReports();
   bindSettings();
 
   /* A small count on the اليوم tab, so new bookings are visible from any view. */
@@ -271,7 +275,9 @@ function renderStudents() {
     '<div class="block-title">' + (searchTerm ? 'نتيجة البحث' : 'كل الطلاب') + ' <small id="student-count"></small>' +
     '<button class="small-btn" id="import-students" type="button">استيراد CSV</button>' +
     '<button class="small-btn" id="export-students" type="button">تصدير CSV</button>' +
-    '<button class="small-btn" id="toggle-archived" type="button">' + (showArchived ? 'إخفاء المؤرشفين' : 'المؤرشفين') + '</button></div>' +
+    '<button class="small-btn" id="toggle-archived" type="button">' + (showArchived ? 'إخفاء المؤرشفين' : 'المؤرشفين') + '</button>' +
+    '<a class="small-btn" href="cards.html">كروت الفصل</a>' +
+    '<a class="small-btn" href="gate.html">كشك الاستقبال</a></div>' +
     '<input id="import-file" type="file" accept=".csv,text/csv" hidden />' +
     '<div id="student-list"></div>';
 
@@ -669,6 +675,8 @@ function renderAttendance() {
     '<div class="block-title">الحصة <small>' + sessionLabel(session) + '</small>' +
     '<button class="small-btn" id="print-attendance" type="button">طباعة كشف الحضور</button></div>' +
     '<div class="att-tools">' +
+    '<button class="small-btn" id="mark-all-present" type="button">تسجيل الكل حاضر</button>' +
+    '<button class="small-btn" id="export-attendance" type="button">تصدير الكشف CSV</button>' +
     '<button class="small-btn" id="att-zoom" type="button">تكبير الخط</button>' +
     '<button class="small-btn" id="att-fullscreen" type="button">ملء الشاشة</button>' +
     '</div>' +
@@ -693,6 +701,34 @@ function renderAttendance() {
       window.print();
     });
   }
+
+  byId('mark-all-present').addEventListener('click', function () {
+    const pending = bookingsOfSession(data, attendanceSessionId).filter(function (booking) {
+      return booking.attended !== true;
+    });
+
+    if (!pending.length) {
+      showToast('كل الطلاب في الحصة دي مسجلين حاضر');
+      return;
+    }
+
+    const sure = window.confirm('هيتسجل ' + pending.length + ' طالب حاضر في الحصة دي، وبعدها تعدّل الاستثناءات. تأكيد؟');
+
+    if (!sure) {
+      return;
+    }
+
+    pending.forEach(function (booking) {
+      setAttendance(data, booking.id, true);
+    });
+
+    renderAttendance();
+    showToast('اتسجل ' + pending.length + ' طالب حاضر');
+  });
+
+  byId('export-attendance').addEventListener('click', function () {
+    guardButton(byId('export-attendance'), exportAttendance);
+  });
 
   byId('att-zoom').addEventListener('click', function () {
     const zoomed = byId('view-attendance').classList.toggle('is-zoom');
@@ -786,11 +822,22 @@ function renderMoney() {
     return studentBalance(data, student.id).due > 0;
   });
 
+  const monthKey = monthOf(todayKey());
+  const monthSpent = expenseTotal(data, monthKey);
+  const collectedRate = summary.charged ? Math.round((summary.paid / summary.charged) * 100) : null;
+  const activeStudents = data.students.filter(function (student) { return !student.archived; }).length;
+  const averageValue = activeStudents ? Math.round(summary.charged / activeStudents) : 0;
+  const net = summary.paid - monthSpent;
+
   const cards =
     '<div class="money-grid">' +
     '<div class="money-card is-wide"><span>المتأخر على الطلاب</span><strong>' + money(summary.due) + '</strong></div>' +
     '<div class="money-card"><span>إجمالي المحصل</span><strong>' + money(summary.paid) + '</strong></div>' +
     '<div class="money-card"><span>إجمالي المستحق</span><strong>' + money(summary.charged) + '</strong></div>' +
+    '<div class="money-card"><span>نسبة التحصيل</span><strong>' + (collectedRate === null ? '—' : collectedRate + '%') + '</strong></div>' +
+    '<div class="money-card"><span>متوسط قيمة الطالب</span><strong>' + money(averageValue) + '</strong></div>' +
+    '<div class="money-card is-wide"><span>صافي الشهر بعد المصروفات</span><strong>' + money(net) + '</strong>' +
+    '<small>مصروفات ' + money(monthSpent) + '</small></div>' +
     '</div>';
 
   const rows = debtors.map(function (student) {
@@ -824,6 +871,17 @@ function renderMoney() {
       return '<div class="log-row"><span>' + teacher + '</span><small>' + money(byTeacher[teacher]) + '</small></div>';
     }).join('');
 
+  const expenseRows = expensesOfMonth(data, monthKey).map(function (item) {
+    const at = new Date(item.at);
+    const day = at.getDate() + '/' + (at.getMonth() + 1);
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + item.label + '</b><small>' + day + '</small></div>' +
+      '<div class="row-side"><span class="badge badge-neutral">' + money(item.amount) + '</span>' +
+      '<button class="small-btn" type="button" data-drop-expense="' + item.id + '">حذف</button></div>' +
+      '</div>';
+  }).join('');
+
   byId('view-money').innerHTML =
     '<h2 class="view-title">الحسابات</h2>' +
     cards +
@@ -833,10 +891,49 @@ function renderMoney() {
     '<div class="block-title">مستحقات الطلاب <small>' + debtors.length + ' طالب</small>' +
     '<a class="small-btn" href="monthly.html">تقرير الشهر</a>' +
     '<button class="small-btn" id="export-money" type="button">تصدير CSV</button></div>' +
-    (debtors.length ? '<div class="panel">' + rows + '</div>' : emptyPanel('كل الطلاب مسددين.'));
+    (debtors.length ? '<div class="panel">' + rows + '</div>' : emptyPanel('كل الطلاب مسددين.')) +
+    '<div class="block-title">مصروفات الشهر <small>' + money(monthSpent) + '</small></div>' +
+    '<form class="expense-form" id="expense-form">' +
+    '<input id="expense-label" type="text" placeholder="إيجار، كهرباء، مذكرات…" aria-label="نوع المصروف" />' +
+    '<input id="expense-amount" type="number" inputmode="decimal" min="0" step="1" placeholder="المبلغ" aria-label="المبلغ" />' +
+    '<button class="small-btn is-active" type="submit">إضافة مصروف</button>' +
+    '</form>' +
+    (expenseRows ? '<div class="panel">' + expenseRows + '</div>' : emptyPanel('مفيش مصروفات مسجلة الشهر ده.'));
 
   byId('export-money').addEventListener('click', function () {
     guardButton(byId('export-money'), exportMoney);
+  });
+
+  byId('expense-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    const label = byId('expense-label').value.trim();
+    const amount = Number(byId('expense-amount').value);
+
+    if (!label || !amount || amount <= 0) {
+      showToast('اكتب نوع المصروف والمبلغ');
+      return;
+    }
+
+    guardButton(byId('expense-form').querySelector('button'), function () {
+      addExpense(data, { label: label, amount: amount });
+      renderMoney();
+      showToast('اتسجل مصروف ' + money(amount));
+    });
+  });
+
+  byId('view-money').querySelectorAll('[data-drop-expense]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      guardButton(button, function () {
+        if (!window.confirm('هيتم حذف المصروف ده من سجل الشهر. تأكيد؟')) {
+          return;
+        }
+
+        removeExpense(data, button.dataset.dropExpense);
+        renderMoney();
+        showToast('اتحذف المصروف');
+      });
+    });
   });
 
   byId('view-money').querySelectorAll('[data-collect]').forEach(function (button) {
@@ -1324,6 +1421,83 @@ function exportBookings() {
 function exportMoney() {
   downloadCsv('nokhba-money-' + stamp() + '.csv', moneyCsv());
   showToast('تم تصدير ملف الحسابات');
+}
+
+function exportAttendance() {
+  const session = findSession(data, attendanceSessionId);
+  const rows = [['الطالب', 'الموبايل', 'الصف', 'الحضور', 'المدفوع', 'ميعاد الحصة']];
+
+  bookingsOfSession(data, session.id).forEach(function (booking) {
+    const student = findStudent(data, booking.studentId);
+    const state = booking.attended === true ? 'حاضر' : booking.attended === false ? 'غايب' : 'لم يُسجل';
+
+    rows.push([
+      student.name,
+      student.phone,
+      session.grade,
+      state,
+      booking.paid,
+      sessionTime(session)
+    ]);
+  });
+
+  downloadCsv('nokhba-attendance-' + session.id + '-' + stamp() + '.csv', rows);
+  showToast('تم تصدير كشف الحضور');
+}
+
+/* Every report and export in one place on the dashboard. */
+function reportsSection() {
+  const options = data.students
+    .filter(function (student) { return !student.archived; })
+    .map(function (student) {
+      return '<option value="' + student.id + '">' + student.name + '</option>';
+    }).join('');
+
+  return '<div class="block-title">تقارير وطباعة <small>من مكان واحد</small></div>' +
+    '<div class="panel reports-box">' +
+    '<div class="report-links">' +
+    '<a class="small-btn" href="monthly.html">تقرير الشهر</a>' +
+    '<button class="small-btn" id="export-students-all" type="button">تصدير الطلاب CSV</button>' +
+    '<button class="small-btn" id="export-bookings-all" type="button">تصدير الحجوزات CSV</button>' +
+    '<button class="small-btn" id="export-money-all" type="button">تصدير الحسابات CSV</button>' +
+    '</div>' +
+    (options
+      ? '<div class="report-weekly">' +
+        '<label for="weekly-student">تقرير أسبوعي لولي أمر:</label>' +
+        '<select id="weekly-student" class="select-box">' + options + '</select>' +
+        '<a class="small-btn" id="weekly-open" href="weekly.html">افتح التقرير</a>' +
+        '</div>'
+      : '') +
+    '</div>';
+}
+
+function bindReports() {
+  ['export-students-all', 'export-bookings-all', 'export-money-all'].forEach(function (id) {
+    const button = byId(id);
+
+    if (!button) {
+      return;
+    }
+
+    button.addEventListener('click', function () {
+      const work = id === 'export-students-all' ? exportStudents : id === 'export-bookings-all' ? exportBookings : exportMoney;
+      guardButton(button, work);
+    });
+  });
+
+  const picker = byId('weekly-student');
+  const link = byId('weekly-open');
+
+  if (!picker || !link) {
+    return;
+  }
+
+  const sync = function () {
+    link.href = 'weekly.html?student=' + encodeURIComponent(picker.value);
+  };
+
+  picker.addEventListener('change', sync);
+  sync();
 }
 
 function renderView(view) {
