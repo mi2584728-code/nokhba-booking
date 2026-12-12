@@ -518,6 +518,7 @@ function loadStore() {
       data.dayCloses = data.dayCloses || [];
       data.requests = data.requests || [];
       data.leads = data.leads || [];
+      data.reminders = data.reminders || [];
       data.studentCounter = data.studentCounter || 100;
       return data;
     } catch (error) {
@@ -639,6 +640,75 @@ function expenseTotal(data, monthKey) {
   return expensesOfMonth(data, monthKey).reduce(function (sum, item) {
     return sum + item.amount;
   }, 0);
+}
+
+/* ---------- session housekeeping ---------- */
+
+/* One click copies a session to the other six weekdays. */
+function duplicateToWeek(data, sessionId) {
+  const source = findSession(data, sessionId);
+
+  if (!source) {
+    return [];
+  }
+
+  const made = [];
+
+  [0, 1, 2, 3, 4, 5, 6].forEach(function (day) {
+    if (day === source.day) {
+      return;
+    }
+
+    const copy = {
+      id: 's-' + day + '-' + Date.now().toString(36) + Math.floor(Math.random() * 100),
+      subject: source.subject,
+      grade: source.grade,
+      teacher: source.teacher,
+      day: day,
+      time: source.time,
+      price: source.price,
+      capacity: source.capacity,
+      roomId: source.roomId || '',
+      content: source.content || ''
+    };
+
+    data.sessions.push(copy);
+    made.push(copy);
+  });
+
+  logAction(data, 'session', 'تكرار ' + source.subject + ' — ' + source.grade + ' على باقي أيام الأسبوع');
+  saveStore(data);
+  return made;
+}
+
+function setSessionArchived(data, sessionId, archived) {
+  const session = findSession(data, sessionId);
+
+  if (!session) {
+    return null;
+  }
+
+  session.archived = archived;
+  logAction(data, 'session', (archived ? 'أرشفة ' : 'استرجاع ') + session.subject + ' — ' + session.grade);
+  saveStore(data);
+  return session;
+}
+
+/* ---------- reminder log so the same parent is not messaged twice a day ---------- */
+
+function logReminder(data, studentId, kind) {
+  data.reminders = data.reminders || [];
+  data.reminders.push({ at: new Date().toISOString(), studentId: studentId, kind: kind || 'reminder' });
+  saveStore(data);
+  return data.reminders;
+}
+
+function remindersToday(data, studentId) {
+  const today = todayKey();
+
+  return (data.reminders || []).filter(function (row) {
+    return row.studentId === studentId && String(row.at).slice(0, 10) === today;
+  });
 }
 
 /* ---------- enquiries: a lead moves from a call to a trial to a subscriber ---------- */
