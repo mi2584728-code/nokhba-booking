@@ -97,6 +97,8 @@ function buildSeed() {
     packages: packages,
     discounts: discounts,
     purchases: [],
+    quizzes: buildQuizzes(sessions),
+    attempts: [],
     centre: {
       name: 'مركز النخبة التعليمي',
       phone: '0100 123 4567',
@@ -109,6 +111,136 @@ function buildSeed() {
   };
 }
 
+/* ---------- quick quiz after each session ---------- */
+
+/* Three short questions per subject. Same bank on every device, so a quiz
+   link opens on the student phone even without the centre's data. */
+const QUIZ_BANK = {
+  'رياضيات': [
+    { q: 'حل المعادلة: 2س + 6 = 14', options: ['س = 4', 'س = 5', 'س = 8', 'س = 10'], answer: 0 },
+    { q: 'مشتقة س² بالنسبة لـ س هي:', options: ['2س', 'س', 'س³ ÷ 3', '2'], answer: 0 },
+    { q: 'إذا كان جا س = 0.6 في الربع الأول، فما قيمة جتا س؟', options: ['0.8', '0.6', '0.4', '1'], answer: 0 }
+  ],
+  'فيزياء': [
+    { q: 'وحدة قياس القوة هي:', options: ['نيوتن', 'جول', 'واط', 'أمبير'], answer: 0 },
+    { q: 'سرعة الضوء في الفراغ تساوي تقريبًا:', options: ['3 × 10⁸ م/ث', '3 × 10⁶ م/ث', '3 × 10¹⁰ م/ث', '3 × 10⁵ م/ث'], answer: 0 },
+    { q: 'قانون نيوتن الثاني ينص على أن القوة تساوي:', options: ['الكتلة × العجلة', 'الكتلة ÷ العجلة', 'العجلة ÷ الكتلة', 'الكتلة × السرعة'], answer: 0 }
+  ],
+  'لغة إنجليزية': [
+    { q: 'Choose the correct form: She ___ to school every day.', options: ['goes', 'go', 'going', 'gone'], answer: 0 },
+    { q: 'The past tense of "teach" is:', options: ['taught', 'teached', 'teachd', 'teaches'], answer: 0 },
+    { q: 'I have lived here ___ 2019.', options: ['since', 'for', 'from', 'ago'], answer: 0 }
+  ],
+  'برمجة و ICT': [
+    { q: 'أي نوع بيانات يخزن قيمة صح أو خطأ؟', options: ['Boolean', 'String', 'Number', 'Array'], answer: 0 },
+    { q: 'ما ناتج 2 ** 3 في JavaScript؟', options: ['8', '6', '9', '5'], answer: 0 },
+    { q: 'الأمر اللي بيطبع رسالة في الـ console هو:', options: ['console.log', 'console.print', 'print.console', 'log.console'], answer: 0 }
+  ],
+  'كيمياء': [
+    { q: 'الرقم الهيدروجيني للماء النقي يساوي:', options: ['7', '0', '14', '1'], answer: 0 },
+    { q: 'عدد ذرات الهيدروجين في جزيء الميثان CH₄ هو:', options: ['4', '1', '2', '3'], answer: 0 },
+    { q: 'العنصر اللي رمزه Na هو:', options: ['الصوديوم', 'النيتروجين', 'النيكل', 'النيون'], answer: 0 }
+  ],
+  'لغة عربية': [
+    { q: 'جمع كلمة "كتاب" هو:', options: ['كتب', 'كاتبون', 'مكتبات', 'كتابات'], answer: 0 },
+    { q: 'المفعول به في جملة "قرأ الطالب الدرس":', options: ['الدرس', 'الطالب', 'قرأ', 'لا يوجد'], answer: 0 },
+    { q: 'كلمة "لكن" نوعها:', options: ['حرف استدراك', 'اسم إشارة', 'فعل ماضٍ', 'ضمير'], answer: 0 }
+  ]
+};
+
+function buildQuizzes(sessions) {
+  return sessions.map(function (session) {
+    return {
+      sessionId: session.id,
+      title: 'اختبار سريع — ' + session.subject,
+      questions: QUIZ_BANK[session.subject] || []
+    };
+  });
+}
+
+function quizFor(data, sessionId) {
+  return (data.quizzes || []).find(function (quiz) { return quiz.sessionId === sessionId; });
+}
+
+function attemptsOfStudent(data, studentId) {
+  return (data.attempts || [])
+    .filter(function (attempt) { return attempt.studentId === studentId; })
+    .sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
+}
+
+function attemptsOfSession(data, studentId, sessionId) {
+  return attemptsOfStudent(data, studentId).filter(function (attempt) {
+    return attempt.sessionId === sessionId;
+  });
+}
+
+/* Best attempt on one session, used for the weekly report. */
+function bestAttempt(data, studentId, sessionId) {
+  const rows = attemptsOfSession(data, studentId, sessionId).slice();
+  return rows.sort(function (a, b) {
+    return (b.score / b.total) - (a.score / a.total);
+  })[0] || null;
+}
+
+/* Average score in percent across every quiz the student took, or null. */
+function quizAverage(data, studentId) {
+  const rows = attemptsOfStudent(data, studentId);
+
+  if (!rows.length) {
+    return null;
+  }
+
+  const sum = rows.reduce(function (total, attempt) {
+    return total + (attempt.score / attempt.total) * 100;
+  }, 0);
+
+  return Math.round(sum / rows.length);
+}
+
+function saveAttempt(data, attempt) {
+  const row = {
+    id: 'qa' + Date.now() + Math.floor(Math.random() * 1000),
+    studentId: attempt.studentId,
+    sessionId: attempt.sessionId,
+    score: attempt.score,
+    total: attempt.total,
+    at: attempt.at || todayKey(),
+    source: attempt.source || 'quiz'
+  };
+
+  data.attempts = data.attempts || [];
+  data.attempts.push(row);
+  saveStore(data);
+  return row;
+}
+
+/* Absolute folder of the site, so a WhatsApp link works outside the browser. */
+function siteBase() {
+  if (typeof location === 'undefined') {
+    return '';
+  }
+
+  return location.href.split('?')[0].replace(/[^/]*$/, '');
+}
+
+/* The quiz link the teacher sends to a student. */
+function quizLink(sessionId, studentId) {
+  return siteBase() + 'quiz.html?session=' + encodeURIComponent(sessionId) +
+    (studentId ? '&student=' + encodeURIComponent(studentId) : '');
+}
+
+/* The message the teacher sends with the quiz link. */
+function quizInviteMessage(data, session, student) {
+  const quiz = quizFor(data, session.id);
+  const count = quiz && quiz.questions.length ? quiz.questions.length : 3;
+
+  return 'اختبار سريع بعد حصة ' + session.subject + '\n' +
+    'الطالب: ' + student.name + '\n' +
+    'افتح اللينك وجاوب ' + count + ' أسئلة، وبعدها ابعت درجتك هنا.\n' +
+    'اللينك: ' + quizLink(session.id, student.id) + '\n' +
+    data.centre.name;
+}
+
 function loadStore() {
   const saved = localStorage.getItem(STORAGE_KEY);
 
@@ -119,6 +251,8 @@ function loadStore() {
       data.packages = data.packages || seed.packages;
       data.discounts = data.discounts || seed.discounts;
       data.purchases = data.purchases || [];
+      data.quizzes = data.quizzes || seed.quizzes;
+      data.attempts = data.attempts || [];
       return data;
     } catch (error) {
       localStorage.removeItem(STORAGE_KEY);

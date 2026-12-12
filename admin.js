@@ -4,6 +4,7 @@ let data = loadStore();
 let activeView = 'today';
 let searchTerm = '';
 let attendanceSessionId = data.sessions[0].id;
+let activeStudentId = null;
 
 function byId(id) {
   return document.getElementById(id);
@@ -117,7 +118,7 @@ function studentRows(students) {
 
     return '<div class="row">' +
       '<div class="avatar">' + student.name.trim().charAt(0) + '</div>' +
-      '<div class="row-main"><b>' + student.name + '</b><small>' + student.phone + ' · ' + student.grade + ' · ' + count + ' حصة' + packageLine + '</small></div>' +
+      '<div class="row-main" data-open="' + student.id + '"><b>' + student.name + '</b><small>' + student.phone + ' · ' + student.grade + ' · ' + count + ' حصة' + packageLine + '</small></div>' +
       '<div class="row-side">' + badge +
       '<div class="row-actions">' +
       '<a class="small-btn" href="report.html?student=' + student.id + '">تقرير</a>' +
@@ -153,6 +154,12 @@ function renderStudents() {
     (students.length ? '<div class="panel">' + studentRows(students) + '</div>' : emptyPanel('مفيش طالب بالاسم أو الرقم ده.'));
 
   byId('export-students').addEventListener('click', exportStudents);
+
+  byId('view-students').querySelectorAll('[data-open]').forEach(function (cell) {
+    cell.addEventListener('click', function () {
+      openStudent(cell.dataset.open);
+    });
+  });
 
   byId('student-search').addEventListener('input', function (event) {
     searchTerm = event.target.value;
@@ -400,6 +407,180 @@ function renderMoney() {
   });
 }
 
+/* ---------- student detail ---------- */
+
+function shortDate(value) {
+  const date = new Date(value + 'T12:00:00');
+  return date.getDate() + '/' + (date.getMonth() + 1);
+}
+
+function openStudent(studentId) {
+  activeStudentId = studentId;
+  switchView('student');
+}
+
+function studentSessions(student) {
+  const ids = [];
+
+  bookingsOfStudent(data, student.id).forEach(function (booking) {
+    if (ids.indexOf(booking.sessionId) === -1) {
+      ids.push(booking.sessionId);
+    }
+  });
+
+  return ids.map(function (id) { return findSession(data, id); }).filter(Boolean);
+}
+
+function attendanceBadge(booking) {
+  if (booking.attended === true) {
+    return '<span class="badge badge-ok">حاضر</span>';
+  }
+
+  if (booking.attended === false) {
+    return '<span class="badge badge-due">غايب</span>';
+  }
+
+  return '<span class="badge badge-neutral">لم يُسجل</span>';
+}
+
+function quizSection(student) {
+  const rows = attemptsOfStudent(data, student.id);
+  const average = quizAverage(data, student.id);
+  const sessions = studentSessions(student);
+
+  const options = sessions.map(function (session) {
+    return '<option value="' + session.id + '">' + sessionLabel(session) + '</option>';
+  }).join('');
+
+  const list = rows.length ? rows.map(function (attempt) {
+    const session = findSession(data, attempt.sessionId);
+    const percent = Math.round((attempt.score / attempt.total) * 100);
+    const tone = percent >= 80 ? 'badge-ok' : percent >= 50 ? 'badge-accent' : 'badge-due';
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + (session ? session.subject : 'اختبار') + '</b>' +
+      '<small>' + (session ? session.grade + ' · ' : '') + shortDate(attempt.at) + '</small></div>' +
+      '<div class="row-side"><span class="badge ' + tone + '">' + attempt.score + ' من ' + attempt.total + '</span></div>' +
+      '</div>';
+  }).join('') : '<div class="row"><div class="row-main"><small>مفيش نتايج اختبارات للطالب ده لسه.</small></div></div>';
+
+  const form = sessions.length
+    ? '<div class="panel quiz-form">' +
+      '<div class="form-title">سجّل نتيجة اختبار</div>' +
+      '<select class="select-box" id="quiz-session">' + options + '</select>' +
+      '<div class="inline-fields">' +
+      '<input class="text-input" id="quiz-score" type="number" min="0" inputmode="numeric" placeholder="الدرجة" />' +
+      '<input class="text-input" id="quiz-total" type="number" min="1" inputmode="numeric" value="3" />' +
+      '</div>' +
+      '<div class="row-actions">' +
+      '<button class="small-btn is-active" id="quiz-save" type="button">حفظ النتيجة</button>' +
+      '<a class="small-btn" id="quiz-open" href="#">افتح الاختبار</a>' +
+      '<a class="wa-btn" id="quiz-send" href="#" target="_blank" rel="noopener">رابط واتساب</a>' +
+      '</div>' +
+      '<div class="form-hint">الدرجة من إجمالي الأسئلة. تقدر كمان تبعت لينك الاختبار للطالب يجاوب بنفسه.</div>' +
+      '</div>'
+    : '';
+
+  return '<div class="block-title">اختبارات الطالب <small>' +
+    (average === null ? 'مفيش نتايج' : 'متوسط ' + average + '%') + '</small></div>' +
+    '<div class="panel">' + list + '</div>' +
+    form;
+}
+
+function bindQuizSection(student) {
+  const select = byId('quiz-session');
+
+  if (!select) {
+    return;
+  }
+
+  const refreshLinks = function () {
+    const sessionId = select.value;
+    byId('quiz-open').href = quizLink(sessionId, student.id);
+    byId('quiz-send').href = whatsappLink(
+      student.phone,
+      quizInviteMessage(data, findSession(data, sessionId), student)
+    );
+  };
+
+  select.addEventListener('change', refreshLinks);
+  refreshLinks();
+
+  byId('quiz-save').addEventListener('click', function () {
+    const total = Number(byId('quiz-total').value);
+    const score = Number(byId('quiz-score').value);
+
+    if (!byId('quiz-score').value || !total || score > total) {
+      showToast('اكتب درجة صحيحة من إجمالي الأسئلة');
+      return;
+    }
+
+    saveAttempt(data, {
+      studentId: student.id,
+      sessionId: select.value,
+      score: score,
+      total: total,
+      at: todayKey(),
+      source: 'teacher'
+    });
+    renderStudent();
+    showToast('اتسجلت نتيجة الاختبار');
+  });
+}
+
+function renderStudent() {
+  const student = findStudent(data, activeStudentId);
+
+  if (!student) {
+    switchView('students');
+    return;
+  }
+
+  const balance = studentBalance(data, student.id);
+  const rows = bookingsOfStudent(data, student.id);
+  const present = rows.filter(function (booking) { return booking.attended === true; }).length;
+  const absent = rows.filter(function (booking) { return booking.attended === false; }).length;
+
+  const bookingRows = rows.length ? rows.slice().reverse().map(function (booking) {
+    const session = findSession(data, booking.sessionId);
+    const price = bookingPrice(data, booking);
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + session.subject + ' — ' + session.grade + '</b>' +
+      '<small>' + shortDate(booking.createdAt) + ' · ' + booking.ref + ' · ' + money(price) + ' مدفوع ' + money(booking.paid) + '</small></div>' +
+      '<div class="row-side">' + attendanceBadge(booking) + '</div>' +
+      '</div>';
+  }).join('') : '<div class="row"><div class="row-main"><small>مفيش حجوزات للطالب ده.</small></div></div>';
+
+  byId('view-student').innerHTML =
+    '<button class="back-btn" id="student-back" type="button">← رجوع للطلاب</button>' +
+    '<div class="student-hero">' +
+    '<div class="avatar is-big">' + student.name.trim().charAt(0) + '</div>' +
+    '<div><h2>' + student.name + '</h2>' +
+    '<p>' + student.phone + ' · ' + student.grade + ' · كود ' + codeOf(student) + '</p></div>' +
+    '</div>' +
+    '<div class="row-actions detail-actions">' +
+    '<a class="small-btn" href="card.html?code=' + codeOf(student) + '">الكارت</a>' +
+    '<a class="small-btn" href="report.html?student=' + student.id + '">تقرير شهري</a>' +
+    '<a class="wa-btn" href="' + whatsappLink(student.phone, reminderMessage(data, rows[rows.length - 1] || { studentId: student.id, sessionId: data.sessions[0].id, ref: '' })) + '" target="_blank" rel="noopener">واتساب</a>' +
+    '</div>' +
+    '<div class="stat-grid">' +
+    '<div class="stat-card"><span>حضر</span><strong>' + present + '</strong></div>' +
+    '<div class="stat-card"><span>غاب</span><strong>' + absent + '</strong></div>' +
+    '<div class="stat-card"><span>المتبقي</span><strong>' + money(Math.max(balance.due, 0)) + '</strong></div>' +
+    '<div class="stat-card"><span>رصيد باقات</span><strong>' + packageBalance(data, student.id) + '</strong></div>' +
+    '</div>' +
+    quizSection(student) +
+    '<div class="block-title">حجوزات الطالب <small>' + rows.length + ' حصة</small></div>' +
+    '<div class="panel">' + bookingRows + '</div>';
+
+  byId('student-back').addEventListener('click', function () {
+    switchView('students');
+  });
+
+  bindQuizSection(student);
+}
+
 /* ---------- shell ---------- */
 
 function showToast(message) {
@@ -505,6 +686,8 @@ function renderView(view) {
     renderSessions();
   } else if (view === 'attendance') {
     renderAttendance();
+  } else if (view === 'student') {
+    renderStudent();
   } else {
     renderMoney();
   }
