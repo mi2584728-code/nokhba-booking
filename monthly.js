@@ -68,8 +68,113 @@ function summaryText(summary) {
   return text;
 }
 
+
+/* Per-student attendance inside the month. */
+function studentAttendance(monthKey) {
+  const map = {};
+
+  monthBookings(data, monthKey).forEach(function (booking) {
+    const student = findStudent(data, booking.studentId);
+
+    if (!student) {
+      return;
+    }
+
+    const row = map[student.id] || (map[student.id] = {
+      student: student,
+      bookings: 0,
+      present: 0,
+      absent: 0,
+      unmarked: 0
+    });
+
+    row.bookings = row.bookings + 1;
+
+    if (booking.attended === true) {
+      row.present = row.present + 1;
+    } else if (booking.attended === false) {
+      row.absent = row.absent + 1;
+    } else {
+      row.unmarked = row.unmarked + 1;
+    }
+  });
+
+  return Object.keys(map).map(function (id) {
+    const row = map[id];
+    const marked = row.present + row.absent;
+    row.rate = marked ? Math.round((row.present / marked) * 100) : null;
+    return row;
+  }).sort(function (a, b) {
+    if (a.rate === null && b.rate === null) {
+      return b.bookings - a.bookings;
+    }
+    if (a.rate === null) {
+      return 1;
+    }
+    if (b.rate === null) {
+      return -1;
+    }
+    return a.rate - b.rate;
+  });
+}
+
+function studentAttendanceRow(row) {
+  return '<tr>' +
+    '<td data-label="الطالب">' + row.student.name + '</td>' +
+    '<td data-label="حجوزات">' + row.bookings + '</td>' +
+    '<td data-label="حضور">' + row.present + '</td>' +
+    '<td data-label="غياب">' + row.absent + '</td>' +
+    '<td data-label="لم يُسجل">' + row.unmarked + '</td>' +
+    '<td data-label="النسبة">' + (row.rate === null ? '—' : row.rate + '%') + '</td>' +
+    '</tr>';
+}
+
+function previousMonthKey(monthKey) {
+  const parts = monthKey.split('-');
+  let year = Number(parts[0]);
+  let month = Number(parts[1]) - 1;
+
+  if (month === 0) {
+    month = 12;
+    year = year - 1;
+  }
+
+  return year + '-' + String(month).padStart(2, '0');
+}
+
+function deltaText(current, previous) {
+  const diff = current - previous;
+
+  if (!previous) {
+    return '—';
+  }
+
+  if (diff === 0) {
+    return 'زي الشهر اللي فات';
+  }
+
+  return (diff > 0 ? '+' : '−') + Math.abs(diff);
+}
+
+function compareSection(monthKey, summary) {
+  const beforeKey = previousMonthKey(monthKey);
+  const before = centreMonthSummary(data, beforeKey);
+
+  if (!before.rows.length) {
+    return '<p class="summary">مفيش بيانات لشهر ' + monthLabel(beforeKey) + ' للمقارنة.</p>';
+  }
+
+  return '<table><thead><tr><th>البند</th><th>' + monthLabel(beforeKey) + '</th><th>' + monthLabel(monthKey) + '</th><th>الفرق</th></tr></thead><tbody>' +
+    '<tr><td data-label="البند">حجوزات</td><td>' + before.rows.length + '</td><td>' + summary.rows.length + '</td><td>' + deltaText(summary.rows.length, before.rows.length) + '</td></tr>' +
+    '<tr><td data-label="البند">محصل</td><td>' + money(before.collected) + '</td><td>' + money(summary.collected) + '</td><td>' + deltaText(summary.collected, before.collected) + ' ج.م</td></tr>' +
+    '<tr><td data-label="البند">نسبة الحضور</td><td>' + (before.attendanceRate === null ? '—' : before.attendanceRate + '%') + '</td><td>' + (summary.attendanceRate === null ? '—' : summary.attendanceRate + '%') + '</td><td>' +
+      (before.attendanceRate === null || summary.attendanceRate === null ? '—' : deltaText(summary.attendanceRate, before.attendanceRate) + ' نقطة') + '</td></tr>' +
+    '</tbody></table>';
+}
+
 function render(monthKey) {
   const summary = centreMonthSummary(data, monthKey);
+  const attendanceRows = studentAttendance(monthKey);
   const options = monthsWithData(data).map(function (key) {
     const selected = key === monthKey ? ' selected' : '';
     return '<option value="' + key + '"' + selected + '>' + monthLabel(key) + '</option>';
@@ -109,6 +214,12 @@ function render(monthKey) {
 
     '<h3 class="report-sub">الحصص الأكثر ازدحامًا</h3>' + busiest +
     '<h3 class="report-sub">طلاب عليهم متأخرات</h3>' + overdue +
+    '<h3 class="report-sub">انتظام الطلاب في الشهر</h3>' +
+    (attendanceRows.length
+      ? '<table><thead><tr><th>الطالب</th><th>حجوزات</th><th>حضور</th><th>غياب</th><th>لم يُسجل</th><th>النسبة</th></tr></thead><tbody>' +
+        attendanceRows.map(studentAttendanceRow).join('') + '</tbody></table>'
+      : '<div class="empty">مفيش حجوزات في الشهر ده.</div>') +
+    '<h3 class="report-sub">مقارنة بالشهر اللي فات</h3>' + compareSection(monthKey, summary) +
 
     '<p class="summary">' + summaryText(summary) + '</p>' +
 
