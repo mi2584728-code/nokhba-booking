@@ -1122,3 +1122,5 @@ select:focus-visible,
 .settings-box { display: grid; gap: 12px; padding: 16px; }
 .settings-box .field { display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
 .settings-box .field input { font-family: inherit; }
+
+.msg-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px; }
