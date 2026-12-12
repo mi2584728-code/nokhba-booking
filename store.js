@@ -516,6 +516,102 @@ function loyaltyFree(data, studentId) {
   return loyaltyState(data, studentId).available > 0;
 }
 
+/* ---------- weeks and the weekly parent report ---------- */
+
+function shortDay(key) {
+  const date = new Date(key + 'T12:00:00');
+  return date.getDate() + '/' + (date.getMonth() + 1);
+}
+
+/* The week starts on Saturday, the way the centre runs. */
+function weekStartKey(value) {
+  const date = value ? new Date(value + 'T12:00:00') : new Date();
+  const offset = (date.getDay() + 1) % 7;
+  date.setDate(date.getDate() - offset);
+  return date.toISOString().slice(0, 10);
+}
+
+function weekEndKey(startKey) {
+  const date = new Date(startKey + 'T12:00:00');
+  date.setDate(date.getDate() + 6);
+  return date.toISOString().slice(0, 10);
+}
+
+function inWeek(dayKey, startKey) {
+  return dayKey >= startKey && dayKey <= weekEndKey(startKey);
+}
+
+function bookingsInWeek(data, studentId, startKey) {
+  return bookingsOfStudent(data, studentId).filter(function (booking) {
+    return inWeek(booking.createdAt, startKey);
+  });
+}
+
+function attemptsInWeek(data, studentId, startKey) {
+  return attemptsOfStudent(data, studentId).filter(function (attempt) {
+    return inWeek(attempt.at, startKey);
+  });
+}
+
+/* What was collected from this student during the week. */
+function paymentsInWeek(data, studentId, startKey) {
+  return bookingsInWeek(data, studentId, startKey).reduce(function (sum, booking) {
+    return sum + booking.paid;
+  }, 0);
+}
+
+function weekSummary(data, studentId, startKey) {
+  const rows = bookingsInWeek(data, studentId, startKey);
+  const quizzes = attemptsInWeek(data, studentId, startKey);
+  const balance = studentBalance(data, studentId);
+  const present = rows.filter(function (booking) { return booking.attended === true; }).length;
+  const absent = rows.filter(function (booking) { return booking.attended === false; }).length;
+  const quizSum = quizzes.reduce(function (total, attempt) {
+    return total + (attempt.score / attempt.total) * 100;
+  }, 0);
+
+  return {
+    rows: rows,
+    present: present,
+    absent: absent,
+    unmarked: rows.length - present - absent,
+    paid: paymentsInWeek(data, studentId, startKey),
+    due: Math.max(balance.due, 0),
+    quizzes: quizzes,
+    quizAverage: quizzes.length ? Math.round(quizSum / quizzes.length) : null
+  };
+}
+
+function weeklyReportLink(studentId, startKey) {
+  return siteBase() + 'weekly.html?student=' + encodeURIComponent(studentId) +
+    '&week=' + encodeURIComponent(startKey);
+}
+
+/* The message the centre sends the parent at the end of the week. */
+function parentWeekMessage(data, student, startKey) {
+  const summary = weekSummary(data, student.id, startKey);
+  const total = summary.rows.length;
+  const money = function (value) { return value.toLocaleString('en-US') + ' ج.م'; };
+  let text = 'تقرير أسبوعي — ' + data.centre.name + '\n' +
+    'الطالب: ' + student.name + '\n' +
+    'الأسبوع: من ' + shortDay(startKey) + ' إلى ' + shortDay(weekEndKey(startKey)) + '\n' +
+    'الحضور: ' + summary.present + ' من ' + total + ' حصة';
+
+  if (summary.absent > 0) {
+    text = text + ' (غاب ' + summary.absent + ')';
+  }
+
+  text = text + '\n' +
+    'المدفوع هذا الأسبوع: ' + money(summary.paid) + '\n' +
+    'المتبقي على الطالب: ' + money(summary.due);
+
+  if (summary.quizAverage !== null) {
+    text = text + '\nدرجة الاختبارات: ' + summary.quizAverage + '%';
+  }
+
+  return text + '\nالتقرير كامل: ' + weeklyReportLink(student.id, startKey) + '\n' + data.centre.phone;
+}
+
 function setAttendance(data, bookingId, attended) {
   const booking = data.bookings.find(function (item) { return item.id === bookingId; });
 

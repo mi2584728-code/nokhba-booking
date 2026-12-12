@@ -365,3 +365,21 @@ tbody tr:last-child td {
     grid-template-columns: repeat(4, 1fr);
   }
 }
+
+/* ---------- weekly report extras ---------- */
+
+.toolbar .wa-link {
+  background: #25d366;
+  color: #fff;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-weight: 700;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+@media (max-width: 560px) {
+  .toolbar {
+    flex-wrap: wrap;
+  }
+}

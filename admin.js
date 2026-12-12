@@ -591,6 +591,7 @@ function renderStudent() {
     '<div class="row-actions detail-actions">' +
     '<a class="small-btn" href="card.html?code=' + codeOf(student) + '">الكارت</a>' +
     '<a class="small-btn" href="report.html?student=' + student.id + '">تقرير شهري</a>' +
+    '<a class="small-btn" href="weekly.html?student=' + student.id + '">تقرير أسبوعي</a>' +
     '<a class="wa-btn" href="' + whatsappLink(student.phone, reminderMessage(data, rows[rows.length - 1] || { studentId: student.id, sessionId: data.sessions[0].id, ref: '' })) + '" target="_blank" rel="noopener">واتساب</a>' +
     '</div>' +
     '<div class="stat-grid">' +
