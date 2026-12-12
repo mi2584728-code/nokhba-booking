@@ -457,3 +457,27 @@ tbody tr:last-child td {
   font-size: 14px;
   font-weight: 800;
 }
+
+/* Page numbers and a repeated heading when the report runs over more than one page. */
+@media print {
+  .report-foot::after {
+    content: "صفحة " counter(page) " من " counter(pages);
+    display: block;
+    text-align: center;
+    font-size: 10px;
+    color: #6b7a86;
+    margin-top: 6px;
+  }
+
+  table {
+    break-inside: auto;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+}
