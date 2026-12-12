@@ -1124,3 +1124,129 @@ select:focus-visible,
 .settings-box .field input { font-family: inherit; }
 
 .msg-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px; }
+
+/* ---------- unified search ---------- */
+.admin-search {
+  position: relative;
+  padding: 0 16px 12px;
+}
+.admin-search input {
+  width: 100%;
+  font-family: inherit;
+  font-size: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.admin-search input::placeholder {
+  color: rgba(255, 255, 255, 0.75);
+}
+.admin-search input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.search-results {
+  position: absolute;
+  inset-inline: 16px;
+  top: calc(100% - 6px);
+  z-index: 40;
+  max-height: 60vh;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.search-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: right;
+  padding: 10px 14px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #eef2f5;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink);
+}
+.search-item:last-child {
+  border-bottom: 0;
+}
+.search-item.is-active,
+.search-item:hover {
+  background: var(--brand-soft);
+}
+.search-kind {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.search-empty {
+  padding: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- footer ---------- */
+.admin-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  padding: 18px 16px 26px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.admin-foot .dot {
+  opacity: 0.5;
+}
+
+/* ---------- busy buttons ---------- */
+.small-btn.is-busy,
+.mini-btn.is-busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* ---------- attendance tools ---------- */
+.att-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+#view-attendance.is-zoom .row-main b {
+  font-size: 20px;
+}
+#view-attendance.is-zoom .row {
+  padding-block: 14px;
+}
+#view-attendance.is-zoom .small-btn {
+  font-size: 15px;
+  padding: 10px 14px;
+}
+#view-attendance:fullscreen {
+  background: var(--bg);
+  padding: 18px;
+  overflow: auto;
+}
+
+/* ---------- table contrast in bright rooms ---------- */
+.view table th {
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-weight: 700;
+}
+.view table td,
+.view table th {
+  border-bottom: 1px solid #ccd8e1;
+}
