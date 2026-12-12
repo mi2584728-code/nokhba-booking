@@ -1421,6 +1421,23 @@ function exportStudentJson(student) {
   URL.revokeObjectURL(url);
 }
 
+/* A reminder goes out once a day per student, so nobody gets spammed. */
+function reminderButtonLabel(student) {
+  return remindersToday(data, student.id).length ? 'اتبعت تذكير النهاردة' : 'إعادة إرسال التذكير';
+}
+
+function sendReminder(student) {
+  const rows = bookingsOfStudent(data, student.id);
+  const booking = rows[rows.length - 1] || { studentId: student.id, sessionId: data.sessions[0].id, ref: '' };
+  const link = whatsappLink(student.phone, reminderMessage(data, booking));
+
+  logReminder(data, student.id, 'reminder');
+  logAction(data, 'reminder', 'تذكير لـ ' + student.name);
+  window.open(link, '_blank');
+  renderStudent();
+  showToast('اتسجل إرسال التذكير لـ ' + student.name);
+}
+
 function renderStudent() {
   const student = findStudent(data, activeStudentId);
 
@@ -1460,7 +1477,8 @@ function renderStudent() {
     '<a class="small-btn" href="card.html?code=' + codeOf(student) + '">الكارت</a>' +
     '<a class="small-btn" href="report.html?student=' + student.id + '">تقرير شهري</a>' +
     '<a class="small-btn" href="weekly.html?student=' + student.id + '">تقرير أسبوعي</a>' +
-    '<a class="wa-btn" href="' + whatsappLink(student.phone, reminderMessage(data, rows[rows.length - 1] || { studentId: student.id, sessionId: data.sessions[0].id, ref: '' })) + '" target="_blank" rel="noopener">واتساب</a>' +
+    '<a class="small-btn" href="file.html?student=' + student.id + '">ملف الطالب</a>' +
+    '<button class="small-btn" id="resend-reminder" type="button">' + reminderButtonLabel(student) + '</button>' +
     '<button class="small-btn" id="export-student" type="button">تصدير بياناته</button>' +
     '<button class="small-btn" id="archive-student" type="button">' + (student.archived ? 'إرجاع للقائمة' : 'أرشفة') + '</button>' +
     '</div>' +
@@ -1480,6 +1498,12 @@ function renderStudent() {
     noteSection(student) +
     '<div class="block-title">حجوزات الطالب <small>' + rows.length + ' حصة</small></div>' +
     '<div class="panel">' + bookingRows + '</div>';
+
+  byId('resend-reminder').addEventListener('click', function () {
+    guardButton(byId('resend-reminder'), function () {
+      sendReminder(student);
+    });
+  });
 
   byId('student-back').addEventListener('click', function () {
     switchView('students');
