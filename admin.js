@@ -115,7 +115,9 @@ function renderToday() {
     (recent.length
       ? '<div class="block-title">سجل العمليات <small>آخر ' + recent.length + '</small></div><div class="panel log-list">' + logRows + '</div>'
       : '') +
+    backupBanner() +
     requestsSection() +
+    stalledSection() +
     reportsSection() +
     settingsSection();
 
@@ -124,6 +126,7 @@ function renderToday() {
   });
   bindReports();
   bindRequests();
+  bindStalled();
   bindSettings();
 
   /* A small count on the اليوم tab, so new bookings are visible from any view. */
@@ -158,7 +161,78 @@ function settingsSection() {
     '<label class="field"><span>العنوان</span>' +
     '<input class="text-input" id="centre-address" type="text" value="' + (centre.address || '') + '" /></label>' +
     '<div class="row-actions"><button class="small-btn is-active" id="centre-save" type="button">حفظ الإعدادات</button></div>' +
+    '</div>' +
+    '<div class="block-title">نسخة احتياطية <small>' + backupLine() + '</small></div>' +
+    '<div class="panel quiz-form">' +
+    '<div class="row-actions">' +
+    '<button class="small-btn" id="backup-now" type="button">تنزيل نسخة (JSON)</button>' +
+    '<button class="small-btn" id="backup-import" type="button">استرجاع من ملف</button>' +
+    '<input id="backup-file" type="file" accept="application/json,.json" hidden />' +
+    '</div>' +
+    '<div class="form-hint">النسخة فيها كل الطلبة والحصص والحجوزات والمدفوعات والمصروفات. الاحتفاظ بنسخة كل أسبوع بيحميك من أي فقد في الجهاز.</div>' +
     '</div>';
+}
+
+function backupLine() {
+  const age = backupAgeDays();
+
+  if (age === null) {
+    return 'لسه مفيش نسخة';
+  }
+
+  if (age === 0) {
+    return 'آخر نسخة النهاردة';
+  }
+
+  return 'آخر نسخة من ' + age + ' يوم';
+}
+
+function exportBackup() {
+  const payload = backupPayload(data);
+  const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = 'nokhba-backup-' + stamp() + '.json';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+
+  markBackupNow();
+  renderToday();
+  showToast('اتنزلت نسخة احتياطية');
+}
+
+function importBackupFile(event) {
+  const file = event.target.files && event.target.files[0];
+
+  if (!file) {
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function () {
+    try {
+      const restored = restorePayload(String(reader.result));
+
+      if (!window.confirm('هيتم استبدال البيانات الحالية بالنسخة دي (' + restored.students.length + ' طالب). تكمل؟')) {
+        return;
+      }
+
+      data = restored;
+      searchTerm = '';
+      attendanceSessionId = data.sessions[0].id;
+      switchView('today');
+      showToast('اترجعت النسخة الاحتياطية');
+    } catch (error) {
+      showToast(error.message || 'الملف مش مقروء');
+    }
+  };
+
+  reader.readAsText(file);
 }
 
 function bindSettings() {
@@ -167,6 +241,16 @@ function bindSettings() {
   if (!button) {
     return;
   }
+
+  byId('backup-now').addEventListener('click', function () {
+    guardButton(byId('backup-now'), exportBackup);
+  });
+
+  byId('backup-import').addEventListener('click', function () {
+    byId('backup-file').click();
+  });
+
+  byId('backup-file').addEventListener('change', importBackupFile);
 
   button.addEventListener('click', function () {
     const name = byId('centre-name').value.trim();
@@ -1513,6 +1597,61 @@ function bindReports() {
 
   picker.addEventListener('change', sync);
   sync();
+}
+
+/* A quiet reminder when the last backup is old. */
+function backupBanner() {
+  const age = backupAgeDays();
+
+  if (age !== null && age < 7) {
+    return '';
+  }
+
+  return '<div class="panel notice-box">' +
+    '<div class="row-main"><b>' + (age === null ? 'مفيش نسخة احتياطية لسه' : 'آخر نسخة احتياطية من ' + age + ' يوم') + '</b>' +
+    '<small>نزّل نسخة من إعدادات السنتر تحت عشان بياناتك تبقى في أمان.</small></div>' +
+    '</div>';
+}
+
+/* Students who stopped showing up, with a ready win-back message. */
+function stalledSection() {
+  const rows = stalledStudents(data, 3).slice(0, 8);
+
+  if (!rows.length) {
+    return '';
+  }
+
+  const list = rows.map(function (row) {
+    const student = row.student;
+    const text = 'أهلاً ' + student.name + '، وحشتنا في ' + data.centre.name +
+      '. لو حابب تكمل، رد على الرسالة ونحجزلك مكان في أقرب حصة.';
+    const wa = whatsappLink(student.phone, text);
+
+    return '<div class="row">' +
+      '<div class="avatar">' + student.name.trim().charAt(0) + '</div>' +
+      '<div class="row-main"><b>' + student.name + '</b><small>' + student.grade + ' · ' +
+      (row.last ? 'آخر حضور ' + row.last : 'ما حضرش خالص') + '</small></div>' +
+      '<div class="row-side">' +
+      '<a class="wa-btn" href="' + wa + '" target="_blank" rel="noopener" data-winback="' + student.id + '">تواصل</a>' +
+      '</div>' +
+      '</div>';
+  }).join('');
+
+  return '<div class="block-title">طلبة متوقفين <small>' + rows.length + ' محتاجين متابعة</small></div>' +
+    '<div class="panel">' + list + '</div>';
+}
+
+function bindStalled() {
+  byId('view-today').querySelectorAll('[data-winback]').forEach(function (link) {
+    link.addEventListener('click', function () {
+      const student = findStudent(data, link.dataset.winback);
+
+      if (student) {
+        logAction(data, 'winback', 'تواصل مع ' + student.name + ' بعد توقف');
+        showToast('اتسجل التواصل مع ' + student.name);
+      }
+    });
+  });
 }
 
 /* Teacher requests waiting for an answer. */
