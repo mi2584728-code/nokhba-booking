@@ -147,11 +147,47 @@ function buildSeed() {
       address: 'شارع النصر، أمام مسجد النور'
     },
     rooms: rooms,
+    teachers: buildTeachers(sessions),
     sessions: sessions,
     students: students,
     bookings: bookings,
     counter: counter
   };
+}
+
+/* ---------- teachers ---------- */
+
+/* Each teacher gets a short code they use to open their own dashboard. */
+function buildTeachers(sessions) {
+  const names = Array.from(new Set(sessions.map(function (session) { return session.teacher; })));
+
+  return names.map(function (name, index) {
+    return { id: 't' + (index + 1), name: name, code: 'T-' + (101 + index) };
+  });
+}
+
+function findTeacherByCode(data, code) {
+  const clean = String(code || '').trim().toUpperCase();
+
+  return (data.teachers || []).find(function (teacher) { return teacher.code === clean; });
+}
+
+function sessionsOfTeacher(data, teacherName) {
+  return data.sessions.filter(function (session) { return session.teacher === teacherName; });
+}
+
+function studentsOfTeacher(data, teacherName) {
+  const ids = [];
+
+  sessionsOfTeacher(data, teacherName).forEach(function (session) {
+    bookingsOfSession(data, session.id).forEach(function (booking) {
+      if (ids.indexOf(booking.studentId) === -1) {
+        ids.push(booking.studentId);
+      }
+    });
+  });
+
+  return ids.map(function (id) { return findStudent(data, id); }).filter(Boolean);
 }
 
 /* ---------- rooms and clashes ---------- */
@@ -430,6 +466,7 @@ function loadStore() {
       data.quizzes = data.quizzes || seed.quizzes;
       data.attempts = data.attempts || [];
       data.rooms = data.rooms || seed.rooms;
+      data.teachers = data.teachers || buildTeachers(data.sessions);
       data.sessions.forEach(function (session) {
         if (!session.roomId) {
           const match = seed.sessions.find(function (item) { return item.id === session.id; });

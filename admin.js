@@ -203,6 +203,17 @@ function clashNotes() {
   return html;
 }
 
+function teacherRows() {
+  return (data.teachers || []).map(function (teacher) {
+    const count = sessionsOfTeacher(data, teacher.name).length;
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + teacher.name + '</b><small>' + count + ' حصة · ' + studentsOfTeacher(data, teacher.name).length + ' طالب</small></div>' +
+      '<div class="row-side"><span class="badge badge-accent">' + teacher.code + '</span></div>' +
+      '</div>';
+  }).join('');
+}
+
 function renderSessions() {
   const rows = data.sessions.map(function (session) {
     const left = seatsLeft(data, session.id);
@@ -235,7 +246,9 @@ function renderSessions() {
     '<div class="block-title">الأسبوع الحالي <small>' + data.sessions.length + ' حصة</small></div>' +
     '<div class="panel">' + rows + '</div>' +
     '<div class="block-title">القاعات <small>' + (data.rooms || []).length + ' قاعة</small></div>' +
-    '<div class="panel">' + roomRows + '</div>';
+    '<div class="panel">' + roomRows + '</div>' +
+    '<div class="block-title">أكواد المدرسين <small>لدخول لوحة المدرس</small></div>' +
+    '<div class="panel">' + teacherRows() + '</div>';
 
   byId('view-sessions').querySelectorAll('[data-attend]').forEach(function (button) {
     button.addEventListener('click', function () {

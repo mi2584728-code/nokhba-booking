@@ -922,3 +922,42 @@ a.small-btn {
   background: #3a2c15;
   color: #f0c078;
 }
+
+/* ---------- teacher dashboard ---------- */
+
+.teacher-body {
+  padding-bottom: 24px;
+}
+
+.teacher-main {
+  padding: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.teacher-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px 16px;
+  box-shadow: var(--shadow);
+}
+
+.teacher-card h1 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.teacher-card p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.teacher-btn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 11px;
+  font-size: 14px;
+}
