@@ -118,7 +118,7 @@ function studentRows(students) {
 
     return '<div class="row">' +
       '<div class="avatar">' + student.name.trim().charAt(0) + '</div>' +
-      '<div class="row-main" data-open="' + student.id + '"><b>' + student.name + '</b><small>' + student.phone + ' · ' + student.grade + ' · ' + count + ' حصة' + packageLine + '</small></div>' +
+      '<div class="row-main" role="button" tabindex="0" data-open="' + student.id + '"><b>' + student.name + '</b><small>' + student.phone + ' · ' + student.grade + ' · ' + count + ' حصة' + packageLine + '</small></div>' +
       '<div class="row-side">' + badge +
       '<div class="row-actions">' +
       '<a class="small-btn" href="report.html?student=' + student.id + '">تقرير</a>' +
