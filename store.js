@@ -136,6 +136,15 @@ function sessionPrice(data, sessionId) {
   return session ? session.price : 0;
 }
 
+/* What the student is charged for one booking: a package or a discount can change it. */
+function bookingPrice(data, booking) {
+  if (typeof booking.price === 'number') {
+    return booking.price;
+  }
+
+  return sessionPrice(data, booking.sessionId);
+}
+
 function seatsTaken(data, sessionId) {
   return data.bookings.filter(function (booking) { return booking.sessionId === sessionId; }).length;
 }
@@ -160,7 +169,7 @@ function bookingsToday(data) {
 function studentBalance(data, studentId) {
   const rows = bookingsOfStudent(data, studentId);
   const charged = rows.reduce(function (sum, booking) {
-    return sum + sessionPrice(data, booking.sessionId);
+    return sum + bookingPrice(data, booking);
   }, 0);
   const paid = rows.reduce(function (sum, booking) { return sum + booking.paid; }, 0);
 
@@ -172,7 +181,7 @@ function moneySummary(data) {
   let paid = 0;
 
   data.bookings.forEach(function (booking) {
-    charged = charged + sessionPrice(data, booking.sessionId);
+    charged = charged + bookingPrice(data, booking);
     paid = paid + booking.paid;
   });
 
