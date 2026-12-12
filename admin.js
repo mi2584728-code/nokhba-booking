@@ -668,6 +668,10 @@ function renderAttendance() {
     '<h2 class="view-title">تسجيل الحضور</h2>' +
     '<div class="block-title">الحصة <small>' + sessionLabel(session) + '</small>' +
     '<button class="small-btn" id="print-attendance" type="button">طباعة كشف الحضور</button></div>' +
+    '<div class="att-tools">' +
+    '<button class="small-btn" id="att-zoom" type="button">تكبير الخط</button>' +
+    '<button class="small-btn" id="att-fullscreen" type="button">ملء الشاشة</button>' +
+    '</div>' +
     '<select class="select-box" id="attendance-session">' + options + '</select>' +
     '<div class="scan-box">' +
     '<input id="code-input" type="text" inputmode="text" autocomplete="off" placeholder="امسح أو اكتب كود الطالب (NK-0000)" />' +
@@ -689,6 +693,26 @@ function renderAttendance() {
       window.print();
     });
   }
+
+  byId('att-zoom').addEventListener('click', function () {
+    const zoomed = byId('view-attendance').classList.toggle('is-zoom');
+    byId('att-zoom').classList.toggle('is-active', zoomed);
+    showToast(zoomed ? 'الخط اتكبر' : 'الخط رجع لحجمه');
+  });
+
+  byId('att-fullscreen').addEventListener('click', function () {
+    const view = byId('view-attendance');
+
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else if (view.requestFullscreen) {
+      view.requestFullscreen().catch(function () {
+        showToast('المتصفح مش سامح بملء الشاشة');
+      });
+    } else {
+      showToast('المتصفح ده مش بيدعم ملء الشاشة');
+    }
+  });
 
   byId('attendance-session').addEventListener('change', function (event) {
     stopScan();
@@ -811,13 +835,29 @@ function renderMoney() {
     '<button class="small-btn" id="export-money" type="button">تصدير CSV</button></div>' +
     (debtors.length ? '<div class="panel">' + rows + '</div>' : emptyPanel('كل الطلاب مسددين.'));
 
-  byId('export-money').addEventListener('click', exportMoney);
+  byId('export-money').addEventListener('click', function () {
+    guardButton(byId('export-money'), exportMoney);
+  });
 
   byId('view-money').querySelectorAll('[data-collect]').forEach(function (button) {
     button.addEventListener('click', function () {
-      const amount = collectDue(data, button.dataset.collect);
-      renderMoney();
-      showToast('تم تحصيل ' + money(amount));
+      guardButton(button, function () {
+        const student = findStudent(data, button.dataset.collect);
+        const balance = studentBalance(data, student.id);
+        const amount = Math.max(balance.due, 0);
+        const summary = 'هتحصل ' + money(amount) + ' من ' + student.name + '\n' +
+          'إجمالي مستحق ' + money(balance.charged) + ' · مدفوع ' + money(balance.paid) + '\n' +
+          'بعد التحصيل المتبقي: ' + money(Math.max(balance.due - amount, 0)) + '\n\nتأكيد؟';
+
+        if (!window.confirm(summary)) {
+          showToast('اتلغى التحصيل');
+          return;
+        }
+
+        const paid = collectDue(data, button.dataset.collect);
+        renderMoney();
+        showToast('تم تحصيل ' + money(paid) + ' من ' + student.name);
+      });
     });
   });
 }
@@ -1344,6 +1384,246 @@ function renderTodayLabel() {
   byId('today-label').textContent = day + '، ' + now.getDate() + ' ' + month;
 }
 
+
+/* ---------- button guard, version, unified search, shortcuts ---------- */
+
+const APP_VERSION = '2.4';
+
+/* Stops a double click from running the same action twice. */
+function guardButton(button, work) {
+  if (!button || button.dataset.busy === '1') {
+    return;
+  }
+
+  button.dataset.busy = '1';
+  button.disabled = true;
+  button.classList.add('is-busy');
+
+  try {
+    work();
+  } finally {
+    setTimeout(function () {
+      button.disabled = false;
+      button.classList.remove('is-busy');
+      delete button.dataset.busy;
+    }, 500);
+  }
+}
+
+const QUICK_COMMANDS = [
+  { label: 'اليوم', kind: 'قسم', run: function () { switchView('today'); } },
+  { label: 'الطلاب', kind: 'قسم', run: function () { switchView('students'); } },
+  { label: 'الحصص', kind: 'قسم', run: function () { switchView('sessions'); } },
+  { label: 'الحضور', kind: 'قسم', run: function () { switchView('attendance'); } },
+  { label: 'الحسابات', kind: 'قسم', run: function () { switchView('money'); } },
+  { label: 'تصدير ملف الطلاب CSV', kind: 'أمر', run: exportStudents },
+  { label: 'تصدير ملف الحجوزات CSV', kind: 'أمر', run: exportBookings },
+  { label: 'تصدير ملف الحسابات CSV', kind: 'أمر', run: exportMoney },
+  { label: 'طباعة كشف الحضور', kind: 'أمر', run: function () { window.print(); } },
+  { label: 'استعادة البيانات التجريبية', kind: 'أمر', run: resetData }
+];
+
+let paletteItems = [];
+let paletteIndex = 0;
+
+/* One search box for students, sessions and commands. */
+function searchEverything(query) {
+  const term = searchKey(query);
+  const digits = query.replace(/[^0-9]/g, '');
+  const out = [];
+
+  if (!term && !digits) {
+    return QUICK_COMMANDS.slice();
+  }
+
+  data.students.forEach(function (student) {
+    const byName = term && searchKey(student.name).indexOf(term) !== -1;
+    const byPhone = digits && student.phone.indexOf(digits) !== -1;
+    const byCode = term && searchKey(codeOf(student)).indexOf(term) !== -1;
+
+    if (byName || byPhone || byCode) {
+      out.push({
+        kind: 'طالب',
+        label: student.name,
+        sub: student.grade + ' · ' + student.phone + ' · ' + codeOf(student),
+        run: function () { openStudent(student.id); }
+      });
+    }
+  });
+
+  data.sessions.forEach(function (session) {
+    const hay = searchKey(session.subject + ' ' + session.grade + ' ' + session.teacher);
+    if (term && hay.indexOf(term) !== -1) {
+      out.push({
+        kind: 'حصة',
+        label: sessionLabel(session),
+        sub: sessionTime(session) + ' · فاضي ' + seatsLeft(data, session.id) + ' مقعد',
+        run: function () { attendanceSessionId = session.id; switchView('attendance'); }
+      });
+    }
+  });
+
+  QUICK_COMMANDS.forEach(function (command) {
+    if (term && searchKey(command.label).indexOf(term) !== -1) {
+      out.push(command);
+    }
+  });
+
+  return out.slice(0, 12);
+}
+
+function closeSearch() {
+  const box = byId('search-results');
+  const input = byId('global-search');
+  box.hidden = true;
+  box.innerHTML = '';
+  input.setAttribute('aria-expanded', 'false');
+  paletteItems = [];
+  paletteIndex = 0;
+}
+
+function paintSearchResults() {
+  const box = byId('search-results');
+
+  if (!paletteItems.length) {
+    box.innerHTML = '<div class="search-empty">مفيش نتايج. جرّب اسم طالب أو رقم موبايل أو كود.</div>';
+    box.hidden = false;
+    return;
+  }
+
+  box.innerHTML = paletteItems.map(function (item, index) {
+    return '<button class="search-item' + (index === paletteIndex ? ' is-active' : '') + '" type="button" role="option" data-index="' + index + '">' +
+      '<span class="search-kind">' + item.kind + '</span>' +
+      '<span><b>' + item.label + '</b>' + (item.sub ? '<br><small>' + item.sub + '</small>' : '') + '</span>' +
+      '</button>';
+  }).join('');
+
+  box.hidden = false;
+
+  box.querySelectorAll('[data-index]').forEach(function (button) {
+    button.addEventListener('mousedown', function (event) {
+      event.preventDefault();
+      runSearchItem(Number(button.dataset.index));
+    });
+  });
+}
+
+function runSearchItem(index) {
+  const item = paletteItems[index];
+
+  if (!item) {
+    return;
+  }
+
+  closeSearch();
+  byId('global-search').value = '';
+  item.run();
+}
+
+function moveSearch(delta) {
+  if (!paletteItems.length) {
+    return;
+  }
+
+  paletteIndex = (paletteIndex + delta + paletteItems.length) % paletteItems.length;
+  paintSearchResults();
+}
+
+function bindSearch() {
+  const input = byId('global-search');
+
+  input.addEventListener('input', function () {
+    paletteItems = searchEverything(input.value.trim());
+    paletteIndex = 0;
+    input.setAttribute('aria-expanded', 'true');
+    paintSearchResults();
+  });
+
+  input.addEventListener('focus', function () {
+    paletteItems = searchEverything(input.value.trim());
+    paletteIndex = 0;
+    input.setAttribute('aria-expanded', 'true');
+    paintSearchResults();
+  });
+
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      moveSearch(1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      moveSearch(-1);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      runSearchItem(paletteIndex);
+    } else if (event.key === 'Escape') {
+      closeSearch();
+      input.blur();
+    }
+  });
+
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest('.admin-search')) {
+      closeSearch();
+    }
+  });
+}
+
+/* Alt+1..5 jump between sections, arrows move inside the tab bar. */
+function bindShortcuts() {
+  const views = ['today', 'students', 'sessions', 'attendance', 'money'];
+
+  document.addEventListener('keydown', function (event) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      byId('global-search').focus();
+      return;
+    }
+
+    if (event.altKey && /^[1-5]$/.test(event.key)) {
+      event.preventDefault();
+      switchView(views[Number(event.key) - 1]);
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      closeSearch();
+    }
+  });
+
+  byId('tabbar').addEventListener('keydown', function (event) {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') {
+      return;
+    }
+
+    const tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+    const at = tabs.indexOf(document.activeElement);
+
+    if (at === -1) {
+      return;
+    }
+
+    event.preventDefault();
+    const step = event.key === 'ArrowRight' ? -1 : 1;
+    const next = tabs[(at + step + tabs.length) % tabs.length];
+    next.focus();
+    switchView(next.dataset.view);
+  });
+}
+
+function paintVersion() {
+  const version = byId('app-version');
+  const build = byId('app-build');
+
+  if (version) {
+    version.textContent = 'النخبة — لوحة الإدارة ' + APP_VERSION;
+  }
+
+  if (build) {
+    build.textContent = APP_VERSION;
+  }
+}
+
 function start() {
   const missed = autoMarkAbsences(data);
 
@@ -1366,7 +1646,13 @@ function start() {
     });
   });
 
-  byId('reset-data').addEventListener('click', resetData);
+  byId('reset-data').addEventListener('click', function () {
+    guardButton(byId('reset-data'), resetData);
+  });
+
+  paintVersion();
+  bindSearch();
+  bindShortcuts();
 }
 
 start();
