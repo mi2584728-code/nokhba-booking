@@ -1,0 +1,176 @@
+/* Printable student cards: two per row on A4, sized for a plastic card. */
+
+:root {
+  --brand: #0f4c46;
+  --brand-dark: #0a3733;
+  --ink: #12212b;
+  --muted: #64778a;
+  --line: #d7dfe5;
+  --bg: #f2f5f4;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+
+.toolbar a {
+  color: var(--brand);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.toolbar select,
+.toolbar button {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  cursor: pointer;
+}
+
+.toolbar button {
+  background: var(--brand);
+  color: #fff;
+  border: 0;
+  font-weight: 700;
+}
+
+.sheet {
+  padding: 18px 16px 50px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.mini-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 54mm;
+  padding: 10px 12px;
+  border: 1px dashed #b9c6cf;
+  border-radius: 10px;
+  background: #fff;
+  break-inside: avoid;
+}
+
+.mini-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.mini-head .mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mini-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mini-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mini-text b {
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.mini-text small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.mini-code {
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--brand-dark);
+}
+
+.mini-qr {
+  width: 68px;
+  height: 68px;
+  image-rendering: pixelated;
+}
+
+.empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 40px 0;
+}
+
+.mini-note {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 16px;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 8mm;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .sheet {
+    padding: 0;
+    max-width: none;
+  }
+
+  .mini-card {
+    border: 1px solid #cbd6de;
+    border-radius: 8px;
+  }
+}
