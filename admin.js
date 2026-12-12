@@ -91,6 +91,16 @@ function renderToday() {
       '</div>';
   }).join('');
 
+  const recent = recentLog(data, 12);
+
+  const logRows = recent.map(function (entry) {
+    const at = new Date(entry.at);
+    const day = at.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+    const time = String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0');
+
+    return '<div class="log-row"><span>' + entry.text + '</span><small>' + day + ' · ' + time + '</small></div>';
+  }).join('');
+
   byId('view-today').innerHTML =
     '<h2 class="view-title">ملخص اليوم</h2>' +
     '<div class="stat-grid">' + statHtml + '</div>' +
@@ -99,6 +109,9 @@ function renderToday() {
     (todays.length ? '<div class="panel">' + bookingRows + '</div>' : emptyPanel('مفيش حجوزات جديدة النهاردة لحد الآن.')) +
     (todaySessions.length
       ? '<div class="block-title">حصص النهاردة <small>' + formatDay(weekday) + '</small></div><div class="panel">' + sessionRows + '</div>'
+      : '') +
+    (recent.length
+      ? '<div class="block-title">سجل العمليات <small>آخر ' + recent.length + '</small></div><div class="panel log-list">' + logRows + '</div>'
       : '');
 
   byId('export-bookings').addEventListener('click', exportBookings);
@@ -134,43 +147,218 @@ function studentRows(students) {
 }
 
 function filterStudents() {
-  const term = searchTerm.trim();
+  const term = searchKey(searchTerm);
+  const digits = searchTerm.replace(/[^0-9]/g, '');
 
-  if (!term) {
+  if (!term && !digits) {
     return data.students;
   }
 
   return data.students.filter(function (student) {
-    return student.name.includes(term) || student.phone.includes(term);
+    const byName = term && searchKey(student.name).indexOf(term) !== -1;
+    const byPhone = digits && student.phone.indexOf(digits) !== -1;
+    return Boolean(byName || byPhone);
+  });
+}
+
+/* Redraws only the list under the search box, so typing keeps the caret in place. */
+function renderStudentList() {
+  const students = filterStudents();
+  const list = byId('student-list');
+  const count = byId('student-count');
+
+  if (!list) {
+    return;
+  }
+
+  list.innerHTML = students.length
+    ? '<div class="panel">' + studentRows(students) + '</div>'
+    : emptyPanel('مفيش طالب بالاسم أو الرقم ده.');
+
+  if (count) {
+    count.textContent = students.length + ' طالب';
+  }
+
+  list.querySelectorAll('[data-open]').forEach(function (cell) {
+    cell.addEventListener('click', function () {
+      openStudent(cell.dataset.open);
+    });
+
+    cell.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openStudent(cell.dataset.open);
+      }
+    });
   });
 }
 
 function renderStudents() {
-  const students = filterStudents();
-
   byId('view-students').innerHTML =
     '<h2 class="view-title">الطلاب</h2>' +
     '<div class="search-box">' +
+    '<label class="visually-hidden" for="student-search">ابحث عن طالب</label>' +
     '<input id="student-search" type="search" placeholder="ابحث بالاسم أو رقم الموبايل" value="' + searchTerm + '" />' +
     '</div>' +
-    '<div class="block-title">' + (searchTerm ? 'نتيجة البحث' : 'كل الطلاب') + ' <small>' + students.length + ' طالب</small>' +
+    '<div class="block-title">' + (searchTerm ? 'نتيجة البحث' : 'كل الطلاب') + ' <small id="student-count"></small>' +
+    '<button class="small-btn" id="import-students" type="button">استيراد CSV</button>' +
     '<button class="small-btn" id="export-students" type="button">تصدير CSV</button></div>' +
-    (students.length ? '<div class="panel">' + studentRows(students) + '</div>' : emptyPanel('مفيش طالب بالاسم أو الرقم ده.'));
+    '<input id="import-file" type="file" accept=".csv,text/csv" hidden />' +
+    '<div id="student-list"></div>';
+
+  renderStudentList();
 
   byId('export-students').addEventListener('click', exportStudents);
-
-  byId('view-students').querySelectorAll('[data-open]').forEach(function (cell) {
-    cell.addEventListener('click', function () {
-      openStudent(cell.dataset.open);
-    });
+  byId('import-students').addEventListener('click', function () {
+    byId('import-file').click();
   });
+  byId('import-file').addEventListener('change', readImportFile);
+
+  let timer = null;
 
   byId('student-search').addEventListener('input', function (event) {
     searchTerm = event.target.value;
-    renderStudents();
-    byId('student-search').focus();
-    byId('student-search').setSelectionRange(searchTerm.length, searchTerm.length);
+    clearTimeout(timer);
+    timer = setTimeout(renderStudentList, 120);
   });
+}
+
+/* ---------- importing students from a CSV file ---------- */
+
+/* Reads a CSV the way Excel writes it: optional BOM, quoted cells, comma,
+   semicolon or tab between cells. */
+function parseCsv(text) {
+  const clean = String(text || '').replace(/^\ufeff/, '');
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let quoted = false;
+
+  for (let i = 0; i < clean.length; i++) {
+    const char = clean.charAt(i);
+
+    if (quoted) {
+      if (char === '"' && clean.charAt(i + 1) === '"') {
+        cell = cell + '"';
+        i = i + 1;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        cell = cell + char;
+      }
+      continue;
+    }
+
+    if (char === '"') {
+      quoted = true;
+    } else if (char === ',' || char === ';' || char === '\t') {
+      row.push(cell);
+      cell = '';
+    } else if (char === '\n') {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+    } else if (char !== '\r') {
+      cell = cell + char;
+    }
+  }
+
+  if (cell.length || row.length) {
+    row.push(cell);
+    rows.push(row);
+  }
+
+  return rows.filter(function (line) {
+    return line.some(function (value) { return String(value).trim() !== ''; });
+  });
+}
+
+/* Finds the name, phone and grade columns from an Arabic or English header row. */
+function headerIndex(header) {
+  const keys = header.map(function (cell) { return searchKey(cell); });
+
+  function find(names) {
+    for (let i = 0; i < keys.length; i++) {
+      if (names.indexOf(keys[i]) !== -1) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  return {
+    name: find(['الاسم', 'اسم', 'اسم الطالب', 'الطالب', 'name', 'student', 'student name']),
+    phone: find(['الموبايل', 'رقم الموبايل', 'الهاتف', 'التليفون', 'الموبايل / الواتس', 'phone', 'mobile', 'phone number']),
+    grade: find(['الصف', 'الصف الدراسي', 'الصف الدراسى', 'grade', 'class'])
+  };
+}
+
+function importRows(text) {
+  const rows = parseCsv(text);
+
+  if (!rows.length) {
+    showToast('الملف فاضي');
+    return;
+  }
+
+  let map = headerIndex(rows[0]);
+  let body = rows.slice(1);
+
+  if (map.name === -1 || map.phone === -1) {
+    map = { name: 0, phone: 1, grade: 2 };
+    body = rows;
+  }
+
+  let added = 0;
+  let skipped = 0;
+
+  body.forEach(function (row) {
+    const result = addStudent(data, {
+      name: row[map.name],
+      phone: row[map.phone],
+      grade: map.grade >= 0 ? row[map.grade] : ''
+    });
+
+    if (result.error) {
+      skipped = skipped + 1;
+    } else {
+      added = added + 1;
+    }
+  });
+
+  if (added > 0) {
+    logAction(data, 'import', 'استيراد ' + added + ' طالب من ملف' + (skipped ? ' (' + skipped + ' سطر اتخطى)' : ''));
+  }
+
+  searchTerm = '';
+  renderStudents();
+  showToast(added > 0
+    ? 'تمت إضافة ' + added + ' طالب' + (skipped ? ' · اتخطى ' + skipped + ' سطر' : '')
+    : 'مفيش طالب اتضاف · اتخطى ' + skipped + ' سطر');
+}
+
+function readImportFile(event) {
+  const input = event.target;
+  const file = input.files && input.files[0];
+
+  if (!file) {
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function () {
+    importRows(String(reader.result || ''));
+    input.value = '';
+  };
+
+  reader.onerror = function () {
+    showToast('مقدرتش أقرا الملف');
+    input.value = '';
+  };
+
+  reader.readAsText(file, 'utf-8');
 }
 
 /* ---------- sessions ---------- */
@@ -864,7 +1052,9 @@ function switchView(view) {
   });
 
   document.querySelectorAll('.tab').forEach(function (tab) {
-    tab.classList.toggle('is-active', tab.dataset.view === view);
+    const active = tab.dataset.view === view;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', active ? 'true' : 'false');
   });
 
   renderView(view);
@@ -878,6 +1068,7 @@ function resetData() {
   }
 
   data = resetStore();
+  logAction(data, 'reset', 'استعادة البيانات التجريبية');
   searchTerm = '';
   attendanceSessionId = data.sessions[0].id;
   switchView('today');
