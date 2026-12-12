@@ -1115,3 +1115,6 @@ select:focus-visible,
     content: "";
   }
 }
+
+.note-box { display: grid; gap: 8px; padding: 12px 0; }
+.note-box textarea { width: 100%; resize: vertical; font-family: inherit; }
