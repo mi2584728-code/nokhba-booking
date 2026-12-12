@@ -596,14 +596,38 @@ function teacherRows() {
 }
 
 /* Filter the week's sessions by subject, grade, teacher or day. */
+function archivedSessions() {
+  return data.sessions.filter(function (session) { return session.archived === true; });
+}
+
+function archivedBlock() {
+  const rows = archivedSessions();
+
+  if (!rows.length) {
+    return '';
+  }
+
+  return '<div class="block-title">حصص مؤرشفة <small>' + rows.length + '</small></div>' +
+    '<div class="panel">' + rows.map(function (session) {
+      return '<div class="row">' +
+        '<div class="row-main"><b>' + sessionLabel(session) + '</b><small>' + session.teacher + ' · ' + sessionTime(session) + '</small></div>' +
+        '<div class="row-side"><button class="small-btn" type="button" data-restore="' + session.id + '">استرجاع</button></div>' +
+        '</div>';
+    }).join('') + '</div>';
+}
+
 function filterSessions() {
   const term = searchKey(sessionTerm);
 
   if (!term) {
-    return data.sessions;
+    return data.sessions.filter(function (session) { return session.archived !== true; });
   }
 
   return data.sessions.filter(function (session) {
+    if (session.archived === true) {
+      return false;
+    }
+
     const hay = searchKey([session.subject, session.grade, session.teacher, formatDay(session.day), session.time].join(' '));
     return hay.indexOf(term) !== -1;
   });
@@ -623,6 +647,8 @@ function renderSessions() {
       '<div class="row-side">' +
       '<div style="margin-bottom: 6px"><span class="badge ' + (left === 0 ? 'badge-due' : 'badge-accent') + '">' + (left === 0 ? 'مكتمل' : left + ' متاح') + '</span></div>' +
       '<button class="small-btn" type="button" data-attend="' + session.id + '">الحضور</button>' +
+      '<button class="small-btn" type="button" data-dup="' + session.id + '">تكرار للأسبوع</button>' +
+      '<button class="small-btn" type="button" data-archive="' + session.id + '">أرشفة</button>' +
       '</div>' +
       '</div>';
   }).join('');
@@ -645,6 +671,7 @@ function renderSessions() {
     '</div>' +
     '<div class="block-title">الأسبوع الحالي <small>' + shown.length + ' من ' + data.sessions.length + ' حصة</small></div>' +
     (shown.length ? '<div class="panel">' + rows + '</div>' : emptyPanel('مفيش حصة بالكلمة دي.')) +
+    archivedBlock() +
     '<div class="block-title">القاعات <small>' + (data.rooms || []).length + ' قاعة</small></div>' +
     '<div class="panel">' + roomRows + '</div>' +
     '<div class="block-title">أكواد المدرسين <small>لدخول لوحة المدرس</small></div>' +
@@ -662,6 +689,49 @@ function renderSessions() {
     button.addEventListener('click', function () {
       attendanceSessionId = button.dataset.attend;
       switchView('attendance');
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-dup]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const session = findSession(data, button.dataset.dup);
+      const sure = window.confirm('هيتعمل نسخة من ' + sessionLabel(session) + ' على باقي أيام الأسبوع (' + session.time + '). تأكيد؟');
+
+      if (!sure) {
+        return;
+      }
+
+      guardButton(button, function () {
+        const made = duplicateToWeek(data, session.id);
+        renderSessions();
+        showToast('اتعمل ' + made.length + ' نسخة');
+      });
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-archive]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const session = findSession(data, button.dataset.archive);
+
+      if (!window.confirm('هيتم أرشفة ' + sessionLabel(session) + ' وإخفاؤها من الجدول. تأكيد؟')) {
+        return;
+      }
+
+      guardButton(button, function () {
+        setSessionArchived(data, session.id, true);
+        renderSessions();
+        showToast('اتأرشفت الحصة');
+      });
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-restore]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      guardButton(button, function () {
+        setSessionArchived(data, button.dataset.restore, false);
+        renderSessions();
+        showToast('رجعت الحصة للجدول');
+      });
     });
   });
 
@@ -978,7 +1048,8 @@ function renderMoney() {
       : '') +
     '<div class="block-title">مستحقات الطلاب <small>' + debtors.length + ' طالب</small>' +
     '<a class="small-btn" href="monthly.html">تقرير الشهر</a>' +
-    '<button class="small-btn" id="export-money" type="button">تصدير CSV</button></div>' +
+    '<button class="small-btn" id="export-money" type="button">تصدير CSV</button>' +
+    '<button class="small-btn" id="export-receipts" type="button">إيصالات للمحاسب</button></div>' +
     (debtors.length ? '<div class="panel">' + rows + '</div>' : emptyPanel('كل الطلاب مسددين.')) +
     '<div class="block-title">مصروفات الشهر <small>' + money(monthSpent) + '</small></div>' +
     '<form class="expense-form" id="expense-form">' +
@@ -988,6 +1059,10 @@ function renderMoney() {
     '</form>' +
     (expenseRows ? '<div class="panel">' + expenseRows + '</div>' : emptyPanel('مفيش مصروفات مسجلة الشهر ده.')) +
     dayCloseSection();
+
+  byId('export-receipts').addEventListener('click', function () {
+    guardButton(byId('export-receipts'), exportReceipts);
+  });
 
   byId('export-money').addEventListener('click', function () {
     guardButton(byId('export-money'), exportMoney);
@@ -1522,6 +1597,30 @@ function exportBookings() {
 function exportMoney() {
   downloadCsv('nokhba-money-' + stamp() + '.csv', moneyCsv());
   showToast('تم تصدير ملف الحسابات');
+}
+
+/* Every receipt in one sheet for the accountant. */
+function exportReceipts() {
+  const rows = [['رقم الإيصال', 'التاريخ', 'الطالب', 'الموبايل', 'المبلغ', 'البيان', 'السبب', 'المتبقي بعده']];
+
+  (data.receipts || []).slice().sort(function (a, b) {
+    return a.at < b.at ? 1 : -1;
+  }).forEach(function (receipt) {
+    const student = findStudent(data, receipt.studentId);
+    rows.push([
+      receipt.no,
+      receipt.at,
+      student ? student.name : '',
+      student ? student.phone : '',
+      receipt.amount,
+      receipt.note,
+      receipt.reason || '',
+      receipt.dueAfter === null ? '' : receipt.dueAfter
+    ]);
+  });
+
+  downloadCsv('nokhba-receipts-' + stamp() + '.csv', rows);
+  showToast('اتنزلت الإيصالات للمحاسب');
 }
 
 function exportAttendance() {
