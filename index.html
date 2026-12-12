@@ -10,6 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -21,7 +23,10 @@
         <small>حصص صغيرة ومتابعة فردية</small>
       </span>
     </a>
-    <a class="admin-link" href="admin.html">لوحة الإدارة</a>
+    <div class="topbar-actions">
+      <button class="install-btn" id="install-app" type="button" hidden onclick="installApp()">ثبّت التطبيق</button>
+      <a class="admin-link" href="admin.html">لوحة الإدارة</a>
+    </div>
   </header>
 
   <main>
@@ -156,5 +161,6 @@
 
   <script src="store.js"></script>
   <script src="script.js"></script>
+  <script src="pwa.js"></script>
 </body>
 </html>
