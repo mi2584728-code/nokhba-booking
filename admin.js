@@ -596,6 +596,157 @@ function teacherRows() {
 }
 
 /* Filter the week's sessions by subject, grade, teacher or day. */
+/* Ready-made session templates and a bulk edit for one grade. */
+const SESSION_TEMPLATES = [
+  { label: 'رياضيات — ثالثة ثانوي ٤ عصر', subject: 'رياضيات', grade: 'الصف الثالث الثانوي', time: '4:00 م', price: 150, capacity: 20 },
+  { label: 'فيزياء — ثانية ثانوي ٦ مساءً', subject: 'فيزياء', grade: 'الصف الثاني الثانوي', time: '6:00 م', price: 130, capacity: 18 },
+  { label: 'إنجليزي — أولى ثانوي ٣ عصر', subject: 'لغة إنجليزية', grade: 'الصف الأول الثانوي', time: '3:00 م', price: 120, capacity: 16 },
+  { label: 'كيمياء — ثالثة ثانوي ٨ مساءً', subject: 'كيمياء', grade: 'الصف الثالث الثانوي', time: '8:00 م', price: 150, capacity: 20 }
+];
+
+function gradeOptions(selected) {
+  const grades = [];
+
+  data.sessions.forEach(function (session) {
+    if (grades.indexOf(session.grade) === -1) {
+      grades.push(session.grade);
+    }
+  });
+
+  return grades.map(function (grade) {
+    return '<option value="' + grade + '"' + (grade === selected ? ' selected' : '') + '>' + grade + '</option>';
+  }).join('');
+}
+
+function sessionTools() {
+  const templateOptions = SESSION_TEMPLATES.map(function (item, index) {
+    return '<option value="' + index + '">' + item.label + '</option>';
+  }).join('');
+
+  const teacherOptions = (data.teachers || []).map(function (teacher) {
+    return '<option value="' + teacher.name + '">' + teacher.name + '</option>';
+  }).join('');
+
+  return '<div class="block-title">إضافة حصة سريعة <small>من قالب أو من الأول</small></div>' +
+    '<div class="panel quiz-form">' +
+    '<select class="select-box" id="template-pick">' + templateOptions + '</select>' +
+    '<div class="inline-fields">' +
+    '<input class="text-input" id="new-subject" type="text" placeholder="المادة" />' +
+    '<input class="text-input" id="new-grade" type="text" placeholder="الصف" />' +
+    '</div>' +
+    '<div class="inline-fields">' +
+    '<select class="select-box" id="new-day">' +
+    [0, 1, 2, 3, 4, 5, 6].map(function (day) { return '<option value="' + day + '">' + formatDay(day) + '</option>'; }).join('') +
+    '</select>' +
+    '<input class="text-input" id="new-time" type="text" placeholder="الوقت مثل 4:00 م" />' +
+    '</div>' +
+    '<div class="inline-fields">' +
+    '<select class="select-box" id="new-teacher">' + teacherOptions + '</select>' +
+    '<input class="text-input" id="new-price" type="number" min="0" placeholder="السعر" />' +
+    '<input class="text-input" id="new-capacity" type="number" min="1" placeholder="السعة" />' +
+    '</div>' +
+    '<div class="row-actions"><button class="small-btn is-active" id="add-session" type="button">إضافة الحصة</button></div>' +
+    '</div>' +
+    '<div class="block-title">تعديل جماعي <small>سعر أو سعة كل حصص صف واحد</small></div>' +
+    '<div class="panel quiz-form">' +
+    '<select class="select-box" id="bulk-grade">' + gradeOptions('') + '</select>' +
+    '<div class="inline-fields">' +
+    '<input class="text-input" id="bulk-price" type="number" min="0" placeholder="السعر الجديد (اختياري)" />' +
+    '<input class="text-input" id="bulk-capacity" type="number" min="1" placeholder="السعة الجديدة (اختياري)" />' +
+    '</div>' +
+    '<div class="row-actions"><button class="small-btn" id="bulk-apply" type="button">تطبيق على كل حصص الصف</button></div>' +
+    '<div class="form-hint">لو سيبت خانة فاضية مش هتتغير.</div>' +
+    '</div>';
+}
+
+function bindSessionTools() {
+  const picker = byId('template-pick');
+
+  picker.addEventListener('change', function () {
+    const template = SESSION_TEMPLATES[Number(picker.value)];
+
+    if (!template) {
+      return;
+    }
+
+    byId('new-subject').value = template.subject;
+    byId('new-grade').value = template.grade;
+    byId('new-time').value = template.time;
+    byId('new-price').value = template.price;
+    byId('new-capacity').value = template.capacity;
+  });
+
+  byId('add-session').addEventListener('click', function () {
+    const subject = byId('new-subject').value.trim();
+    const grade = byId('new-grade').value.trim();
+    const time = byId('new-time').value.trim();
+    const price = Number(byId('new-price').value);
+    const capacity = Number(byId('new-capacity').value);
+
+    if (!subject || !grade || !time || !price || !capacity) {
+      showToast('كمّل بيانات الحصة');
+      return;
+    }
+
+    guardButton(byId('add-session'), function () {
+      const session = {
+        id: 's-new-' + Date.now().toString(36),
+        subject: subject,
+        grade: grade,
+        teacher: byId('new-teacher').value,
+        day: Number(byId('new-day').value),
+        time: time,
+        price: price,
+        capacity: capacity,
+        roomId: (data.rooms && data.rooms[0] ? data.rooms[0].id : ''),
+        content: ''
+      };
+
+      data.sessions.push(session);
+      logAction(data, 'session', 'إضافة حصة ' + subject + ' — ' + grade);
+      saveStore(data);
+      renderSessions();
+      showToast('اتضافت حصة ' + subject);
+    });
+  });
+
+  byId('bulk-apply').addEventListener('click', function () {
+    const grade = byId('bulk-grade').value;
+    const price = Number(byId('bulk-price').value);
+    const capacity = Number(byId('bulk-capacity').value);
+
+    if (!grade || (!price && !capacity)) {
+      showToast('اختار الصف والقيمة اللي عايز تغيرها');
+      return;
+    }
+
+    const targets = data.sessions.filter(function (session) {
+      return session.grade === grade && session.archived !== true;
+    });
+
+    if (!window.confirm('هيتغير ' + targets.length + ' حصة في ' + grade + '. تأكيد؟')) {
+      return;
+    }
+
+    guardButton(byId('bulk-apply'), function () {
+      targets.forEach(function (session) {
+        if (price) {
+          session.price = price;
+        }
+
+        if (capacity) {
+          session.capacity = capacity;
+        }
+      });
+
+      logAction(data, 'session', 'تعديل جماعي لحصص ' + grade);
+      saveStore(data);
+      renderSessions();
+      showToast('اتعدلت ' + targets.length + ' حصة');
+    });
+  });
+}
+
 function archivedSessions() {
   return data.sessions.filter(function (session) { return session.archived === true; });
 }
@@ -671,6 +822,7 @@ function renderSessions() {
     '</div>' +
     '<div class="block-title">الأسبوع الحالي <small>' + shown.length + ' من ' + data.sessions.length + ' حصة</small></div>' +
     (shown.length ? '<div class="panel">' + rows + '</div>' : emptyPanel('مفيش حصة بالكلمة دي.')) +
+    sessionTools() +
     archivedBlock() +
     '<div class="block-title">القاعات <small>' + (data.rooms || []).length + ' قاعة</small></div>' +
     '<div class="panel">' + roomRows + '</div>' +
@@ -691,6 +843,8 @@ function renderSessions() {
       switchView('attendance');
     });
   });
+
+  bindSessionTools();
 
   byId('view-sessions').querySelectorAll('[data-dup]').forEach(function (button) {
     button.addEventListener('click', function () {
@@ -713,7 +867,12 @@ function renderSessions() {
     button.addEventListener('click', function () {
       const session = findSession(data, button.dataset.archive);
 
-      if (!window.confirm('هيتم أرشفة ' + sessionLabel(session) + ' وإخفاؤها من الجدول. تأكيد؟')) {
+      const booked = bookingsOfSession(data, session.id).length;
+      const question = booked
+        ? 'الحصة دي فيها ' + booked + ' حجز. الأرشفة بتخفيها من الجدول بس الحجوزات بتفضل في حسابات الطلبة. تأكيد؟'
+        : 'هيتم أرشفة ' + sessionLabel(session) + ' وإخفاؤها من الجدول. تأكيد؟';
+
+      if (!window.confirm(question)) {
         return;
       }
 
