@@ -257,6 +257,50 @@ function collectDue(data, studentId) {
   return balance.due;
 }
 
+/* Turns a local number such as 01012345678 into the international form wa.me needs. */
+function normalizePhone(phone) {
+  let digits = phone.replace(/[^0-9]/g, '');
+
+  if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  }
+
+  if (digits.startsWith('0')) {
+    digits = '20' + digits.slice(1);
+  }
+
+  return digits;
+}
+
+function whatsappLink(phone, message) {
+  return 'https://wa.me/' + normalizePhone(phone) + '?text=' + encodeURIComponent(message);
+}
+
+/* The reminder the centre sends to a student before their session. */
+function reminderMessage(data, booking) {
+  const session = findSession(data, booking.sessionId);
+  const student = findStudent(data, booking.studentId);
+
+  return 'تذكير بحصة ' + session.subject + '\n' +
+    'الطالب: ' + student.name + '\n' +
+    'الميعاد: ' + formatDay(session.day) + ' — ' + session.time + '\n' +
+    'المكان: ' + data.centre.name + '، ' + data.centre.address + '\n' +
+    'رقم الحجز: ' + booking.ref + '\n' +
+    'لو مش هتقدر تحضر كلمنا قبل الحصة.';
+}
+
+/* The message the student sends to the centre after booking. */
+function bookingMessage(data, booking) {
+  const session = findSession(data, booking.sessionId);
+  const student = findStudent(data, booking.studentId);
+
+  return 'أنا حجزت مقعد في ' + data.centre.name + '\n' +
+    'الطالب: ' + student.name + '\n' +
+    'الحصة: ' + session.subject + ' — ' + session.grade + '\n' +
+    'الميعاد: ' + formatDay(session.day) + ' — ' + session.time + '\n' +
+    'رقم الحجز: ' + booking.ref;
+}
+
 function formatDay(day) {
   return WEEK_DAYS[day];
 }
