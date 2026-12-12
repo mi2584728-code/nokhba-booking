@@ -143,9 +143,27 @@ function renderPackageOptions(session) {
   select.innerHTML = '<option value="">' + t('paySingle') + '</option>' + options;
 }
 
+/* The loyalty card of whoever is typed in the phone field, or null. */
+function loyaltyOfForm() {
+  const phone = byId('student-phone').value.trim();
+
+  if (!/^01[0-9]{9}$/.test(phone)) {
+    return null;
+  }
+
+  const student = findStudentByPhone(data, phone);
+
+  return student ? loyaltyState(data, student.id) : null;
+}
+
 function currentPrice() {
   const session = findSession(data, selectedSessionId);
   const packageId = byId('package-select').value;
+  const loyalty = loyaltyOfForm();
+
+  if (loyalty && loyalty.available > 0) {
+    return 0;
+  }
 
   if (packageId) {
     return perSessionPrice(findPackage(data, packageId));
@@ -154,8 +172,25 @@ function currentPrice() {
   return session.price - discountValue(data, byId('discount-code').value, session.price);
 }
 
+function renderLoyaltyHint() {
+  const box = byId('loyalty-hint');
+  const state = loyaltyOfForm();
+
+  if (!state || state.attended === 0) {
+    box.hidden = true;
+    return;
+  }
+
+  box.hidden = false;
+  box.classList.toggle('is-free', state.available > 0);
+  box.textContent = state.available > 0
+    ? t('loyaltyFree', { size: state.size })
+    : t('loyaltyProgress', { cycle: state.cycle, size: state.size });
+}
+
 function updatePrice() {
   byId('session-price').textContent = money(currentPrice());
+  renderLoyaltyHint();
 }
 
 function openSheet(sessionId) {
@@ -265,7 +300,10 @@ function showConfirmation(result) {
   const extra = byId('confirm-extra');
   const extraRow = byId('confirm-extra-row');
 
-  if (result.purchase) {
+  if (result.free) {
+    extra.textContent = t('freeExtra');
+    extraRow.hidden = false;
+  } else if (result.purchase) {
     extra.textContent = t('packageExtra', { sessions: result.purchase.sessions, left: result.purchase.sessionsLeft });
     extraRow.hidden = false;
   } else if (bookingPrice(data, result.booking) !== session.price) {
@@ -329,6 +367,7 @@ function start() {
   byId('sheet-backdrop').addEventListener('click', closeSheet);
   byId('booking-form').addEventListener('submit', handleSubmit);
   byId('student-phone').addEventListener('input', limitToDigits);
+  byId('student-phone').addEventListener('input', updatePrice);
   byId('package-select').addEventListener('change', updatePrice);
   byId('discount-code').addEventListener('input', updatePrice);
   byId('copy-ref').addEventListener('click', copyReference);

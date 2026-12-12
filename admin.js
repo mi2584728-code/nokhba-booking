@@ -115,10 +115,14 @@ function studentRows(students) {
       ? '<span class="badge badge-due">' + money(balance.due) + '</span>'
       : '<span class="badge badge-ok">مسدد</span>';
     const packageLine = credit > 0 ? ' · رصيد ' + credit + ' حصة' : '';
+    const loyalty = loyaltyState(data, student.id);
+    const loyaltyLine = loyalty.available > 0
+      ? ' · حصة مجانية جاهزة'
+      : (loyalty.cycle > 0 ? ' · ولاء ' + loyalty.cycle + ' من ' + loyalty.size : '');
 
     return '<div class="row">' +
       '<div class="avatar">' + student.name.trim().charAt(0) + '</div>' +
-      '<div class="row-main" role="button" tabindex="0" data-open="' + student.id + '"><b>' + student.name + '</b><small>' + student.phone + ' · ' + student.grade + ' · ' + count + ' حصة' + packageLine + '</small></div>' +
+      '<div class="row-main" role="button" tabindex="0" data-open="' + student.id + '"><b>' + student.name + '</b><small>' + student.phone + ' · ' + student.grade + ' · ' + count + ' حصة' + packageLine + loyaltyLine + '</small></div>' +
       '<div class="row-side">' + badge +
       '<div class="row-actions">' +
       '<a class="small-btn" href="report.html?student=' + student.id + '">تقرير</a>' +
@@ -528,6 +532,31 @@ function bindQuizSection(student) {
   });
 }
 
+function loyaltySection(student) {
+  const state = loyaltyState(data, student.id);
+  const percent = state.available > 0 ? 100 : Math.round((state.cycle / state.size) * 100);
+  const dots = [];
+
+  for (let i = 0; i < state.size; i++) {
+    dots.push('<i class="' + (i < state.cycle ? 'is-on' : '') + '"></i>');
+  }
+
+  const badge = state.available > 0
+    ? '<span class="badge badge-ok">الحصة الجاية مجانية</span>'
+    : '<span class="badge badge-accent">' + state.cycle + ' من ' + state.size + '</span>';
+
+  return '<div class="block-title">برنامج الولاء <small>كل ' + state.size + ' حصص حضور = حصة مجانية</small></div>' +
+    '<div class="panel loyalty-panel">' +
+    '<div class="progress-track"><i style="width: ' + percent + '%"></i></div>' +
+    '<div class="loyalty-dots">' + dots.join('') + '</div>' +
+    '<div class="loyalty-line">' + badge +
+    '<span class="loyalty-count">حضر ' + state.attended + ' حصة · استخدم ' + state.used + ' مجانية</span></div>' +
+    '<div class="form-hint">' + (state.available > 0
+      ? 'الحصة المجانية بتتطبق لوحدها لما الطالب يحجز من الموقع.'
+      : 'فاضل ' + (state.size - state.cycle) + ' حصص على الحصة المجانية.') + '</div>' +
+    '</div>';
+}
+
 function renderStudent() {
   const student = findStudent(data, activeStudentId);
 
@@ -570,6 +599,7 @@ function renderStudent() {
     '<div class="stat-card"><span>المتبقي</span><strong>' + money(Math.max(balance.due, 0)) + '</strong></div>' +
     '<div class="stat-card"><span>رصيد باقات</span><strong>' + packageBalance(data, student.id) + '</strong></div>' +
     '</div>' +
+    loyaltySection(student) +
     quizSection(student) +
     '<div class="block-title">حجوزات الطالب <small>' + rows.length + ' حصة</small></div>' +
     '<div class="panel">' + bookingRows + '</div>';

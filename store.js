@@ -79,6 +79,20 @@ function buildSeed() {
     });
   });
 
+  /* Two older maths sessions for ملك, so her loyalty card sits on the free session. */
+  [9, 2].forEach(function (age) {
+    counter = counter + 1;
+    bookings.push({
+      id: 'b' + counter,
+      ref: 'NK-' + counter,
+      studentId: 'st10',
+      sessionId: 's5',
+      createdAt: daysAgo(age),
+      paid: 140,
+      attended: true
+    });
+  });
+
   students.forEach(function (student) {
     student.code = studentCode(student.phone);
   });
@@ -428,9 +442,14 @@ function addBooking(data, form) {
   let price = session.price;
   let paid = 0;
   let purchase = null;
+  let free = false;
   const item = form.packageId ? findPackage(data, form.packageId) : null;
 
-  if (item) {
+  if (loyaltyFree(data, student.id)) {
+    /* Every 8 attended sessions makes this one free, and it beats package or discount. */
+    free = true;
+    price = 0;
+  } else if (item) {
     purchase = {
       id: 'pu' + Date.now(),
       studentId: student.id,
@@ -461,13 +480,40 @@ function addBooking(data, form) {
     createdAt: todayKey(),
     price: price,
     paid: paid,
+    free: free,
     attended: null
   };
 
   data.bookings.push(booking);
   saveStore(data);
 
-  return { booking: booking, student: student, session: session, purchase: purchase };
+  return { booking: booking, student: student, session: session, purchase: purchase, free: free };
+}
+
+/* ---------- loyalty: 8 attended sessions, the next one free ---------- */
+
+const LOYALTY_SIZE = 8;
+
+function loyaltyState(data, studentId) {
+  const rows = bookingsOfStudent(data, studentId);
+  const attended = rows.filter(function (booking) {
+    return booking.attended === true && !booking.free;
+  }).length;
+  const earned = Math.floor(attended / LOYALTY_SIZE);
+  const used = rows.filter(function (booking) { return booking.free === true; }).length;
+
+  return {
+    attended: attended,
+    cycle: attended % LOYALTY_SIZE,
+    size: LOYALTY_SIZE,
+    earned: earned,
+    used: used,
+    available: Math.max(earned - used, 0)
+  };
+}
+
+function loyaltyFree(data, studentId) {
+  return loyaltyState(data, studentId).available > 0;
 }
 
 function setAttendance(data, bookingId, attended) {

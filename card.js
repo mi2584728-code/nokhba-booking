@@ -18,6 +18,30 @@ function studentFromUrl() {
   return findStudent(data, params.get('student'));
 }
 
+/* Loyalty progress on the card: 8 attended sessions make the next one free. */
+function loyaltyBlock(student) {
+  const state = loyaltyState(data, student.id);
+
+  if (state.attended === 0) {
+    return '';
+  }
+
+  const dots = [];
+
+  for (let i = 0; i < state.size; i++) {
+    dots.push('<i class="' + (i < state.cycle ? 'is-on' : '') + '"></i>');
+  }
+
+  const label = state.available > 0
+    ? 'الحصة الجاية مجانية'
+    : state.cycle + ' من ' + state.size;
+
+  return '<div class="card-loyalty' + (state.available > 0 ? ' is-free' : '') + '">' +
+    '<div class="loyalty-head"><span>برنامج الولاء</span><b>' + label + '</b></div>' +
+    '<div class="card-dots">' + dots.join('') + '</div>' +
+    '</div>';
+}
+
 function renderCard(student) {
   byId('card').innerHTML =
     '<div class="card-head">' +
@@ -29,6 +53,7 @@ function renderCard(student) {
     '<div class="qr-frame"><canvas id="qr-canvas"></canvas></div>' +
     '<p class="code-text">' + codeOf(student) + '</p>' +
     '<p class="code-hint">اعرض الكارت ده على المسؤول عشان يسجل حضورك.</p>' +
+    loyaltyBlock(student) +
     '<div class="card-foot">' + data.centre.address + '</div>';
 
   drawQr(byId('qr-canvas'), codeOf(student), 8);
