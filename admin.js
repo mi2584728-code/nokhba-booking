@@ -115,6 +115,23 @@ function renderToday() {
       : '');
 
   byId('export-bookings').addEventListener('click', exportBookings);
+
+  /* A small count on the اليوم tab, so new bookings are visible from any view. */
+  const todayTab = document.querySelector('.tab[data-view="today"]');
+  if (todayTab) {
+    let badge = todayTab.querySelector('.tab-badge');
+    if (todays.length > 0) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'tab-badge';
+        todayTab.appendChild(badge);
+      }
+      badge.textContent = todays.length;
+      badge.setAttribute('aria-label', todays.length + ' حجز النهاردة');
+    } else if (badge) {
+      badge.remove();
+    }
+  }
 }
 
 /* ---------- students ---------- */
