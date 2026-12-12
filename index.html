@@ -12,8 +12,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=24" />
-  <script src="theme.js?v=24"></script>
+  <link rel="stylesheet" href="style.css?v=31" />
+  <script src="theme.js?v=31"></script>
 </head>
 <body>
   <header class="topbar">
@@ -120,6 +120,20 @@
       </div>
 
       <div class="field">
+        <label for="source-select">كيف عرفت عنا؟</label>
+        <select id="source-select">
+          <option value="">اختار (اختياري)</option>
+          <option value="فيسبوك">فيسبوك</option>
+          <option value="واتساب">واتساب</option>
+          <option value="صديق أو زميل">صديق أو زميل</option>
+          <option value="المدرسة">المدرسة</option>
+          <option value="مارة أو لافتة">مارة أو لافتة</option>
+          <option value="أخرى">أخرى</option>
+        </select>
+        <div class="field-hint">بنسأل عشان نعرف نوصل لناس زييك.</div>
+      </div>
+
+      <div class="field">
         <label for="discount-code" data-i18n="labelDiscount">كود الخصم (اختياري)</label>
         <input id="discount-code" type="text" data-i18n-placeholder="placeholderDiscount" placeholder="مثال: WELCOME10" autocomplete="off" />
       </div>
@@ -164,9 +178,9 @@
     </div>
   </div>
 
-  <script src="store.js?v=24"></script>
-  <script src="i18n.js?v=24"></script>
-  <script src="script.js?v=24"></script>
-  <script src="pwa.js?v=24"></script>
+  <script src="store.js?v=31"></script>
+  <script src="i18n.js?v=31"></script>
+  <script src="script.js?v=31"></script>
+  <script src="pwa.js?v=31"></script>
 </body>
 </html>
