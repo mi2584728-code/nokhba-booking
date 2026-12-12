@@ -107,7 +107,8 @@ function renderDashboard() {
     return '<div class="row">' +
       '<div class="row-main"><b>' + session.subject + ' — ' + session.grade + '</b>' +
       '<small>' + formatDay(session.day) + ' ' + session.time + ' · ' + roomName(data, session) + ' · ' + taken + ' من ' + session.capacity + ' طالب</small></div>' +
-      '<div class="row-side"><button class="small-btn' + active + '" type="button" data-session="' + session.id + '">الحضور</button></div>' +
+      '<div class="row-side"><button class="small-btn' + active + '" type="button" data-session="' + session.id + '">الحضور</button>' +
+      '<button class="small-btn" type="button" data-ask="' + session.id + '">طلب تأجيل</button></div>' +
       '</div>';
   }).join('');
 
@@ -118,10 +119,14 @@ function renderDashboard() {
     const present = rows.filter(function (booking) { return booking.attended === true; }).length;
     const absent = rows.filter(function (booking) { return booking.attended === false; }).length;
 
+    const average = quizAverage(data, student.id);
+
     return '<div class="row">' +
       '<div class="avatar">' + student.name.trim().charAt(0) + '</div>' +
       '<div class="row-main"><b>' + student.name + '</b>' +
-      '<small>' + student.phone + ' · ' + student.grade + ' · حضر ' + present + ' · غاب ' + absent + '</small></div>' +
+      '<small>' + student.phone + ' · ' + student.grade + ' · حضر ' + present + ' · غاب ' + absent +
+      (average === null ? '' : ' · اختبارات ' + average + '%') + '</small></div>' +
+      '<div class="row-side"><button class="small-btn" type="button" data-note="' + student.id + '">ملاحظة</button></div>' +
       '</div>';
   }).join('');
 
@@ -136,6 +141,22 @@ function renderDashboard() {
     attendancePanel() +
     '<div class="block-title">طلابي <small>' + myStudents.length + ' طالب</small></div>' +
     '<div class="panel">' + (studentRows || '<div class="row"><div class="row-main"><small>مفيش طلاب في حصصك لسه.</small></div></div>') + '</div>' +
+    '<div class="block-title">ملاحظة على طالب <small>بتوصل للإدارة</small></div>' +
+    '<div class="panel quiz-form" id="note-box" hidden>' +
+    '<div class="form-title" id="note-name">—</div>' +
+    '<textarea class="text-input" id="note-text" rows="3" placeholder="مستوى الطالب، سلوك، واجب…"></textarea>' +
+    '<div class="row-actions">' +
+    '<button class="small-btn is-active" id="note-save" type="button">حفظ الملاحظة</button>' +
+    '<button class="small-btn" id="note-cancel" type="button">إلغاء</button>' +
+    '</div>' +
+    '</div>' +
+    (openRequests(data).filter(function (row) { return row.teacher === teacher.name; }).length
+      ? '<div class="block-title">طلباتي <small>مستنية الإدارة</small></div><div class="panel log-list">' +
+        openRequests(data).filter(function (row) { return row.teacher === teacher.name; }).map(function (row) {
+          const session = findSession(data, row.sessionId);
+          return '<div class="log-row"><span>' + (session ? session.subject + ' — ' + session.grade : 'طلب') + ' · ' + row.text + '</span><small>مستني الإدارة</small></div>';
+        }).join('') + '</div>'
+      : '') +
     '<p class="form-hint" style="margin-top:14px">الحسابات والمدفوعات مش ظاهرة هنا. لو محتاج تفاصيل مالية كلم إدارة المركز.</p>';
 
   byId('teacher-out').hidden = false;
@@ -144,6 +165,58 @@ function renderDashboard() {
     button.addEventListener('click', function () {
       sessionId = button.dataset.session;
       renderDashboard();
+    });
+  });
+
+  let noteStudent = null;
+
+  byId('teacher').querySelectorAll('[data-note]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      noteStudent = findStudent(data, button.dataset.note);
+      byId('note-box').hidden = false;
+      byId('note-name').textContent = 'ملاحظة على ' + noteStudent.name;
+      byId('note-text').value = '';
+      byId('note-text').focus();
+    });
+  });
+
+  byId('note-cancel').addEventListener('click', function () {
+    byId('note-box').hidden = true;
+    noteStudent = null;
+  });
+
+  byId('note-save').addEventListener('click', function () {
+    const text = byId('note-text').value.trim();
+
+    if (!noteStudent || !text) {
+      showToast('اكتب الملاحظة الأول');
+      return;
+    }
+
+    addStudentNote(data, noteStudent.id, teacher.name + ': ' + text);
+    byId('note-box').hidden = true;
+    noteStudent = null;
+    renderDashboard();
+    showToast('اتحفظت الملاحظة');
+  });
+
+  byId('teacher').querySelectorAll('[data-ask]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const session = findSession(data, button.dataset.ask);
+      const text = window.prompt('اكتب سبب طلب التأجيل والوقت المقترح لحصة ' + session.subject + ' ' + session.grade + ':');
+
+      if (!text || !text.trim()) {
+        return;
+      }
+
+      addTeacherRequest(data, {
+        teacher: teacher.name,
+        sessionId: session.id,
+        kind: 'reschedule',
+        text: text.trim()
+      });
+      renderDashboard();
+      showToast('طلبك وصل للإدارة');
     });
   });
 
