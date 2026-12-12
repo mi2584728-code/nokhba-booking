@@ -115,6 +115,7 @@ function renderToday() {
     (recent.length
       ? '<div class="block-title">سجل العمليات <small>آخر ' + recent.length + '</small></div><div class="panel log-list">' + logRows + '</div>'
       : '') +
+    requestsSection() +
     reportsSection() +
     settingsSection();
 
@@ -122,6 +123,7 @@ function renderToday() {
     guardButton(byId('export-bookings'), exportBookings);
   });
   bindReports();
+  bindRequests();
   bindSettings();
 
   /* A small count on the اليوم tab, so new bookings are visible from any view. */
@@ -1511,6 +1513,55 @@ function bindReports() {
 
   picker.addEventListener('change', sync);
   sync();
+}
+
+/* Teacher requests waiting for an answer. */
+function requestsSection() {
+  const open = openRequests(data);
+
+  if (!open.length) {
+    return '';
+  }
+
+  const rows = open.map(function (row) {
+    const session = findSession(data, row.sessionId);
+    const at = new Date(row.at);
+    const when = at.getDate() + '/' + (at.getMonth() + 1);
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + row.teacher + '</b>' +
+      '<small>' + (session ? sessionLabel(session) + ' · ' : '') + row.text + ' · ' + when + '</small></div>' +
+      '<div class="row-side">' +
+      '<button class="small-btn is-active" type="button" data-request-ok="' + row.id + '">تم</button>' +
+      '<button class="small-btn" type="button" data-request-no="' + row.id + '">رفض</button>' +
+      '</div>' +
+      '</div>';
+  }).join('');
+
+  return '<div class="block-title">طلبات المدرسين <small>' + open.length + ' مفتوح</small></div>' +
+    '<div class="panel">' + rows + '</div>';
+}
+
+function bindRequests() {
+  byId('view-today').querySelectorAll('[data-request-ok]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      guardButton(button, function () {
+        resolveRequest(data, button.dataset.requestOk, 'done');
+        renderToday();
+        showToast('اتقفل الطلب');
+      });
+    });
+  });
+
+  byId('view-today').querySelectorAll('[data-request-no]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      guardButton(button, function () {
+        resolveRequest(data, button.dataset.requestNo, 'rejected');
+        renderToday();
+        showToast('اترفض الطلب');
+      });
+    });
+  });
 }
 
 /* End-of-day close: expected cash, counted cash, and the difference. */
