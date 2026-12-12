@@ -83,7 +83,20 @@ function buildSeed() {
     student.code = studentCode(student.phone);
   });
 
+  const packages = [
+    { id: 'pk1', name: 'باقة 4 حصص', sessions: 4, price: 520 },
+    { id: 'pk2', name: 'باقة 8 حصص', sessions: 8, price: 960 }
+  ];
+
+  const discounts = [
+    { code: 'WELCOME10', percent: 10 },
+    { code: 'FRIEND50', amount: 50 }
+  ];
+
   return {
+    packages: packages,
+    discounts: discounts,
+    purchases: [],
     centre: {
       name: 'مركز النخبة التعليمي',
       phone: '0100 123 4567',
@@ -101,7 +114,12 @@ function loadStore() {
 
   if (saved) {
     try {
-      return JSON.parse(saved);
+      const data = JSON.parse(saved);
+      const seed = buildSeed();
+      data.packages = data.packages || seed.packages;
+      data.discounts = data.discounts || seed.discounts;
+      data.purchases = data.purchases || [];
+      return data;
     } catch (error) {
       localStorage.removeItem(STORAGE_KEY);
     }
@@ -140,6 +158,50 @@ function sessionPrice(data, sessionId) {
   return session ? session.price : 0;
 }
 
+function findPackage(data, packageId) {
+  return data.packages.find(function (item) { return item.id === packageId; });
+}
+
+function perSessionPrice(item) {
+  return Math.round(item.price / item.sessions);
+}
+
+function findDiscount(data, code) {
+  const clean = code.trim().toUpperCase();
+
+  return data.discounts.find(function (item) { return item.code === clean; });
+}
+
+/* How much a code takes off this price, or 0 when the code is not valid. */
+function discountValue(data, code, price) {
+  const rule = findDiscount(data, code);
+
+  if (!rule) {
+    return 0;
+  }
+
+  if (rule.percent) {
+    return Math.round((price * rule.percent) / 100);
+  }
+
+  return Math.min(rule.amount, price);
+}
+
+/* Sessions the student already paid for but has not used yet. */
+function prepaidCredit(data, studentId) {
+  return data.purchases
+    .filter(function (purchase) { return purchase.studentId === studentId; })
+    .reduce(function (sum, purchase) {
+      return sum + purchase.sessionsLeft * perSessionPrice(purchase);
+    }, 0);
+}
+
+function packageBalance(data, studentId) {
+  return data.purchases
+    .filter(function (purchase) { return purchase.studentId === studentId; })
+    .reduce(function (sum, purchase) { return sum + purchase.sessionsLeft; }, 0);
+}
+
 /* What the student is charged for one booking: a package or a discount can change it. */
 function bookingPrice(data, booking) {
   if (typeof booking.price === 'number') {
@@ -175,7 +237,8 @@ function studentBalance(data, studentId) {
   const charged = rows.reduce(function (sum, booking) {
     return sum + bookingPrice(data, booking);
   }, 0);
-  const paid = rows.reduce(function (sum, booking) { return sum + booking.paid; }, 0);
+  const paid = rows.reduce(function (sum, booking) { return sum + booking.paid; }, 0) +
+    prepaidCredit(data, studentId);
 
   return { charged: charged, paid: paid, due: charged - paid };
 }
@@ -187,6 +250,10 @@ function moneySummary(data) {
   data.bookings.forEach(function (booking) {
     charged = charged + bookingPrice(data, booking);
     paid = paid + booking.paid;
+  });
+
+  data.purchases.forEach(function (purchase) {
+    paid = paid + purchase.sessionsLeft * perSessionPrice(purchase);
   });
 
   return { charged: charged, paid: paid, due: charged - paid };
@@ -224,20 +291,49 @@ function addBooking(data, form) {
     data.students.push(student);
   }
 
+  let price = session.price;
+  let paid = 0;
+  let purchase = null;
+  const item = form.packageId ? findPackage(data, form.packageId) : null;
+
+  if (item) {
+    purchase = {
+      id: 'pu' + Date.now(),
+      studentId: student.id,
+      packageId: item.id,
+      sessions: item.sessions,
+      sessionsLeft: item.sessions - 1,
+      price: item.price,
+      createdAt: todayKey()
+    };
+    data.purchases.push(purchase);
+    price = perSessionPrice(item);
+    paid = price;
+  } else if (form.discount) {
+    const off = discountValue(data, form.discount, price);
+
+    if (off === 0) {
+      return { error: 'كود الخصم غير صحيح' };
+    }
+
+    price = price - off;
+  }
+
   const booking = {
     id: 'b' + Date.now(),
     ref: nextRef(data),
     studentId: student.id,
     sessionId: session.id,
     createdAt: todayKey(),
-    paid: 0,
+    price: price,
+    paid: paid,
     attended: null
   };
 
   data.bookings.push(booking);
   saveStore(data);
 
-  return { booking: booking, student: student, session: session };
+  return { booking: booking, student: student, session: session, purchase: purchase };
 }
 
 function setAttendance(data, bookingId, attended) {
