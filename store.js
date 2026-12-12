@@ -79,6 +79,10 @@ function buildSeed() {
     });
   });
 
+  students.forEach(function (student) {
+    student.code = studentCode(student.phone);
+  });
+
   return {
     centre: {
       name: 'مركز النخبة التعليمي',
@@ -214,7 +218,8 @@ function addBooking(data, form) {
       name: form.name.trim(),
       phone: phone,
       grade: session.grade,
-      joined: todayKey()
+      joined: todayKey(),
+      code: studentCode(phone)
     };
     data.students.push(student);
   }
@@ -308,6 +313,30 @@ function bookingMessage(data, booking) {
     'الحصة: ' + session.subject + ' — ' + session.grade + '\n' +
     'الميعاد: ' + formatDay(session.day) + ' — ' + session.time + '\n' +
     'رقم الحجز: ' + booking.ref;
+}
+
+/* Short code each student shows as a QR on their card. */
+function studentCode(phone) {
+  const digits = phone.replace(/[^0-9]/g, '');
+  let hash = 0;
+
+  for (let i = 0; i < digits.length; i++) {
+    hash = (hash * 31 + digits.charCodeAt(i)) % 1679616;
+  }
+
+  return 'NK-' + hash.toString(36).toUpperCase().padStart(4, '0');
+}
+
+function codeOf(student) {
+  return student.code || studentCode(student.phone);
+}
+
+function findStudentByCode(data, code) {
+  const clean = code.trim().toUpperCase();
+
+  return data.students.find(function (student) {
+    return codeOf(student) === clean;
+  });
 }
 
 function formatDay(day) {
