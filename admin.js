@@ -631,7 +631,11 @@ function renderStudent() {
     return '<div class="row">' +
       '<div class="row-main"><b>' + session.subject + ' — ' + session.grade + '</b>' +
       '<small>' + shortDate(booking.createdAt) + ' · ' + booking.ref + ' · ' + money(price) + ' مدفوع ' + money(booking.paid) + '</small></div>' +
-      '<div class="row-side">' + attendanceBadge(booking) + '</div>' +
+      '<div class="row-side">' + attendanceBadge(booking) +
+      (booking.attended === false
+        ? '<a class="wa-btn" href="' + whatsappLink(student.phone, absenceMessage(data, booking)) + '" target="_blank" rel="noopener">إبلاغ</a>'
+        : '') +
+      '</div>' +
       '</div>';
   }).join('') : '<div class="row"><div class="row-main"><small>مفيش حجوزات للطالب ده.</small></div></div>';
 
@@ -657,6 +661,9 @@ function renderStudent() {
     loyaltySection(student) +
     quizSection(student) +
     receiptSection(student) +
+    (absent > 0
+      ? '<div class="absence-note">' + absent + ' غياب مسجل. اضغط "إبلاغ" جنب الحصة عشان تبعت رسالة واتساب لولي الأمر.</div>'
+      : '') +
     '<div class="block-title">حجوزات الطالب <small>' + rows.length + ' حصة</small></div>' +
     '<div class="panel">' + bookingRows + '</div>';
 
@@ -820,8 +827,14 @@ function renderTodayLabel() {
 }
 
 function start() {
+  const missed = autoMarkAbsences(data);
+
   renderTodayLabel();
   switchView('today');
+
+  if (missed > 0) {
+    showToast('اتسجل غياب ' + missed + ' حصة عدت من غير تسجيل حضور');
+  }
 
   const linked = new URLSearchParams(window.location.search).get('student');
 

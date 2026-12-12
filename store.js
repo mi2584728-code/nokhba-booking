@@ -16,6 +16,11 @@ function todayKey() {
 }
 
 /* Demo dataset. Booking rows are [session, student ids]. */
+function findPrice(sessions, sessionId) {
+  const session = sessions.find(function (item) { return item.id === sessionId; });
+  return session ? session.price : 0;
+}
+
 function buildSeed() {
   const sessions = [
     { id: 's1', subject: 'رياضيات', subjectEn: 'Mathematics', grade: 'الصف الثالث الثانوي', gradeEn: 'Grade 12', teacher: 'أ. محمد إبراهيم', day: 6, time: '4:00 م', price: 150, capacity: 12 },
@@ -90,6 +95,20 @@ function buildSeed() {
       createdAt: daysAgo(age),
       paid: 140,
       attended: true
+    });
+  });
+
+  /* Two older bookings left unmarked, so the absence rule has something to catch. */
+  [{ studentId: 'st4', sessionId: 's1', age: 8 }, { studentId: 'st9', sessionId: 's2', age: 9 }].forEach(function (row) {
+    counter = counter + 1;
+    bookings.push({
+      id: 'b' + counter,
+      ref: 'NK-' + counter,
+      studentId: row.studentId,
+      sessionId: row.sessionId,
+      createdAt: daysAgo(row.age),
+      paid: findPrice(sessions, row.sessionId),
+      attended: null
     });
   });
 
@@ -706,6 +725,69 @@ function payStudent(data, studentId, amount, note) {
     note: note || 'دفعة',
     dueAfter: Math.max(studentBalance(data, studentId).due, 0)
   });
+}
+
+/* ---------- absence tracking ---------- */
+
+/* The first time a session runs on or after the day the student booked it. */
+function firstOccurrence(session, fromKey) {
+  const start = new Date(fromKey + 'T12:00:00');
+  const diff = (session.day - start.getDay() + 7) % 7;
+  const date = new Date(start);
+  date.setDate(date.getDate() + diff);
+  return date.toISOString().slice(0, 10);
+}
+
+/* A session that already ran with nobody marking attendance counts as an absence. */
+function autoMarkAbsences(data) {
+  const today = todayKey();
+  let marked = 0;
+
+  data.bookings.forEach(function (booking) {
+    if (booking.attended !== null && booking.attended !== undefined) {
+      return;
+    }
+
+    const session = findSession(data, booking.sessionId);
+
+    if (!session) {
+      return;
+    }
+
+    const ran = firstOccurrence(session, booking.createdAt);
+
+    if (ran < today) {
+      booking.attended = false;
+      booking.absentOn = ran;
+      marked = marked + 1;
+    }
+  });
+
+  if (marked > 0) {
+    saveStore(data);
+  }
+
+  return marked;
+}
+
+function absencesOfStudent(data, studentId) {
+  return bookingsOfStudent(data, studentId).filter(function (booking) {
+    return booking.attended === false;
+  });
+}
+
+/* The message the centre sends the parent when a student misses a session. */
+function absenceMessage(data, booking) {
+  const session = findSession(data, booking.sessionId);
+  const student = findStudent(data, booking.studentId);
+  const day = booking.absentOn || booking.createdAt;
+
+  return 'غياب عن حصة ' + session.subject + '\n' +
+    'الطالب: ' + student.name + '\n' +
+    'الحصة: ' + session.subject + ' — ' + session.grade + '\n' +
+    'الميعاد: ' + formatDay(session.day) + ' — ' + session.time + ' (' + shortDay(day) + ')\n' +
+    'رقم الحجز: ' + booking.ref + '\n' +
+    'لو الغياب بعذر أو محتاجين نعيد الحصة كلمنا في ' + data.centre.name + ' على ' + data.centre.phone + '.';
 }
 
 function setAttendance(data, bookingId, attended) {
