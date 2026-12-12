@@ -994,6 +994,31 @@ function bindReceiptSection(student) {
   });
 }
 
+/* Ready-made WhatsApp messages for the four things the centre sends most. */
+function messagesSection(student) {
+  const last = bookingsOfStudent(data, student.id).slice(-1)[0];
+  const messages = [
+    { key: 'welcome', label: 'ترحيب', text: welcomeMessage(data, student) },
+    { key: 'dues', label: 'متأخرات', text: duesMessage(data, student) },
+    { key: 'reminder', label: 'تذكير حصة', text: last ? reminderMessage(data, last) : reminderMessage(data, { studentId: student.id, sessionId: data.sessions[0].id, ref: '' }) },
+    { key: 'absence', label: 'غياب', text: last && last.attended === false ? absenceMessage(data, last) : '' }
+  ];
+
+  return '<div class="block-title">رسائل جاهزة <small>بتفتح واتساب والرسالة مكتوبة</small></div>' +
+    '<div class="panel msg-row">' +
+    messages.map(function (item) {
+      if (!item.text) {
+        return '';
+      }
+      return '<a class="small-btn" href="' + whatsappLink(student.phone, item.text) + '" target="_blank" rel="noopener">' + item.label + '</a>';
+    }).join('') +
+    '</div>';
+}
+
+function bindMessages() {
+  /* The links open WhatsApp themselves, so there is nothing to bind. */
+}
+
 /* Notes on a student: level, behaviour, a follow-up for next time. */
 function noteSection(student) {
   const notes = (student.notes || []).slice(0, 8).map(function (note) {
@@ -1110,6 +1135,7 @@ function renderStudent() {
     (absent > 0
       ? '<div class="absence-note">' + absent + ' غياب مسجل. اضغط "إبلاغ" جنب الحصة عشان تبعت رسالة واتساب لولي الأمر.</div>'
       : '') +
+    messagesSection(student) +
     noteSection(student) +
     '<div class="block-title">حجوزات الطالب <small>' + rows.length + ' حصة</small></div>' +
     '<div class="panel">' + bookingRows + '</div>';
@@ -1119,6 +1145,7 @@ function renderStudent() {
   });
 
   bindNoteSection(student);
+  bindMessages(student);
 
   byId('export-student').addEventListener('click', function () {
     exportStudentJson(student);
