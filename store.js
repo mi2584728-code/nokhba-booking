@@ -18,14 +18,14 @@ function todayKey() {
 /* Demo dataset. Booking rows are [session, student ids]. */
 function buildSeed() {
   const sessions = [
-    { id: 's1', subject: 'رياضيات', grade: 'الصف الثالث الثانوي', teacher: 'أ. محمد إبراهيم', day: 6, time: '4:00 م', price: 150, capacity: 12 },
-    { id: 's2', subject: 'فيزياء', grade: 'الصف الثالث الثانوي', teacher: 'أ. كريم مصطفى', day: 6, time: '6:00 م', price: 150, capacity: 12 },
-    { id: 's3', subject: 'لغة إنجليزية', grade: 'الصف الثاني الثانوي', teacher: 'أ. سارة أحمد', day: 0, time: '3:00 م', price: 120, capacity: 10 },
-    { id: 's4', subject: 'برمجة و ICT', grade: 'الصف الأول الثانوي', teacher: 'أ. هبة سالم', day: 0, time: '5:00 م', price: 130, capacity: 10 },
-    { id: 's5', subject: 'رياضيات', grade: 'الصف الثاني الثانوي', teacher: 'أ. محمد إبراهيم', day: 1, time: '4:30 م', price: 140, capacity: 12 },
-    { id: 's6', subject: 'كيمياء', grade: 'الصف الثالث الثانوي', teacher: 'أ. منى فؤاد', day: 2, time: '5:00 م', price: 150, capacity: 10 },
-    { id: 's7', subject: 'لغة عربية', grade: 'الصف الثالث الإعدادي', teacher: 'أ. أحمد سمير', day: 3, time: '2:00 م', price: 100, capacity: 10 },
-    { id: 's8', subject: 'فيزياء', grade: 'الصف الثاني الثانوي', teacher: 'أ. كريم مصطفى', day: 4, time: '6:00 م', price: 140, capacity: 10 }
+    { id: 's1', subject: 'رياضيات', subjectEn: 'Mathematics', grade: 'الصف الثالث الثانوي', gradeEn: 'Grade 12', teacher: 'أ. محمد إبراهيم', day: 6, time: '4:00 م', price: 150, capacity: 12 },
+    { id: 's2', subject: 'فيزياء', subjectEn: 'Physics', grade: 'الصف الثالث الثانوي', gradeEn: 'Grade 12', teacher: 'أ. كريم مصطفى', day: 6, time: '6:00 م', price: 150, capacity: 12 },
+    { id: 's3', subject: 'لغة إنجليزية', subjectEn: 'English', grade: 'الصف الثاني الثانوي', gradeEn: 'Grade 11', teacher: 'أ. سارة أحمد', day: 0, time: '3:00 م', price: 120, capacity: 10 },
+    { id: 's4', subject: 'برمجة و ICT', subjectEn: 'Programming and ICT', grade: 'الصف الأول الثانوي', gradeEn: 'Grade 10', teacher: 'أ. هبة سالم', day: 0, time: '5:00 م', price: 130, capacity: 10 },
+    { id: 's5', subject: 'رياضيات', subjectEn: 'Mathematics', grade: 'الصف الثاني الثانوي', gradeEn: 'Grade 11', teacher: 'أ. محمد إبراهيم', day: 1, time: '4:30 م', price: 140, capacity: 12 },
+    { id: 's6', subject: 'كيمياء', subjectEn: 'Chemistry', grade: 'الصف الثالث الثانوي', gradeEn: 'Grade 12', teacher: 'أ. منى فؤاد', day: 2, time: '5:00 م', price: 150, capacity: 10 },
+    { id: 's7', subject: 'لغة عربية', subjectEn: 'Arabic', grade: 'الصف الثالث الإعدادي', gradeEn: 'Grade 9', teacher: 'أ. أحمد سمير', day: 3, time: '2:00 م', price: 100, capacity: 10 },
+    { id: 's8', subject: 'فيزياء', subjectEn: 'Physics', grade: 'الصف الثاني الثانوي', gradeEn: 'Grade 11', teacher: 'أ. كريم مصطفى', day: 4, time: '6:00 م', price: 140, capacity: 10 }
   ];
 
   const students = [
@@ -84,8 +84,8 @@ function buildSeed() {
   });
 
   const packages = [
-    { id: 'pk1', name: 'باقة 4 حصص', sessions: 4, price: 520 },
-    { id: 'pk2', name: 'باقة 8 حصص', sessions: 8, price: 960 }
+    { id: 'pk1', name: 'باقة 4 حصص', nameEn: '4-session pack', sessions: 4, price: 520 },
+    { id: 'pk2', name: 'باقة 8 حصص', nameEn: '8-session pack', sessions: 8, price: 960 }
   ];
 
   const discounts = [
