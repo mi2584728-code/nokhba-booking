@@ -513,6 +513,8 @@ function loadStore() {
       data.receipts = data.receipts || [];
       data.receiptCounter = data.receiptCounter || 1000;
       data.log = data.log || [];
+      data.gate = data.gate || [];
+      data.expenses = data.expenses || [];
       data.studentCounter = data.studentCounter || 100;
       return data;
     } catch (error) {
@@ -597,6 +599,58 @@ function addStudentNote(data, studentId, text) {
 }
 
 /* Archiving keeps the history but takes the student off the working lists. */
+/* Centre expenses: rent, printing, electricity. Kept in the same store. */
+function addExpense(data, form) {
+  data.expenses = data.expenses || [];
+
+  const item = {
+    id: 'ex-' + Date.now().toString(36),
+    at: new Date().toISOString(),
+    label: String(form.label || '').trim(),
+    amount: Math.max(Number(form.amount) || 0, 0)
+  };
+
+  data.expenses.push(item);
+  logAction(data, 'expense', 'مصروف: ' + item.label + ' — ' + item.amount + ' ج.م');
+  saveStore(data);
+  return item;
+}
+
+function removeExpense(data, expenseId) {
+  data.expenses = (data.expenses || []).filter(function (item) {
+    return item.id !== expenseId;
+  });
+  saveStore(data);
+  return data.expenses;
+}
+
+function expensesOfMonth(data, monthKey) {
+  return (data.expenses || []).filter(function (item) {
+    return String(item.at).slice(0, 7) === monthKey;
+  }).sort(function (a, b) {
+    return a.at < b.at ? 1 : -1;
+  });
+}
+
+function expenseTotal(data, monthKey) {
+  return expensesOfMonth(data, monthKey).reduce(function (sum, item) {
+    return sum + item.amount;
+  }, 0);
+}
+
+/* Reception check-ins, newest last. Kept small on purpose: the last 200. */
+function recordGate(data, studentId) {
+  data.gate = data.gate || [];
+  data.gate.push({ at: new Date().toISOString(), studentId: studentId });
+
+  if (data.gate.length > 200) {
+    data.gate = data.gate.slice(-200);
+  }
+
+  saveStore(data);
+  return data.gate;
+}
+
 function setStudentArchived(data, studentId, archived) {
   const student = findStudent(data, studentId);
 
