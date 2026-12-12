@@ -71,10 +71,14 @@ function renderToday() {
       ? '<span class="badge badge-ok">مدفوع</span>'
       : '<span class="badge badge-due">' + (booking.paid > 0 ? 'مدفوع جزئي' : 'غير مدفوع') + '</span>';
 
+    const reminder = whatsappLink(student.phone, reminderMessage(data, booking));
+
     return '<div class="row">' +
       '<div class="avatar">' + student.name.trim().charAt(0) + '</div>' +
       '<div class="row-main"><b>' + student.name + '</b><small>' + session.subject + ' · ' + booking.ref + '</small></div>' +
-      '<div class="row-side">' + badge + '</div>' +
+      '<div class="row-side">' + badge +
+      '<a class="wa-btn" href="' + reminder + '" target="_blank" rel="noopener">تذكير</a>' +
+      '</div>' +
       '</div>';
   }).join('');
 
