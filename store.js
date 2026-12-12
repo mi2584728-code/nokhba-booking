@@ -1,0 +1,275 @@
+/* Data layer for the centre booking demo.
+   Everything is saved in localStorage so the app runs with no server. */
+
+const STORAGE_KEY = 'nokhba_centre_v1';
+
+const WEEK_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+function daysAgo(count) {
+  const date = new Date();
+  date.setDate(date.getDate() - count);
+  return date.toISOString().slice(0, 10);
+}
+
+function todayKey() {
+  return daysAgo(0);
+}
+
+/* Demo dataset. Booking rows are [session, student ids]. */
+function buildSeed() {
+  const sessions = [
+    { id: 's1', subject: 'رياضيات', grade: 'الصف الثالث الثانوي', teacher: 'أ. محمد إبراهيم', day: 6, time: '4:00 م', price: 150, capacity: 12 },
+    { id: 's2', subject: 'فيزياء', grade: 'الصف الثالث الثانوي', teacher: 'أ. كريم مصطفى', day: 6, time: '6:00 م', price: 150, capacity: 12 },
+    { id: 's3', subject: 'لغة إنجليزية', grade: 'الصف الثاني الثانوي', teacher: 'أ. سارة أحمد', day: 0, time: '3:00 م', price: 120, capacity: 10 },
+    { id: 's4', subject: 'برمجة و ICT', grade: 'الصف الأول الثانوي', teacher: 'أ. هبة سالم', day: 0, time: '5:00 م', price: 130, capacity: 10 },
+    { id: 's5', subject: 'رياضيات', grade: 'الصف الثاني الثانوي', teacher: 'أ. محمد إبراهيم', day: 1, time: '4:30 م', price: 140, capacity: 12 },
+    { id: 's6', subject: 'كيمياء', grade: 'الصف الثالث الثانوي', teacher: 'أ. منى فؤاد', day: 2, time: '5:00 م', price: 150, capacity: 10 },
+    { id: 's7', subject: 'لغة عربية', grade: 'الصف الثالث الإعدادي', teacher: 'أ. أحمد سمير', day: 3, time: '2:00 م', price: 100, capacity: 10 },
+    { id: 's8', subject: 'فيزياء', grade: 'الصف الثاني الثانوي', teacher: 'أ. كريم مصطفى', day: 4, time: '6:00 م', price: 140, capacity: 10 }
+  ];
+
+  const students = [
+    { id: 'st1', name: 'مريم أحمد سعيد', phone: '01012345678', grade: 'الصف الثالث الثانوي', joined: daysAgo(24) },
+    { id: 'st2', name: 'يوسف طارق عبد الله', phone: '01123456789', grade: 'الصف الثالث الثانوي', joined: daysAgo(22) },
+    { id: 'st3', name: 'حبيبة محمود فتحي', phone: '01234567890', grade: 'الصف الثالث الثانوي', joined: daysAgo(21) },
+    { id: 'st4', name: 'عمر خالد شعبان', phone: '01098765432', grade: 'الصف الثالث الثانوي', joined: daysAgo(18) },
+    { id: 'st5', name: 'سلمى إبراهيم حسن', phone: '01187654321', grade: 'الصف الثالث الثانوي', joined: daysAgo(17) },
+    { id: 'st6', name: 'أدهم وليد كامل', phone: '01276543210', grade: 'الصف الثالث الثانوي', joined: daysAgo(15) },
+    { id: 'st7', name: 'نور الدين سامي', phone: '01065432109', grade: 'الصف الثالث الثانوي', joined: daysAgo(12) },
+    { id: 'st8', name: 'جنى مصطفى عادل', phone: '01154321098', grade: 'الصف الثاني الثانوي', joined: daysAgo(11) },
+    { id: 'st9', name: 'زياد أيمن رشاد', phone: '01243210987', grade: 'الصف الثاني الثانوي', joined: daysAgo(9) },
+    { id: 'st10', name: 'ملك هاني الشريف', phone: '01032109876', grade: 'الصف الثاني الثانوي', joined: daysAgo(8) },
+    { id: 'st11', name: 'كريم عادل منصور', phone: '01121098765', grade: 'الصف الأول الثانوي', joined: daysAgo(6) },
+    { id: 'st12', name: 'فريدة شريف نبيل', phone: '01210987654', grade: 'الصف الأول الثانوي', joined: daysAgo(4) },
+    { id: 'st13', name: 'مروان حسام الدين', phone: '01009876543', grade: 'الصف الثالث الإعدادي', joined: daysAgo(3) },
+    { id: 'st14', name: 'ريم أشرف عبد الحميد', phone: '01198765430', grade: 'الصف الثاني الثانوي', joined: daysAgo(1) }
+  ];
+
+  const plan = [
+    ['s1', ['st1', 'st2', 'st3', 'st4', 'st5', 'st6', 'st7']],
+    ['s2', ['st1', 'st2', 'st3', 'st4', 'st5', 'st6', 'st7', 'st9', 'st10']],
+    ['s3', ['st8', 'st9', 'st10', 'st14', 'st1', 'st2', 'st4']],
+    ['s4', ['st11', 'st12', 'st13', 'st9', 'st10', 'st8']],
+    ['s5', ['st8', 'st9', 'st10', 'st14']],
+    ['s6', ['st1', 'st2', 'st3', 'st4', 'st5', 'st6', 'st7', 'st9', 'st10', 'st14']],
+    ['s7', ['st13', 'st11', 'st12']],
+    ['s8', ['st8', 'st9', 'st10', 'st11', 'st12']]
+  ];
+
+  const bookings = [];
+  let counter = 1000;
+
+  plan.forEach(function (entry, sessionIndex) {
+    const sessionId = entry[0];
+    const session = sessions.find(function (item) { return item.id === sessionId; });
+    const paymentPlan = [session.price, 0, Math.round(session.price / 2), session.price];
+
+    entry[1].forEach(function (studentId, index) {
+      counter = counter + 1;
+      const fresh = sessionIndex < 3 && index < 2;
+      bookings.push({
+        id: 'b' + counter,
+        ref: 'NK-' + counter,
+        studentId: studentId,
+        sessionId: sessionId,
+        createdAt: daysAgo(fresh ? 0 : (index % 5) + 1),
+        paid: paymentPlan[index % 4],
+        attended: fresh ? null : index % 5 !== 0
+      });
+    });
+  });
+
+  return {
+    centre: {
+      name: 'مركز النخبة التعليمي',
+      phone: '0100 123 4567',
+      address: 'شارع النصر، أمام مسجد النور'
+    },
+    sessions: sessions,
+    students: students,
+    bookings: bookings,
+    counter: counter
+  };
+}
+
+function loadStore() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+
+  if (saved) {
+    try {
+      return JSON.parse(saved);
+    } catch (error) {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  }
+
+  const seed = buildSeed();
+  saveStore(seed);
+  return seed;
+}
+
+function saveStore(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function resetStore() {
+  const seed = buildSeed();
+  saveStore(seed);
+  return seed;
+}
+
+function findSession(data, sessionId) {
+  return data.sessions.find(function (session) { return session.id === sessionId; });
+}
+
+function findStudent(data, studentId) {
+  return data.students.find(function (student) { return student.id === studentId; });
+}
+
+function findStudentByPhone(data, phone) {
+  const clean = phone.replace(/\s/g, '');
+  return data.students.find(function (student) { return student.phone === clean; });
+}
+
+function sessionPrice(data, sessionId) {
+  const session = findSession(data, sessionId);
+  return session ? session.price : 0;
+}
+
+function seatsTaken(data, sessionId) {
+  return data.bookings.filter(function (booking) { return booking.sessionId === sessionId; }).length;
+}
+
+function seatsLeft(data, sessionId) {
+  const session = findSession(data, sessionId);
+  return Math.max(session.capacity - seatsTaken(data, sessionId), 0);
+}
+
+function bookingsOfSession(data, sessionId) {
+  return data.bookings.filter(function (booking) { return booking.sessionId === sessionId; });
+}
+
+function bookingsOfStudent(data, studentId) {
+  return data.bookings.filter(function (booking) { return booking.studentId === studentId; });
+}
+
+function bookingsToday(data) {
+  return data.bookings.filter(function (booking) { return booking.createdAt === todayKey(); });
+}
+
+function studentBalance(data, studentId) {
+  const rows = bookingsOfStudent(data, studentId);
+  const charged = rows.reduce(function (sum, booking) {
+    return sum + sessionPrice(data, booking.sessionId);
+  }, 0);
+  const paid = rows.reduce(function (sum, booking) { return sum + booking.paid; }, 0);
+
+  return { charged: charged, paid: paid, due: charged - paid };
+}
+
+function moneySummary(data) {
+  let charged = 0;
+  let paid = 0;
+
+  data.bookings.forEach(function (booking) {
+    charged = charged + sessionPrice(data, booking.sessionId);
+    paid = paid + booking.paid;
+  });
+
+  return { charged: charged, paid: paid, due: charged - paid };
+}
+
+function nextRef(data) {
+  data.counter = data.counter + 1;
+  return 'NK-' + data.counter;
+}
+
+/* Saves a new booking. Returns { error } when the seat cannot be taken. */
+function addBooking(data, form) {
+  const session = findSession(data, form.sessionId);
+
+  if (!session) {
+    return { error: 'الحصة غير موجودة' };
+  }
+
+  if (seatsLeft(data, session.id) === 0) {
+    return { error: 'الحصة مكتملة، اختار حصة تانية' };
+  }
+
+  const phone = form.phone.replace(/\s/g, '');
+  let student = findStudentByPhone(data, phone);
+
+  if (!student) {
+    student = {
+      id: 'st' + Date.now(),
+      name: form.name.trim(),
+      phone: phone,
+      grade: session.grade,
+      joined: todayKey()
+    };
+    data.students.push(student);
+  }
+
+  const booking = {
+    id: 'b' + Date.now(),
+    ref: nextRef(data),
+    studentId: student.id,
+    sessionId: session.id,
+    createdAt: todayKey(),
+    paid: 0,
+    attended: null
+  };
+
+  data.bookings.push(booking);
+  saveStore(data);
+
+  return { booking: booking, student: student, session: session };
+}
+
+function setAttendance(data, bookingId, attended) {
+  const booking = data.bookings.find(function (item) { return item.id === bookingId; });
+
+  if (booking) {
+    booking.attended = attended;
+    saveStore(data);
+  }
+}
+
+function collectDue(data, studentId) {
+  const balance = studentBalance(data, studentId);
+  const rows = bookingsOfStudent(data, studentId);
+  let remaining = balance.due;
+
+  rows.forEach(function (booking) {
+    if (remaining <= 0) {
+      return;
+    }
+
+    const price = sessionPrice(data, booking.sessionId);
+    const gap = price - booking.paid;
+    const payment = Math.min(gap, remaining);
+
+    booking.paid = booking.paid + payment;
+    remaining = remaining - payment;
+  });
+
+  saveStore(data);
+  return balance.due;
+}
+
+function formatDay(day) {
+  return WEEK_DAYS[day];
+}
+
+function formatDate(value) {
+  if (value === todayKey()) {
+    return 'اليوم';
+  }
+
+  if (value === daysAgo(1)) {
+    return 'أمس';
+  }
+
+  const date = new Date(value + 'T12:00:00');
+  return date.getDate() + ' ' + date.toLocaleDateString('ar-EG', { month: 'long' });
+}
