@@ -6,6 +6,7 @@ let searchTerm = '';
 let attendanceSessionId = data.sessions[0].id;
 let activeStudentId = null;
 let showArchived = false;
+let sessionTerm = '';
 
 function byId(id) {
   return document.getElementById(id);
@@ -500,8 +501,23 @@ function teacherRows() {
   }).join('');
 }
 
+/* Filter the week's sessions by subject, grade, teacher or day. */
+function filterSessions() {
+  const term = searchKey(sessionTerm);
+
+  if (!term) {
+    return data.sessions;
+  }
+
+  return data.sessions.filter(function (session) {
+    const hay = searchKey([session.subject, session.grade, session.teacher, formatDay(session.day), session.time].join(' '));
+    return hay.indexOf(term) !== -1;
+  });
+}
+
 function renderSessions() {
-  const rows = data.sessions.map(function (session) {
+  const shown = filterSessions();
+  const rows = shown.map(function (session) {
     const left = seatsLeft(data, session.id);
     return '<div class="row">' +
       '<div class="row-main">' +
@@ -529,12 +545,24 @@ function renderSessions() {
   byId('view-sessions').innerHTML =
     '<h2 class="view-title">الحصص والقاعات</h2>' +
     clashNotes() +
-    '<div class="block-title">الأسبوع الحالي <small>' + data.sessions.length + ' حصة</small></div>' +
-    '<div class="panel">' + rows + '</div>' +
+    '<div class="search-box">' +
+    '<label class="visually-hidden" for="session-search">ابحث في الحصص</label>' +
+    '<input id="session-search" type="search" placeholder="ابحث بالمادة أو المدرس أو اليوم" value="' + sessionTerm + '" />' +
+    '</div>' +
+    '<div class="block-title">الأسبوع الحالي <small>' + shown.length + ' من ' + data.sessions.length + ' حصة</small></div>' +
+    (shown.length ? '<div class="panel">' + rows + '</div>' : emptyPanel('مفيش حصة بالكلمة دي.')) +
     '<div class="block-title">القاعات <small>' + (data.rooms || []).length + ' قاعة</small></div>' +
     '<div class="panel">' + roomRows + '</div>' +
     '<div class="block-title">أكواد المدرسين <small>لدخول لوحة المدرس</small></div>' +
     '<div class="panel">' + teacherRows() + '</div>';
+
+  let sessionTimer = null;
+
+  byId('session-search').addEventListener('input', function (event) {
+    sessionTerm = event.target.value;
+    clearTimeout(sessionTimer);
+    sessionTimer = setTimeout(renderSessions, 140);
+  });
 
   byId('view-sessions').querySelectorAll('[data-attend]').forEach(function (button) {
     button.addEventListener('click', function () {
