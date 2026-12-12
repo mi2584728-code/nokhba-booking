@@ -146,6 +146,83 @@ function buildSeed() {
   };
 }
 
+/* ---------- monthly centre report ---------- */
+
+function monthOf(key) {
+  return key.slice(0, 7);
+}
+
+function monthBookings(data, monthKey) {
+  return data.bookings.filter(function (booking) {
+    return monthOf(booking.createdAt) === monthKey;
+  });
+}
+
+/* Everything the monthly one-pager needs, worked out in one place. */
+function centreMonthSummary(data, monthKey) {
+  const rows = monthBookings(data, monthKey);
+  const purchases = (data.purchases || []).filter(function (purchase) {
+    return monthOf(purchase.createdAt) === monthKey;
+  });
+  const present = rows.filter(function (booking) { return booking.attended === true; }).length;
+  const absent = rows.filter(function (booking) { return booking.attended === false; }).length;
+  const charged = rows.reduce(function (sum, booking) { return sum + bookingPrice(data, booking); }, 0);
+  const collected = rows.reduce(function (sum, booking) { return sum + booking.paid; }, 0) +
+    purchases.reduce(function (sum, purchase) { return sum + purchase.price; }, 0);
+
+  const overdue = data.students
+    .map(function (student) {
+      const balance = studentBalance(data, student.id);
+      return { student: student, due: Math.max(balance.due, 0), paid: balance.paid, charged: balance.charged };
+    })
+    .filter(function (row) { return row.due > 0; })
+    .sort(function (a, b) { return b.due - a.due; });
+
+  const busiest = data.sessions.map(function (session) {
+    const sessionRows = rows.filter(function (booking) { return booking.sessionId === session.id; });
+    const attended = sessionRows.filter(function (booking) { return booking.attended === true; }).length;
+    return {
+      session: session,
+      bookings: sessionRows.length,
+      attended: attended,
+      taken: seatsTaken(data, session.id),
+      capacity: session.capacity
+    };
+  }).filter(function (row) { return row.bookings > 0; })
+    .sort(function (a, b) { return b.bookings - a.bookings; });
+
+  const newStudents = data.students.filter(function (student) {
+    return monthOf(student.joined) === monthKey;
+  }).length;
+
+  return {
+    rows: rows,
+    present: present,
+    absent: absent,
+    unmarked: rows.length - present - absent,
+    charged: charged,
+    collected: collected,
+    due: Math.max(charged - collected, 0),
+    attendanceRate: present + absent > 0 ? Math.round((present / (present + absent)) * 100) : null,
+    overdue: overdue,
+    overdueTotal: overdue.reduce(function (sum, row) { return sum + row.due; }, 0),
+    busiest: busiest,
+    newStudents: newStudents
+  };
+}
+
+function monthsWithData(data) {
+  const keys = data.bookings.map(function (booking) { return monthOf(booking.createdAt); });
+  const unique = Array.from(new Set(keys)).sort().reverse();
+  const current = monthOf(todayKey());
+
+  if (unique.indexOf(current) === -1) {
+    unique.unshift(current);
+  }
+
+  return unique;
+}
+
 /* ---------- quick quiz after each session ---------- */
 
 /* Three short questions per subject. Same bank on every device, so a quiz

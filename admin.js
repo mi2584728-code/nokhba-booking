@@ -397,6 +397,7 @@ function renderMoney() {
     '<h2 class="view-title">الحسابات</h2>' +
     cards +
     '<div class="block-title">مستحقات الطلاب <small>' + debtors.length + ' طالب</small>' +
+    '<a class="small-btn" href="monthly.html">تقرير الشهر</a>' +
     '<button class="small-btn" id="export-money" type="button">تصدير CSV</button></div>' +
     (debtors.length ? '<div class="panel">' + rows + '</div>' : emptyPanel('كل الطلاب مسددين.'));
 

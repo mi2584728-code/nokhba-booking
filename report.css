@@ -451,3 +451,9 @@ tbody tr:last-child td {
   padding-top: 8px;
   text-align: center;
 }
+
+.report-sub {
+  margin: 20px 0 8px;
+  font-size: 14px;
+  font-weight: 800;
+}
