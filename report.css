@@ -481,3 +481,17 @@ tbody tr:last-child td {
     break-inside: avoid;
   }
 }
+
+/* ---------- student file ---------- */
+.file-notes {
+  margin: 0;
+  padding-inline-start: 18px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.file-notes li {
+  margin-bottom: 6px;
+}
+.file-notes small {
+  color: #6b7a86;
+}
