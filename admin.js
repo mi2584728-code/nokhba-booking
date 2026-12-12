@@ -898,11 +898,14 @@ function renderMoney() {
     '<input id="expense-amount" type="number" inputmode="decimal" min="0" step="1" placeholder="المبلغ" aria-label="المبلغ" />' +
     '<button class="small-btn is-active" type="submit">إضافة مصروف</button>' +
     '</form>' +
-    (expenseRows ? '<div class="panel">' + expenseRows + '</div>' : emptyPanel('مفيش مصروفات مسجلة الشهر ده.'));
+    (expenseRows ? '<div class="panel">' + expenseRows + '</div>' : emptyPanel('مفيش مصروفات مسجلة الشهر ده.')) +
+    dayCloseSection();
 
   byId('export-money').addEventListener('click', function () {
     guardButton(byId('export-money'), exportMoney);
   });
+
+  bindDayClose();
 
   byId('expense-form').addEventListener('submit', function (event) {
     event.preventDefault();
@@ -1111,7 +1114,8 @@ function receiptSection(student) {
 
   const list = rows.length ? rows.map(function (receipt) {
     return '<div class="row">' +
-      '<div class="row-main"><b>' + receipt.no + '</b><small>' + shortDate(receipt.at) + ' · ' + receipt.note + '</small></div>' +
+      '<div class="row-main"><b>' + receipt.no + '</b><small>' + shortDate(receipt.at) + ' · ' + receipt.note +
+      (receipt.reason ? ' · ' + receipt.reason : '') + '</small></div>' +
       '<div class="row-side"><span class="badge badge-ok">' + money(receipt.amount) + '</span>' +
       '<a class="small-btn" href="receipt.html?no=' + encodeURIComponent(receipt.no) + '">إيصال</a></div>' +
       '</div>';
@@ -1125,6 +1129,14 @@ function receiptSection(student) {
     '<input class="text-input" id="pay-amount" type="number" min="1" inputmode="numeric" placeholder="المبلغ" />' +
     '<input class="text-input" id="pay-note" type="text" placeholder="البيان (اختياري)" />' +
     '</div>' +
+    '<select class="select-box" id="pay-reason">' +
+    '<option value="">سبب الدفعة (لو جزئية)</option>' +
+    '<option value="دفعة جزئية - تقسيط">دفعة جزئية - تقسيط</option>' +
+    '<option value="دفعة مقدمة">دفعة مقدمة</option>' +
+    '<option value="باقي متأخرات">باقي متأخرات</option>' +
+    '<option value="دفعة باقة">دفعة باقة</option>' +
+    '<option value="خصم إداري">خصم إداري</option>' +
+    '</select>' +
     '<div class="row-actions">' +
     '<button class="small-btn is-active" id="pay-save" type="button">تحصيل وإصدار إيصال</button>' +
     '</div>' +
@@ -1147,7 +1159,8 @@ function bindReceiptSection(student) {
       return;
     }
 
-    const receipt = payStudent(data, student.id, amount, byId('pay-note').value.trim() || 'دفعة');
+    const reason = byId('pay-reason').value;
+    const receipt = payStudent(data, student.id, amount, byId('pay-note').value.trim() || 'دفعة', reason);
 
     if (!receipt) {
       showToast('مفيش مبلغ مستحق على الطالب');
@@ -1498,6 +1511,79 @@ function bindReports() {
 
   picker.addEventListener('change', sync);
   sync();
+}
+
+/* End-of-day close: expected cash, counted cash, and the difference. */
+function dayCloseSection() {
+  const dateKey = todayKey();
+  const closed = dayCloseOf(data, dateKey);
+  const expected = collectedOn(data, dateKey);
+  const past = (data.dayCloses || [])
+    .slice()
+    .sort(function (a, b) { return a.date < b.date ? 1 : -1; })
+    .slice(0, 5);
+
+  const pastRows = past.map(function (row) {
+    const tone = row.diff === 0 ? 'badge-ok' : row.diff > 0 ? 'badge-accent' : 'badge-due';
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + row.date + '</b><small>متوقع ' + money(row.expected) + ' · عُدّ ' + money(row.counted) + '</small></div>' +
+      '<div class="row-side"><span class="badge ' + tone + '">' + (row.diff === 0 ? 'مطابق' : (row.diff > 0 ? '+' : '−') + money(row.diff)) + '</span></div>' +
+      '</div>';
+  }).join('');
+
+  return '<div class="block-title">قفل اليوم ومطابقة الكاش <small>' + dateKey + '</small></div>' +
+    '<div class="panel quiz-form">' +
+    (closed
+      ? '<div class="form-title">اليوم مقفول · فرق الصندوق ' + (closed.diff === 0 ? 'صفر' : money(closed.diff)) + '</div>' +
+        '<div class="form-hint">المتوقع ' + money(closed.expected) + ' والعُدّ ' + money(closed.counted) +
+        (closed.note ? ' · ' + closed.note : '') + '</div>' +
+        '<div class="row-actions"><button class="small-btn" id="reopen-day" type="button">إلغاء القفل</button></div>'
+      : '<div class="form-title">المحصل النهاردة ' + money(expected) + '</div>' +
+        '<div class="inline-fields">' +
+        '<input class="text-input" id="counted-cash" type="number" min="0" inputmode="numeric" placeholder="الكاش اللي في الدرج" />' +
+        '<input class="text-input" id="close-note" type="text" placeholder="ملاحظة (اختياري)" />' +
+        '</div>' +
+        '<div class="row-actions"><button class="small-btn is-active" id="close-day" type="button">قفل اليوم</button></div>' +
+        '<div class="form-hint">اكتب المبلغ اللي عدّيته فعلاً. الفرق بينه وبين المحصل هو فرق الصندوق.</div>') +
+    '</div>' +
+    (past.length ? '<div class="panel log-list">' + pastRows + '</div>' : '');
+}
+
+function bindDayClose() {
+  const closeButton = byId('close-day');
+
+  if (closeButton) {
+    closeButton.addEventListener('click', function () {
+      const counted = Number(byId('counted-cash').value);
+
+      if (byId('counted-cash').value === '' || counted < 0) {
+        showToast('اكتب المبلغ اللي عدّيته');
+        return;
+      }
+
+      guardButton(closeButton, function () {
+        const row = closeDay(data, { counted: counted, note: byId('close-note').value });
+        renderMoney();
+        showToast(row.diff === 0 ? 'اتقفل اليوم ومطابق' : 'اتقفل اليوم · فرق ' + money(row.diff));
+      });
+    });
+  }
+
+  const reopen = byId('reopen-day');
+
+  if (reopen) {
+    reopen.addEventListener('click', function () {
+      guardButton(reopen, function () {
+        if (!window.confirm('هيتم فتح اليوم تاني للتعديل. تأكيد؟')) {
+          return;
+        }
+
+        reopenDay(data, todayKey());
+        renderMoney();
+        showToast('اتفتح اليوم تاني');
+      });
+    });
+  }
 }
 
 function renderView(view) {
