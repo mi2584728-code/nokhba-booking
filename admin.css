@@ -1315,3 +1315,14 @@ select:focus-visible,
   padding: 14px 16px;
   margin-bottom: 14px;
 }
+
+/* ---------- leads ---------- */
+.lead-stage {
+  font-family: inherit;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
