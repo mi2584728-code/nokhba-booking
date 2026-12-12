@@ -408,6 +408,50 @@ a.small-btn {
   gap: 6px;
 }
 
+/* ---------- code entry ---------- */
+
+.scan-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px 10px 8px 13px;
+  margin-bottom: 6px;
+}
+
+.scan-box input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  letter-spacing: 1px;
+}
+
+.scan-hint {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.scan-video {
+  width: 100%;
+  border-radius: 14px;
+  margin-bottom: 10px;
+  background: #000;
+  max-height: 220px;
+  object-fit: cover;
+}
+
+.row-actions {
+  display: flex;
+  gap: 6px;
+}
+
 /* ---------- money ---------- */
 
 .money-grid {
