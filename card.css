@@ -170,3 +170,28 @@ body {
   border-color: #bfe7d2;
   background: #f2fbf6;
 }
+
+/* ---------- download tools ---------- */
+.card-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 14px;
+}
+.card-tools button,
+.card-tools a {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid #0f4c46;
+  background: #0f4c46;
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+.card-tools a {
+  background: #fff;
+  color: #0f4c46;
+}
