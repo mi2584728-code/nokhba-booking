@@ -198,6 +198,7 @@ function showConfirmation(result) {
   byId('confirm-time').textContent = formatDay(session.day) + ' — ' + session.time;
   byId('confirm-price').textContent = session.price + ' ج.م';
   byId('whatsapp-details').href = whatsappLink(data.centre.phone, bookingMessage(data, result.booking));
+  byId('student-card').href = 'card.html?code=' + codeOf(result.student);
   byId('confirmation').hidden = false;
   byId('confirmation').scrollTop = 0;
 }
