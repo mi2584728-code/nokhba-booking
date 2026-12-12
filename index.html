@@ -103,6 +103,19 @@
         <input id="session-name" type="text" readonly />
       </div>
 
+      <div class="field">
+        <label for="package-select">طريقة الدفع</label>
+        <select id="package-select">
+          <option value="">حصة واحدة — الدفع عند الحضور</option>
+        </select>
+        <div class="field-hint">الباقة بتوفر فلوس، والحصص بتتخصم من رصيدك حصة بحصة.</div>
+      </div>
+
+      <div class="field">
+        <label for="discount-code">كود الخصم (اختياري)</label>
+        <input id="discount-code" type="text" placeholder="مثال: WELCOME10" autocomplete="off" />
+      </div>
+
       <div class="summary-line">
         <span>المطلوب عند الحضور</span>
         <b id="session-price">0 ج.م</b>
@@ -129,6 +142,7 @@
         <div><span>المدرس</span><b id="confirm-teacher">—</b></div>
         <div><span>الميعاد</span><b id="confirm-time">—</b></div>
         <div><span>المبلغ</span><b id="confirm-price">—</b></div>
+        <div id="confirm-extra-row" hidden><span>الباقة / الخصم</span><b id="confirm-extra">—</b></div>
       </div>
 
       <div class="confirm-actions">
