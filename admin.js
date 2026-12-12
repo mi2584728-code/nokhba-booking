@@ -35,7 +35,7 @@ function capacityBar(session) {
 
   return '<div class="capacity-line">' +
     '<div class="bar' + tone + '"><i style="width: ' + percent + '%"></i></div>' +
-    '<small>' + taken + ' / ' + session.capacity + '</small>' +
+    '<small>' + taken + ' من ' + session.capacity + '</small>' +
     '</div>';
 }
 
