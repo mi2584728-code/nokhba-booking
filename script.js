@@ -126,10 +126,37 @@ function openSheet(sessionId) {
   byId('session-name').value = session.subject + ' — ' + formatDay(session.day) + ' ' + session.time;
   byId('session-price').textContent = session.price + ' ج.م';
   byId('form-error').hidden = true;
+  renderPackageOptions(session);
+  updatePrice();
 
   byId('sheet-backdrop').hidden = false;
   byId('booking-sheet').hidden = false;
   byId('student-name').focus();
+}
+
+function renderPackageOptions(session) {
+  const select = byId('package-select');
+  const options = data.packages.map(function (item) {
+    const saving = session.price * item.sessions - item.price;
+    return '<option value="' + item.id + '">' + item.name + ' — ' + item.price + ' ج.م (توفر ' + saving + ' ج.م)</option>';
+  }).join('');
+
+  select.innerHTML = '<option value="">حصة واحدة — الدفع عند الحضور</option>' + options;
+}
+
+function currentPrice() {
+  const session = findSession(data, selectedSessionId);
+  const packageId = byId('package-select').value;
+
+  if (packageId) {
+    return perSessionPrice(findPackage(data, packageId));
+  }
+
+  return session.price - discountValue(data, byId('discount-code').value, session.price);
+}
+
+function updatePrice() {
+  byId('session-price').textContent = currentPrice() + ' ج.م';
 }
 
 function closeSheet() {
@@ -148,7 +175,9 @@ function readForm() {
   return {
     name: byId('student-name').value.trim(),
     phone: byId('student-phone').value.trim(),
-    sessionId: selectedSessionId
+    sessionId: selectedSessionId,
+    packageId: byId('package-select').value,
+    discount: byId('discount-code').value.trim()
   };
 }
 
@@ -196,7 +225,20 @@ function showConfirmation(result) {
   byId('confirm-session').textContent = session.subject + ' — ' + session.grade;
   byId('confirm-teacher').textContent = session.teacher;
   byId('confirm-time').textContent = formatDay(session.day) + ' — ' + session.time;
-  byId('confirm-price').textContent = session.price + ' ج.م';
+  byId('confirm-price').textContent = bookingPrice(data, result.booking) + ' ج.م';
+
+  const extra = byId('confirm-extra');
+  const extraRow = byId('confirm-extra-row');
+
+  if (result.purchase) {
+    extra.textContent = result.purchase.sessions + ' حصص — باقي ' + result.purchase.sessionsLeft + ' حصص';
+    extraRow.hidden = false;
+  } else if (bookingPrice(data, result.booking) !== session.price) {
+    extra.textContent = 'خصم ' + (session.price - bookingPrice(data, result.booking)) + ' ج.م';
+    extraRow.hidden = false;
+  } else {
+    extraRow.hidden = true;
+  }
   byId('whatsapp-details').href = whatsappLink(data.centre.phone, bookingMessage(data, result.booking));
   byId('student-card').href = 'card.html?code=' + codeOf(result.student);
   byId('confirmation').hidden = false;
@@ -238,6 +280,8 @@ function start() {
   byId('sheet-backdrop').addEventListener('click', closeSheet);
   byId('booking-form').addEventListener('submit', handleSubmit);
   byId('student-phone').addEventListener('input', limitToDigits);
+  byId('package-select').addEventListener('change', updatePrice);
+  byId('discount-code').addEventListener('input', updatePrice);
   byId('copy-ref').addEventListener('click', copyReference);
   byId('book-another').addEventListener('click', bookAnother);
 
