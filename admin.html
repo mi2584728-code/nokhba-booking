@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icon-180.png" />
-  <link rel="stylesheet" href="admin.css?v=22" />
-  <script src="theme.js?v=22"></script>
+  <link rel="stylesheet" href="admin.css?v=23" />
+  <script src="theme.js?v=23"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">تخطَّ إلى الأقسام</a>
@@ -35,6 +35,12 @@
     <div class="admin-sub">
       <span id="today-label">—</span>
       <span class="demo-chip">بيانات تجريبية</span>
+    </div>
+    <div class="admin-search">
+      <input id="global-search" type="search" autocomplete="off" spellcheck="false"
+        placeholder="ابحث عن طالب أو حصة أو أمر… (Ctrl+K)" aria-label="بحث موحد" aria-expanded="false"
+        aria-controls="search-results" />
+      <div class="search-results" id="search-results" role="listbox" hidden></div>
     </div>
   </header>
 
@@ -72,9 +78,17 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="store.js?v=22"></script>
-  <script src="csv.js?v=22"></script>
-  <script src="admin.js?v=22"></script>
-  <script src="pwa.js?v=22"></script>
+  <footer class="admin-foot">
+    <span id="app-version">—</span>
+    <span class="dot">·</span>
+    <span>البيانات محفوظة على الجهاز ده</span>
+    <span class="dot">·</span>
+    <span>v<span id="app-build">—</span></span>
+  </footer>
+
+  <script src="store.js?v=23"></script>
+  <script src="csv.js?v=23"></script>
+  <script src="admin.js?v=23"></script>
+  <script src="pwa.js?v=23"></script>
 </body>
 </html>
