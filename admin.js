@@ -106,13 +106,15 @@ function studentRows(students) {
   return students.map(function (student) {
     const balance = studentBalance(data, student.id);
     const count = bookingsOfStudent(data, student.id).length;
+    const credit = packageBalance(data, student.id);
     const badge = balance.due > 0
       ? '<span class="badge badge-due">' + money(balance.due) + '</span>'
       : '<span class="badge badge-ok">مسدد</span>';
+    const packageLine = credit > 0 ? ' · رصيد ' + credit + ' حصة' : '';
 
     return '<div class="row">' +
       '<div class="avatar">' + student.name.trim().charAt(0) + '</div>' +
-      '<div class="row-main"><b>' + student.name + '</b><small>' + student.phone + ' · ' + student.grade + ' · ' + count + ' حصة</small></div>' +
+      '<div class="row-main"><b>' + student.name + '</b><small>' + student.phone + ' · ' + student.grade + ' · ' + count + ' حصة' + packageLine + '</small></div>' +
       '<div class="row-side">' + badge +
       '<div class="row-actions">' +
       '<a class="small-btn" href="report.html?student=' + student.id + '">تقرير</a>' +
