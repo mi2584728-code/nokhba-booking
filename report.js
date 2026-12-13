@@ -106,6 +106,38 @@ function summaryLine(present, missed, unmarked, charged, paid, due) {
   return text;
 }
 
+/* الرسالة اللي بتتبعت لولي الأمر على واتساب من نفس صفحة التقرير. */
+function reportLink(month) {
+  return siteBase() + 'report.html?student=' + encodeURIComponent(student.id) +
+    '&month=' + encodeURIComponent(month);
+}
+
+function parentMonthMessage(month, present, missed, unmarked, charged, paid, due) {
+  const total = present + missed + unmarked;
+  let text = 'تقرير شهري — ' + data.centre.name + '\n' +
+    'الطالب: ' + student.name + '\n' +
+    'الشهر: ' + monthLabel(month) + '\n' +
+    'الحضور: ' + present + ' من ' + total + ' حصة';
+
+  if (missed > 0) {
+    text = text + ' (غاب ' + missed + ')';
+  }
+
+  if (unmarked > 0) {
+    text = text + '، و' + unmarked + ' لسه متسجلش';
+  }
+
+  text = text + '\nالمدفوع: ' + money(paid) + ' من ' + money(charged);
+
+  if (due > 0) {
+    text = text + '\nالمتبقي: ' + money(due);
+  } else {
+    text = text + '\nمفيش مبلغ متبقي';
+  }
+
+  return text + '\nالتقرير كامل: ' + reportLink(month) + '\n' + data.centre.phone;
+}
+
 function render(month) {
   const rows = monthBookings(student, month);
   const present = rows.filter(function (booking) { return booking.attended === true; }).length;
@@ -153,6 +185,13 @@ function render(month) {
     '<span>صدر في ' + formatDateShort(new Date().toISOString().slice(0, 10)) + '</span>' +
     '<span>' + data.centre.name + ' · ' + data.centre.phone + '</span>' +
     '</footer>';
+
+  const waButton = byId('wa-report');
+
+  if (waButton) {
+    waButton.href = whatsappLink(student.phone,
+      parentMonthMessage(month, present, missed, unmarked, charged, paid, due));
+  }
 
   byId('month-select').addEventListener('change', function (event) {
     const url = 'report.html?student=' + encodeURIComponent(student.id) + '&month=' + event.target.value;
