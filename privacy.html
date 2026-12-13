@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>سياسة الخصوصية | مركز النخبة التعليمي</title>
+  <meta name="theme-color" content="#0f4c46" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f4c46'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Tahoma' fill='white' text-anchor='middle'%3E%D9%86%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="report.css?v=33" />
+  <style>
+    .policy h2 { font-size: 16px; margin: 22px 0 6px; }
+    .policy p, .policy li { font-size: 14px; line-height: 1.9; color: #33444f; }
+    .policy ul { padding-inline-start: 20px; margin: 6px 0; }
+    .policy-note {
+      background: #fdf1de;
+      border-inline-start: 4px solid #e9a13b;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <a href="index.html">← رجوع للموقع</a>
+    <a href="faq.html">أسئلة شائعة</a>
+  </div>
+
+  <main class="sheet policy">
+    <header class="report-head">
+      <div class="brandline">
+        <span class="mark">ن</span>
+        <div>
+          <strong>مركز النخبة التعليمي</strong>
+          <small>سياسة الخصوصية</small>
+        </div>
+      </div>
+      <div class="report-title"><h1>سياسة الخصوصية</h1><p>النسخة الحالية من الموقع</p></div>
+    </header>
+
+    <p class="policy-note">
+      الموقع ده نسخة شغالة على المتصفح: كل البيانات (الطلبة، الحصص، الحجوزات، المدفوعات) بتتخزن على الجهاز اللي بتستخدمه، ومش بتتبعت لسيرفر.
+    </p>
+
+    <h2>إيه البيانات اللي بتتسجل؟</h2>
+    <ul>
+      <li>اسم الطالب ورقم الموبايل والصف، وقت الحجز أو التسجيل.</li>
+      <li>الحجوزات والحضور والغياب.</li>
+      <li>المدفوعات وأرقام الإيصالات والمتبقي على الطالب.</li>
+      <li>اختياري: مصدر معرفة الطالب بالمركز (فيسبوك، صديق، المدرسة…).</li>
+    </ul>
+
+    <h2>البيانات بتتخزن فين؟</h2>
+    <p>
+      في مساحة التخزين المحلية للمتصفح على الجهاز اللي بتستخدمه (localStorage). مفيش قاعدة بيانات ولا سيرفر في النسخة دي،
+      فمفيش حد بيشوف البيانات غير اللي فاتح الجهاز.
+    </p>
+
+    <h2>مين يقدر يشوفها؟</h2>
+    <p>
+      لوحة الإدارة بتفتح بكود مشترك، ولوحة المدرس بتفتح بكود المدرس وبتعرض حصصه وطلابه بس من غير أي مبالغ.
+      أي حد يعرف الكود ويقدر يفتح الجهاز يقدر يشوف البيانات، فخلي الكود عند المركز بس.
+    </p>
+
+    <h2>الاحتفاظ والنسخ الاحتياطي</h2>
+    <p>
+      البيانات بتفضل على الجهاز لحد ما تتمسح. من لوحة الإدارة تقدر تنزّل نسخة احتياطية بملف JSON وترجعها في أي وقت،
+      وده الحل الوحيد لو الجهاز اتغير أو اتمسح.
+    </p>
+
+    <h2>حذف البيانات</h2>
+    <p>
+      زرار «استعادة البيانات» في لوحة الإدارة بيرجع البيانات التجريبية ويمسح أي تعديلات. ولمسح كل حاجة، امسح بيانات الموقع من إعدادات المتصفح.
+    </p>
+
+    <h2>خدمات خارجية</h2>
+    <p>
+      الصفحات بتحمّل خط Cairo من Google Fonts، وروابط الواتساب بتفتح تطبيق واتساب برسالة جاهزة. مفيش تتبع إعلانات ولا أدوات تحليل زوار في النسخة دي.
+    </p>
+
+    <h2>لو احتجت حاجة</h2>
+    <p>كلم المركز على الرقم اللي في آخر الصفحة، وهنراجع معاك أي بيانات خاصة بطالب.</p>
+
+    <footer class="report-foot">
+      <span id="policy-centre">مركز النخبة التعليمي</span>
+      <span id="policy-phone">0100 123 4567</span>
+    </footer>
+  </main>
+
+  <script src="store.js?v=33"></script>
+  <script>
+    (function () {
+      try {
+        const data = loadStore();
+        document.getElementById('policy-centre').textContent = data.centre.name;
+        document.getElementById('policy-phone').textContent = data.centre.phone;
+      } catch (error) {
+        /* defaults are fine */
+      }
+    })();
+  </script>
+</body>
+</html>
