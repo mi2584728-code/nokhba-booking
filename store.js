@@ -1684,7 +1684,9 @@ function bookingPrice(data, booking) {
 }
 
 function seatsTaken(data, sessionId) {
-  return data.bookings.filter(function (booking) { return booking.sessionId === sessionId; }).length;
+  return data.bookings.filter(function (booking) {
+    return booking.sessionId === sessionId && !booking.cancelled;
+  }).length;
 }
 
 function seatsLeft(data, sessionId) {
@@ -1837,6 +1839,56 @@ function addBooking(data, form) {
     free: free,
     discount: appliedDiscount
   };
+}
+
+/* ---------- إلغاء حجز من الطالب ----------
+   بيرجع { booking, student } أو { error } — الإلغاء بيفضى المقعد وبيسجل السبب. */
+
+function bookingByRef(data, ref) {
+  const clean = String(ref || '').trim().toUpperCase();
+
+  return (data.bookings || []).find(function (booking) {
+    return String(booking.ref || '').toUpperCase() === clean;
+  });
+}
+
+function cancelBooking(data, ref, phone, reason) {
+  const booking = bookingByRef(data, ref);
+
+  if (!booking) {
+    return { error: 'مفيش حجز بالرقم ده' };
+  }
+
+  if (booking.cancelled) {
+    return { error: 'الحجز ده ملغي بالفعل' };
+  }
+
+  const student = findStudent(data, booking.studentId);
+  const clean = String(phone || '').replace(/[^0-9]/g, '');
+
+  if (!student || student.phone !== clean) {
+    return { error: 'رقم الموبايل مش مطابق لصاحب الحجز' };
+  }
+
+  const text = String(reason || '').trim();
+
+  if (text.length < 4) {
+    return { error: 'اكتب سبب الإلغاء (٤ حروف على الأقل)' };
+  }
+
+  booking.cancelled = { at: new Date().toISOString(), reason: text, by: 'student' };
+  saveStore(data);
+  logAction(data, 'cancel', 'إلغاء حجز ' + (booking.ref || '') + ' — ' + student.name + ' · السبب: ' + text);
+
+  return { booking: booking, student: student };
+}
+
+function cancellationsIn(data, monthKey) {
+  return (data.bookings || []).filter(function (booking) {
+    if (!booking.cancelled) return false;
+    if (!monthKey) return true;
+    return String(booking.cancelled.at || '').slice(0, 7) === monthKey;
+  });
 }
 
 /* ---------- loyalty: 8 attended sessions, the next one free ---------- */
