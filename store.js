@@ -519,6 +519,8 @@ function loadStore() {
       data.requests = data.requests || [];
       data.leads = data.leads || [];
       data.reminders = data.reminders || [];
+      data.complaints = data.complaints || [];
+      data.calls = data.calls || [];
       data.studentCounter = data.studentCounter || 100;
       return data;
     } catch (error) {
@@ -761,6 +763,73 @@ function leadsOfStage(data, stage) {
 function leadStageLabel(key) {
   const found = LEAD_STAGES.find(function (stage) { return stage.key === key; });
   return found ? found.label : key;
+}
+
+/* ---------- complaints and follow-up calls ---------- */
+
+function addComplaint(data, form) {
+  data.complaints = data.complaints || [];
+
+  const row = {
+    id: 'cp-' + Date.now().toString(36),
+    at: new Date().toISOString(),
+    studentId: form.studentId || '',
+    text: String(form.text || '').trim(),
+    status: 'open',
+    reply: ''
+  };
+
+  data.complaints.push(row);
+  logAction(data, 'complaint', 'شكوى: ' + row.text.slice(0, 40));
+  saveStore(data);
+  return row;
+}
+
+function answerComplaint(data, complaintId, reply) {
+  (data.complaints || []).forEach(function (row) {
+    if (row.id === complaintId) {
+      row.reply = String(reply || '').trim();
+      row.status = 'resolved';
+      row.resolvedAt = new Date().toISOString();
+    }
+  });
+  saveStore(data);
+  return openComplaints(data);
+}
+
+function openComplaints(data) {
+  return (data.complaints || []).filter(function (row) {
+    return row.status === 'open';
+  }).sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+}
+
+function addCall(data, form) {
+  data.calls = data.calls || [];
+
+  const row = {
+    id: 'cl-' + Date.now().toString(36),
+    at: new Date().toISOString(),
+    studentId: form.studentId || '',
+    mood: form.mood || 'ok',
+    note: String(form.note || '').trim()
+  };
+
+  data.calls.push(row);
+  logAction(data, 'call', 'مكالمة متابعة (' + row.mood + ')');
+  saveStore(data);
+  return row;
+}
+
+/* Share of follow-up calls that ended with a satisfied parent. */
+function satisfaction(data) {
+  const calls = data.calls || [];
+
+  if (!calls.length) {
+    return null;
+  }
+
+  const happy = calls.filter(function (row) { return row.mood === 'happy'; }).length;
+  return Math.round((happy / calls.length) * 100);
 }
 
 /* ---------- backup and restore ---------- */
