@@ -362,6 +362,92 @@ function renderStudentList() {
   });
 }
 
+/* A short data-quality report with a fix form. */
+function qualitySection() {
+  const issues = dataQuality(data);
+  const duplicates = duplicatePhones(data);
+
+  if (!issues.length && !duplicates.length) {
+    return '';
+  }
+
+  const issueRows = issues.slice(0, 6).map(function (row) {
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + row.student.name + '</b><small>' + row.problems.join(' · ') + '</small></div>' +
+      '<div class="row-side"><button class="small-btn" type="button" data-fix="' + row.student.id + '">تصحيح</button></div>' +
+      '</div>';
+  }).join('');
+
+  const dupRows = duplicates.slice(0, 4).map(function (row) {
+    return '<div class="row"><div class="row-main"><b>' + row.phone + '</b><small>' +
+      row.students.map(function (student) { return student.name; }).join(' · ') + '</small></div></div>';
+  }).join('');
+
+  return '<div class="block-title">جودة البيانات <small>' + issues.length + ' سجل ناقص · ' + duplicates.length + ' رقم مكرر</small></div>' +
+    '<div class="panel">' + issueRows +
+    (dupRows ? '<div class="block-title">أرقام مكررة</div>' + dupRows : '') +
+    '</div>' +
+    '<div class="panel quiz-form" id="fix-box" hidden>' +
+    '<div class="form-title" id="fix-title">تصحيح بيانات</div>' +
+    '<div class="inline-fields">' +
+    '<input class="text-input" id="fix-name" type="text" placeholder="الاسم" />' +
+    '<input class="text-input" id="fix-phone" type="tel" inputmode="tel" placeholder="الموبايل" />' +
+    '</div>' +
+    '<input class="text-input" id="fix-grade" type="text" placeholder="الصف" />' +
+    '<div class="row-actions"><button class="small-btn is-active" id="fix-save" type="button">حفظ التصحيح</button></div>' +
+    '</div>';
+}
+
+function bindQuality() {
+  const box = byId('fix-box');
+
+  if (!box) {
+    return;
+  }
+
+  let target = null;
+
+  byId('view-students').querySelectorAll('[data-fix]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      target = findStudent(data, button.dataset.fix);
+
+      if (!target) {
+        return;
+      }
+
+      box.hidden = false;
+      byId('fix-title').textContent = 'تصحيح ' + target.name;
+      byId('fix-name').value = target.name;
+      byId('fix-phone').value = target.phone;
+      byId('fix-grade').value = target.grade;
+      byId('fix-name').focus();
+    });
+  });
+
+  byId('fix-save').addEventListener('click', function () {
+    if (!target) {
+      return;
+    }
+
+    const phone = byId('fix-phone').value.trim();
+
+    if (phone && !/^01[0-9]{9}$/.test(phone)) {
+      showToast('رقم الموبايل لازم ١١ رقم يبدأ بـ 01');
+      return;
+    }
+
+    guardButton(byId('fix-save'), function () {
+      updateStudentDetails(data, target.id, {
+        name: byId('fix-name').value,
+        phone: phone,
+        grade: byId('fix-grade').value
+      });
+      renderStudents();
+      showToast('اتصححت البيانات');
+    });
+  });
+}
+
 function renderStudents() {
   byId('view-students').innerHTML =
     '<h2 class="view-title">الطلاب</h2>' +
@@ -376,6 +462,7 @@ function renderStudents() {
     '<a class="small-btn" href="cards.html">كروت الفصل</a>' +
     '<a class="small-btn" href="gate.html">كشك الاستقبال</a></div>' +
     '<input id="import-file" type="file" accept=".csv,text/csv" hidden />' +
+    qualitySection() +
     '<div id="student-list"></div>';
 
   renderStudentList();
@@ -389,6 +476,8 @@ function renderStudents() {
     showArchived = !showArchived;
     renderStudents();
   });
+
+  bindQuality();
 
   let timer = null;
 
@@ -756,6 +845,53 @@ function bindSessionTools() {
   });
 }
 
+/* Rating a teacher after a session, and the running average. */
+function ratingsSection() {
+  const teachers = data.teachers || [];
+  const options = teachers.map(function (teacher) {
+    return '<option value="' + teacher.name + '">' + teacher.name + '</option>';
+  }).join('');
+
+  const rows = teachers.map(function (teacher) {
+    const average = teacherAverage(data, teacher.name);
+    const month = teacherAverage(data, teacher.name, monthOf(todayKey()));
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + teacher.name + '</b><small>' +
+      (average === null ? 'مفيش تقييمات' : 'المتوسط ' + average + ' من ٥ · الشهر ده ' + (month === null ? '—' : month)) +
+      '</small></div>' +
+      '<div class="row-side"><span class="badge badge-neutral">' + teacherRatings(data, teacher.name).length + ' تقييم</span></div>' +
+      '</div>';
+  }).join('');
+
+  return '<div class="block-title">تقييم المدرسين <small>من ١ لـ٥ بعد الحصة</small></div>' +
+    '<div class="panel quiz-form">' +
+    '<div class="inline-fields">' +
+    '<select class="select-box" id="rating-teacher">' + options + '</select>' +
+    '<select class="select-box" id="rating-score">' +
+    [5, 4, 3, 2, 1].map(function (score) { return '<option value="' + score + '">' + score + ' من ٥</option>'; }).join('') +
+    '</select>' +
+    '</div>' +
+    '<input class="text-input" id="rating-note" type="text" placeholder="ملاحظة (اختياري)" />' +
+    '<div class="row-actions"><button class="small-btn is-active" id="rating-add" type="button">حفظ التقييم</button></div>' +
+    '</div>' +
+    (rows ? '<div class="panel">' + rows + '</div>' : '');
+}
+
+function bindRatings() {
+  byId('rating-add').addEventListener('click', function () {
+    guardButton(byId('rating-add'), function () {
+      addRating(data, {
+        teacher: byId('rating-teacher').value,
+        score: byId('rating-score').value,
+        note: byId('rating-note').value
+      });
+      renderSessions();
+      showToast('اتحفظ التقييم');
+    });
+  });
+}
+
 function archivedSessions() {
   return data.sessions.filter(function (session) { return session.archived === true; });
 }
@@ -836,7 +972,8 @@ function renderSessions() {
     '<div class="block-title">القاعات <small>' + (data.rooms || []).length + ' قاعة</small></div>' +
     '<div class="panel">' + roomRows + '</div>' +
     '<div class="block-title">أكواد المدرسين <small>لدخول لوحة المدرس</small></div>' +
-    '<div class="panel">' + teacherRows() + '</div>';
+    '<div class="panel">' + teacherRows() + '</div>' +
+    ratingsSection();
 
   let sessionTimer = null;
 
@@ -854,6 +991,7 @@ function renderSessions() {
   });
 
   bindSessionTools();
+  bindRatings();
 
   byId('view-sessions').querySelectorAll('[data-dup]').forEach(function (button) {
     button.addEventListener('click', function () {
