@@ -10,12 +10,23 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="report.css?v=58" />
+  <style>
+    .wa-sent {
+      font-size: 12px; font-weight: 700; color: #0f4c46; background: #e8f5ef;
+      border-radius: 999px; padding: 5px 10px;
+    }
+    .wa-sent[hidden] { display: none; }
+    @media (max-width: 420px) {
+      .toolbar { flex-wrap: wrap; row-gap: 6px; }
+    }
+  </style>
 </head>
 <body>
   <div class="toolbar no-print">
     <a href="admin.html">← رجوع للوحة الإدارة</a>
     <button id="print-week" type="button">طباعة / حفظ PDF</button>
     <a class="wa-link" id="wa-parent" href="#" target="_blank" rel="noopener">إرسال لولي الأمر على واتساب</a>
+    <span class="wa-sent" id="wa-sent" hidden></span>
   </div>
 
   <main class="sheet" id="report"></main>
