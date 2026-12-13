@@ -1841,6 +1841,101 @@ function addBooking(data, form) {
   };
 }
 
+/* سبب الغياب: بعذر أو بدون عذر. */
+function setAbsenceReason(data, bookingId, reason) {
+  const booking = data.bookings.find(function (item) { return item.id === bookingId; });
+
+  if (!booking || booking.attended !== false) return null;
+
+  booking.absenceReason = reason === 'excused' ? 'excused' : 'unexcused';
+  saveStore(data);
+  return booking.absenceReason;
+}
+
+function absenceReasonLabel(booking) {
+  if (booking.absenceReason === 'excused') return 'بعذر';
+  if (booking.absenceReason === 'unexcused') return 'بدون عذر';
+  return '';
+}
+
+/* غيابات متتالية من آخر حصة محسوبة للطالب. */
+function consecutiveAbsences(data, studentId) {
+  const rows = bookingsOfStudent(data, studentId)
+    .filter(function (booking) { return booking.attended === true || booking.attended === false; })
+    .slice()
+    .sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); });
+
+  let streak = 0;
+
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    if (rows[i].attended === false) {
+      streak += 1;
+    } else {
+      break;
+    }
+  }
+
+  return streak;
+}
+
+/* تسجيل تواصل مع ولي الأمر بعد غياب. */
+function logAbsenceContact(data, studentId, note) {
+  data.calls = data.calls || [];
+
+  const row = {
+    id: 'cl-' + Date.now().toString(36),
+    at: new Date().toISOString(),
+    studentId: studentId,
+    mood: 'absence',
+    note: String(note || 'تواصل بعد غياب').trim()
+  };
+
+  data.calls.push(row);
+  saveStore(data);
+  return row;
+}
+
+function lastAbsenceContact(data, studentId) {
+  const rows = (data.calls || []).filter(function (row) {
+    return row.studentId === studentId && row.mood === 'absence';
+  });
+
+  return rows.length ? rows[rows.length - 1] : null;
+}
+
+/* الطلبة المعرضين للتوقف: ٣ غيابات ورا بعض، أو حضور أقل من ٦٠٪. */
+function atRiskStudents(data) {
+  const rows = [];
+
+  (data.students || []).forEach(function (student) {
+    if (student.archived) return;
+
+    const bookings = bookingsOfStudent(data, student.id).filter(function (booking) {
+      return booking.attended === true || booking.attended === false;
+    });
+
+    if (!bookings.length) return;
+
+    const present = bookings.filter(function (booking) { return booking.attended === true; }).length;
+    const rate = Math.round((present / bookings.length) * 100);
+    const streak = consecutiveAbsences(data, student.id);
+
+    if (streak >= 3 || (bookings.length >= 4 && rate < 60)) {
+      rows.push({
+        student: student,
+        streak: streak,
+        rate: rate,
+        marked: bookings.length,
+        contact: lastAbsenceContact(data, student.id)
+      });
+    }
+  });
+
+  return rows.sort(function (a, b) {
+    return b.streak - a.streak || a.rate - b.rate;
+  });
+}
+
 /* ---------- إلغاء حجز من الطالب ----------
    بيرجع { booking, student } أو { error } — الإلغاء بيفضى المقعد وبيسجل السبب. */
 
@@ -2403,11 +2498,17 @@ function absenceMessage(data, booking) {
     'لو الغياب بعذر أو محتاجين نعيد الحصة كلمنا في ' + data.centre.name + ' على ' + data.centre.phone + '.';
 }
 
-function setAttendance(data, bookingId, attended) {
+function setAttendance(data, bookingId, attended, reason) {
   const booking = data.bookings.find(function (item) { return item.id === bookingId; });
 
   if (booking) {
     booking.attended = attended;
+
+    if (attended === false) {
+      booking.absenceReason = reason === 'excused' ? 'excused' : 'unexcused';
+    } else {
+      delete booking.absenceReason;
+    }
 
     if (attended === false) {
       issueMakeupCredit(data, booking);
