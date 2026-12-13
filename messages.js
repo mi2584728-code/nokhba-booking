@@ -187,6 +187,11 @@ function sendNow() {
     return;
   }
 
+  if (messageCapReached(data)) {
+    toast(messageCapText(data));
+    return;
+  }
+
   recordSend(chosenStudent, chosenCase);
   window.open(whatsappLink(chosenStudent.phone, text), '_blank');
   renderMessage();
