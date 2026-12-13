@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>بحث شامل | مركز النخبة التعليمي</title>
+  <meta name="theme-color" content="#0f4c46" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f4c46'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Tahoma' fill='white' text-anchor='middle'%3E%D9%86%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="report.css?v=73" />
+  <style>
+    .gs-wrap { max-width: 900px; margin: 0 auto 24px; padding: 0 12px; }
+    .gs-top h1 { font-size: 18px; margin: 0 0 8px; color: #0f4c46; }
+    .gs-form { display: flex; gap: 8px; margin-bottom: 12px; }
+    .gs-form input { flex: 1; font-family: inherit; font-size: 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid #cfdbe3; background: #fff; color: #1f2d3a; }
+    .gs-sum { font-size: 12.5px; color: #64778a; margin-bottom: 10px; }
+    .gs-group { margin-bottom: 14px; }
+    .gs-group h2 { font-size: 13px; color: #0f4c46; margin: 0 0 6px; }
+    .gs-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; border: 1px solid #e3e9ee; border-radius: 12px; padding: 9px 11px; margin-bottom: 6px; text-decoration: none; color: inherit; }
+    .gs-row b { font-size: 13.5px; color: #1f2d3a; }
+    .gs-row small { display: block; font-size: 11.5px; color: #64778a; }
+    .gs-row span { font-size: 11.5px; color: #0f4c46; white-space: nowrap; }
+    .gs-empty { background: #fff; border: 1px dashed #cfdbe3; border-radius: 14px; padding: 16px; text-align: center; color: #64778a; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="gs-wrap">
+    <div class="gs-top">
+      <h1>بحث شامل</h1>
+      <form class="gs-form" id="gs-form" role="search">
+        <input id="gs-q" type="search" placeholder="اكتب اسم طالب أو رقم تليفون أو مادة أو رقم إيصال" autocomplete="off" enterkeyhint="search" />
+      </form>
+      <div class="gs-sum gs-hint" id="gs-hint">لو النتيجة واحدة بس، زرار إنتر بينقلك عليها على طول.</div>
+    </div>
+    <div class="gs-sum" id="gs-sum"></div>
+    <div id="gs-body"></div>
+    <p class="login-note">البحث بيدوّر في الطلبة والحصص والمدرسين والإيصالات المحفوظة على الجهاز ده (نسخة تجريبية).</p>
+  </div>
+
+  <script src="store.js?v=50"></script>
+  <script src="search.js?v=1"></script>
+</body>
+</html>
