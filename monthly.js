@@ -226,6 +226,35 @@ function newStudentsTable(monthKey) {
     }).join('') + '</tbody></table>';
 }
 
+/* Attendance against quiz results and homework, one row per student. */
+function relationsTable(monthKey) {
+  const rows = studentAttendance(monthKey).map(function (row) {
+    const average = quizAverage(data, row.student.id);
+    return {
+      student: row.student,
+      rate: row.rate,
+      quiz: average,
+      homework: homeworkDone(data, row.student.id),
+      missed: homeworkMissed(data, row.student.id)
+    };
+  });
+
+  if (!rows.length) {
+    return '<div class="empty">مفيش بيانات كفاية في الشهر ده.</div>';
+  }
+
+  return '<table><thead><tr><th>الطالب</th><th>الحضور</th><th>متوسط الاختبارات</th><th>واجب مسلّم</th><th>واجب ناقص</th></tr></thead><tbody>' +
+    rows.map(function (row) {
+      return '<tr>' +
+        '<td data-label="الطالب">' + row.student.name + '</td>' +
+        '<td data-label="الحضور">' + (row.rate === null ? '—' : row.rate + '%') + '</td>' +
+        '<td data-label="الاختبارات">' + (row.quiz === null ? '—' : row.quiz + '%') + '</td>' +
+        '<td data-label="واجب مسلّم">' + row.homework + '</td>' +
+        '<td data-label="واجب ناقص">' + row.missed + '</td>' +
+        '</tr>';
+    }).join('') + '</tbody></table>';
+}
+
 function render(monthKey) {
   const summary = centreMonthSummary(data, monthKey);
   const attendanceRows = studentAttendance(monthKey);
@@ -273,6 +302,7 @@ function render(monthKey) {
       ? '<table><thead><tr><th>الطالب</th><th>حجوزات</th><th>حضور</th><th>غياب</th><th>لم يُسجل</th><th>النسبة</th></tr></thead><tbody>' +
         attendanceRows.map(studentAttendanceRow).join('') + '</tbody></table>'
       : '<div class="empty">مفيش حجوزات في الشهر ده.</div>') +
+    '<h3 class="report-sub">الحضور والنتايج والواجب</h3>' + relationsTable(monthKey) +
     '<h3 class="report-sub">التحصيل اليومي</h3>' + dailyRevenue(monthKey) +
     '<h3 class="report-sub">الطلبة الجدد في الشهر</h3>' + newStudentsTable(monthKey) +
     '<h3 class="report-sub">مقارنة بالشهر اللي فات</h3>' + compareSection(monthKey, summary) +
