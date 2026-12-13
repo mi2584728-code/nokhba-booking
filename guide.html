@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>دليل الاستخدام | مركز النخبة التعليمي</title>
+  <meta name="theme-color" content="#0f4c46" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f4c46'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Tahoma' fill='white' text-anchor='middle'%3E%D9%86%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="report.css?v=34" />
+  <style>
+    .guide-step { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid #e3e9ee; }
+    .guide-step:last-child { border-bottom: 0; }
+    .guide-num {
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #0f4c46;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .guide-step b { display: block; font-size: 14px; }
+    .guide-step p { margin: 2px 0 0; font-size: 13px; line-height: 1.85; color: #33444f; }
+    .guide-h2 { font-size: 16px; margin: 22px 0 4px; }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <a href="admin.html">← رجوع للوحة الإدارة</a>
+    <button id="print-guide" type="button">طباعة / حفظ PDF</button>
+  </div>
+
+  <main class="sheet">
+    <header class="report-head">
+      <div class="brandline">
+        <span class="mark">ن</span>
+        <div>
+          <strong id="guide-centre">مركز النخبة التعليمي</strong>
+          <small>دليل استخدام مختصر</small>
+        </div>
+      </div>
+      <div class="report-title"><h1>دليل الاستخدام</h1><p>صفحة واحدة للطبع</p></div>
+    </header>
+
+    <h2 class="guide-h2">كل يوم</h2>
+    <div class="guide-step"><span class="guide-num">١</span><div><b>افتح «الحضور»</b><p>اختار الحصة، واضغط «تسجيل الكل حاضر» ثم عدّل الغياب بس. أو اكتب كود الطالب في الكشك.</p></div></div>
+    <div class="guide-step"><span class="guide-num">٢</span><div><b>لمّا طالب يدفع</b><p>افتح صفحته من «الطلاب»، اكتب المبلغ في «تسجيل دفعة» واختار السبب لو الدفعة جزئية. الإيصال بياخد رقم لوحده.</p></div></div>
+    <div class="guide-step"><span class="guide-num">٣</span><div><b>آخر اليوم</b><p>في «الحسابات» اكتب الكاش اللي عدّيته واضغط «قفل اليوم». الفرق بيظهر لو فيه.</p></div></div>
+
+    <h2 class="guide-h2">كل أسبوع</h2>
+    <div class="guide-step"><span class="guide-num">٤</span><div><b>نسخة احتياطية</b><p>من «إعدادات السنتر» نزّل نسخة JSON واحفظها في مكان آمن. لو الجهاز اتغير، ارجعها بنفس المكان.</p></div></div>
+    <div class="guide-step"><span class="guide-num">٥</span><div><b>متابعة الطلبة المتوقفين</b><p>الصفحة الرئيسية بتعرض اللي غابوا ٣ أسابيع، ومعاهم رسالة واتساب جاهزة.</p></div></div>
+    <div class="guide-step"><span class="guide-num">٦</span><div><b>تقرير الشهر</b><p>«تقرير الشهر» فيه التحصيل اليومي، انتظام الطلاب، والطلبة الجدد، ومقارنة بالشهر اللي فات.</p></div></div>
+
+    <h2 class="guide-h2">حاجات بتوفر وقت</h2>
+    <div class="guide-step"><span class="guide-num">٧</span><div><b>بحث سريع</b><p>خانة البحث فوق أو Ctrl+K: اسم طالب، رقم موبايل، كود، أو اسم حصة.</p></div></div>
+    <div class="guide-step"><span class="guide-num">٨</span><div><b>كشك الاستقبال</b><p>صفحة الاستقبال بتشتغل على تابلت عند الباب: الطالب بيعرض كارتة، تتأكد من حجزه وتسجل حضوره بكبسة.</p></div></div>
+    <div class="guide-step"><span class="guide-num">٩</span><div><b>كروت الفصل</b><p>«كروت الفصل» بتطبع كروت كل طلاب صف واحد بمقاس كارت بلاستيك، ومعاها QR.</p></div></div>
+    <div class="guide-step"><span class="guide-num">١٠</span><div><b>لوحة المدرس</b><p>كل مدرس بيدخل بكوده، بيشوف حصصه وطلابه، بيسجل حضور وملاحظات، وبيطلب تأجيل حصة.</p></div></div>
+
+    <h2 class="guide-h2">حاجات مهمة</h2>
+    <div class="guide-step"><span class="guide-num">!</span><div><b>البيانات على الجهاز</b><p>النسخة دي بتخزن على المتصفح. لو مسحت بيانات المتصفح هتضيع، فالنسخة الاحتياطية مش رفاهية.</p></div></div>
+    <div class="guide-step"><span class="guide-num">!</span><div><b>الأكواد</b><p>كود الإدارة وكود كل مدرس بيتظبطوا من لوحة الإدارة. متديش كود الإدارة لمدرس.</p></div></div>
+
+    <footer class="report-foot">
+      <span id="guide-phone">0100 123 4567</span>
+      <span>آخر تحديث للدليل مع نسخة الموقع الحالية</span>
+    </footer>
+  </main>
+
+  <script src="store.js?v=34"></script>
+  <script>
+    (function () {
+      try {
+        const data = loadStore();
+        document.getElementById('guide-centre').textContent = data.centre.name;
+        document.getElementById('guide-phone').textContent = data.centre.phone;
+      } catch (error) {
+        /* defaults are fine */
+      }
+      document.getElementById('print-guide').addEventListener('click', function () {
+        window.print();
+      });
+    })();
+  </script>
+</body>
+</html>
