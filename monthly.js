@@ -372,12 +372,154 @@ function render(monthKey) {
   });
 }
 
+/* ---------------- أرشيف نسخ التقرير ----------------
+   الأرقام بتتغير مع كل تحصيل أو حجز، فبنحفظ صورة من التقرير نفسه (HTML)
+   عشان ترجع تشوف أو تطبع أرقام الشهر زي ما كانت وقت الحفظ. */
+
+const SNAP_KEY = 'nokhba_month_snapshots';
+const SNAP_LIMIT = 12;
+
+let viewingSnapshot = null;
+
+function snapshots() {
+  try {
+    const list = JSON.parse(localStorage.getItem(SNAP_KEY) || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function writeSnapshots(list) {
+  try {
+    localStorage.setItem(SNAP_KEY, JSON.stringify(list.slice(0, SNAP_LIMIT)));
+  } catch (error) {
+    const note = byId('snap-note');
+    if (note) note.textContent = 'مفيش مساحة في المتصفح لحفظ نسخة جديدة. امسح نسخة قديمة الأول.';
+  }
+}
+
+function saveSnapshot(monthKey) {
+  const sheet = byId('report');
+  const copy = sheet.cloneNode(true);
+
+  Array.prototype.forEach.call(copy.querySelectorAll('.no-print'), function (node) {
+    node.remove();
+  });
+
+  const list = snapshots();
+
+  list.unshift({
+    id: 'snap-' + Date.now(),
+    at: new Date().toISOString(),
+    month: monthKey,
+    label: monthLabel(monthKey),
+    html: copy.innerHTML
+  });
+
+  writeSnapshots(list);
+  renderSnapshots();
+}
+
+function currentMonth() {
+  const months = monthsWithData(data);
+  const requested = params.get('month');
+  return requested && months.indexOf(requested) !== -1 ? requested : months[0];
+}
+
+function openSnapshot(id) {
+  const snap = snapshots().find(function (row) {
+    return row.id === id;
+  });
+
+  if (!snap) {
+    return;
+  }
+
+  viewingSnapshot = snap;
+  byId('report').innerHTML = snap.html;
+  renderSnapshots();
+}
+
+function renderSnapshots() {
+  const host = byId('snapshots');
+
+  if (!host) {
+    return;
+  }
+
+  const list = snapshots();
+  const rows = list.map(function (row) {
+    const at = new Date(row.at);
+    const when = at.getDate() + '/' + (at.getMonth() + 1) + ' · ' +
+      String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0');
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + row.label + '</b><small>محفوظة ' + when + '</small></div>' +
+      '<div class="row-side">' +
+      '<button class="small-btn" type="button" data-snap-open="' + row.id + '">افتح</button>' +
+      '<button class="small-btn" type="button" data-snap-del="' + row.id + '">امسح</button>' +
+      '</div>' +
+      '</div>';
+  }).join('');
+
+  host.innerHTML =
+    (viewingSnapshot
+      ? '<div class="snap-banner">بتشوف نسخة محفوظة من ' + viewingSnapshot.label +
+        ' — <button class="small-btn" type="button" id="snap-back">رجوع للشهر الحالي</button></div>'
+      : '') +
+    '<div class="block-title">نسخ محفوظة <small>' + list.length + ' من ' + SNAP_LIMIT + '</small>' +
+    '<button class="small-btn" type="button" id="snap-save">احفظ نسخة من الشهر</button></div>' +
+    (list.length
+      ? '<div class="panel">' + rows + '</div>'
+      : '<p class="snap-note" id="snap-note">لسه مفيش نسخ محفوظة.</p>');
+
+  const save = byId('snap-save');
+
+  if (save) {
+    save.addEventListener('click', function () {
+      saveSnapshot(currentMonth());
+    });
+  }
+
+  const back = byId('snap-back');
+
+  if (back) {
+    back.addEventListener('click', function () {
+      viewingSnapshot = null;
+      render(currentMonth());
+      renderSnapshots();
+    });
+  }
+
+  Array.prototype.forEach.call(host.querySelectorAll('[data-snap-open]'), function (button) {
+    button.addEventListener('click', function () {
+      openSnapshot(button.dataset.snapOpen);
+    });
+  });
+
+  Array.prototype.forEach.call(host.querySelectorAll('[data-snap-del]'), function (button) {
+    button.addEventListener('click', function () {
+      writeSnapshots(snapshots().filter(function (row) {
+        return row.id !== button.dataset.snapDel;
+      }));
+      if (viewingSnapshot && viewingSnapshot.id === button.dataset.snapDel) {
+        viewingSnapshot = null;
+        render(currentMonth());
+      }
+      renderSnapshots();
+    });
+  });
+}
+
 function start() {
   const months = monthsWithData(data);
   const requested = params.get('month');
   const monthKey = requested && months.indexOf(requested) !== -1 ? requested : months[0];
 
   render(monthKey);
+  renderSnapshots();
+
   byId('print-month').addEventListener('click', function () {
     window.print();
   });
