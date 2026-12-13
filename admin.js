@@ -2525,6 +2525,55 @@ function noteSection(student) {
     '</div>';
 }
 
+/* البيانات الإضافية: المدرسة، الميلاد، التصنيف، ولي أمر تاني، واحتياج خاص. */
+function extrasSection(student) {
+  const extras = studentExtras(student);
+
+  return '<div class="block-title">بيانات إضافية</div>' +
+    '<div class="panel">' +
+    '<label class="form-hint" for="ext-school">المدرسة</label>' +
+    '<input class="text-input" id="ext-school" type="text" value="' + extras.school + '" />' +
+    '<label class="form-hint" for="ext-birth">تاريخ الميلاد</label>' +
+    '<input class="text-input" id="ext-birth" type="text" placeholder="2010-05-01" value="' + extras.birthDate + '" />' +
+    '<label class="form-hint" for="ext-category">تصنيف الطالب</label>' +
+    '<input class="text-input" id="ext-category" type="text" placeholder="مثال: جديد / متميز / محتاج متابعة" value="' + extras.category + '" />' +
+    '<label class="form-hint" for="ext-g2name">ولي أمر تاني — الاسم</label>' +
+    '<input class="text-input" id="ext-g2name" type="text" value="' + extras.guardian2Name + '" />' +
+    '<label class="form-hint" for="ext-g2phone">ولي أمر تاني — الموبايل</label>' +
+    '<input class="text-input" id="ext-g2phone" type="tel" inputmode="tel" value="' + extras.guardian2Phone + '" />' +
+    '<label class="form-hint" for="ext-needs">احتياج خاص أو ملاحظة للمدرس</label>' +
+    '<input class="text-input" id="ext-needs" type="text" placeholder="مثال: محتاج يقعد قدام / بسمع ضعيف" value="' + extras.needs + '" />' +
+    '<div class="row-actions"><button class="small-btn is-active" id="ext-save" type="button">حفظ البيانات</button></div>' +
+    '</div>';
+}
+
+function bindExtrasSection(student) {
+  const button = byId('ext-save');
+
+  if (!button) {
+    return;
+  }
+
+  button.addEventListener('click', function () {
+    const result = saveStudentExtras(data, student.id, {
+      school: byId('ext-school').value,
+      birthDate: byId('ext-birth').value,
+      category: byId('ext-category').value,
+      guardian2Name: byId('ext-g2name').value,
+      guardian2Phone: byId('ext-g2phone').value,
+      needs: byId('ext-needs').value
+    });
+
+    if (result.error) {
+      showToast(result.error);
+      return;
+    }
+
+    renderStudent();
+    showToast('البيانات الإضافية اتحفظت');
+  });
+}
+
 function bindNoteSection(student) {
   const button = byId('note-save');
 
@@ -2730,7 +2779,9 @@ function renderStudent() {
     '<div class="avatar is-big">' + student.name.trim().charAt(0) + '</div>' +
     '<div><h2>' + student.name + '</h2>' +
     '<p>' + student.phone + ' · ' + student.grade + ' · كود ' + codeOf(student) +
-    (student.source ? ' · عرفنا من: ' + student.source : '') + '</p></div>' +
+    (student.source ? ' · عرفنا من: ' + student.source : '') + '</p>' +
+    (studentExtrasLine(student) ? '<p>' + studentExtrasLine(student) + '</p>' : '') +
+    '</div>' +
     '</div>' +
     '<div class="row-actions detail-actions">' +
     '<a class="small-btn" href="card.html?code=' + codeOf(student) + '">الكارت</a>' +
@@ -2756,6 +2807,7 @@ function renderStudent() {
     packageSection(student) +
     makeupSection(student) +
     messagesSection(student) +
+    extrasSection(student) +
     noteSection(student) +
     '<div class="block-title">حجوزات الطالب <small>' + rows.length + ' حصة</small></div>' +
     '<div class="panel">' + bookingRows + '</div>';
@@ -2770,6 +2822,7 @@ function renderStudent() {
     switchView('students');
   });
 
+  bindExtrasSection(student);
   bindNoteSection(student);
   bindMessages(student);
 
