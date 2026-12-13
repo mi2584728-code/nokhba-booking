@@ -9,6 +9,8 @@ let showArchived = false;
 let sessionTerm = '';
 let cancelTargetId = '';
 let noticesSessionId = '';
+let postponeTargetId = '';
+let postponedNoticesId = '';
 
 function byId(id) {
   return document.getElementById(id);
@@ -1296,6 +1298,60 @@ function filterSessions() {
   });
 }
 
+/* لوحة تأجيل حصة: يوم جديد ووقت جديد وسبب اختياري. */
+function postponePanel() {
+  if (!postponeTargetId) return '';
+
+  const session = findSession(data, postponeTargetId);
+
+  if (!session) return '';
+
+  const days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const options = days.map(function (name, index) {
+    return '<option value="' + index + '"' + (index === session.day ? ' selected' : '') + '>' + name + '</option>';
+  }).join('');
+
+  return '<section class="panel" style="margin-bottom: 14px">' +
+    '<b>تأجيل ' + sessionLabel(session) + '</b>' +
+    '<small>الحالي: ' + formatDay(session.day) + ' الساعة ' + session.time + '</small>' +
+    '<label class="form-hint" for="postpone-day">اليوم الجديد</label>' +
+    '<select class="select-box" id="postpone-day">' + options + '</select>' +
+    '<label class="form-hint" for="postpone-time">الوقت الجديد</label>' +
+    '<input class="text-input" id="postpone-time" type="text" placeholder="مثال: 5:00 م" value="' + session.time + '" />' +
+    '<label class="form-hint" for="postpone-reason">سبب التأجيل (اختياري)</label>' +
+    '<input class="text-input" id="postpone-reason" type="text" placeholder="مثال: ظرف طارئ" />' +
+    '<div class="row-actions">' +
+    '<button class="small-btn" type="button" data-postpone-confirm="' + session.id + '">تأكيد التأجيل</button>' +
+    '<button class="small-btn" type="button" data-postpone-abort="1">رجوع</button>' +
+    '</div>' +
+    '</section>';
+}
+
+function postponeNoticesPanel() {
+  if (!postponedNoticesId) return '';
+
+  const session = findSession(data, postponedNoticesId);
+
+  if (!session) return '';
+
+  const rows = postponeNotices(data, session.id);
+  const items = rows.map(function (row) {
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + row.name + '</b>' +
+      '<small>' + row.message + '</small></div>' +
+      '<div class="row-side"><a class="wa-btn" href="' + whatsappLink(row.phone, row.message) +
+      '" target="_blank" rel="noopener">واتساب</a></div>' +
+      '</div>';
+  }).join('');
+
+  return '<section class="panel" style="margin-bottom: 14px">' +
+    '<b>رسائل تأجيل ' + sessionLabel(session) + '</b>' +
+    '<small>' + (rows.length ? rows.length + ' رسالة جاهزة — كل واحدة بلينك واتساب' : 'مفيش طلبة محجوزين، مفيش رسائل') + '</small>' +
+    items +
+    '<div class="row-actions"><button class="small-btn" type="button" data-postpone-close="1">تم</button></div>' +
+    '</section>';
+}
+
 /* لوحة إلغاء حصة: بتظهر تحت العنوان لما المدير يدوس «إلغاء الحصة». */
 function cancelPanel() {
   if (!cancelTargetId) return '';
@@ -1365,7 +1421,8 @@ function renderSessions() {
       '<button class="small-btn" type="button" data-archive="' + session.id + '">أرشفة</button>' +
       (sessionCancelled(session)
         ? '<button class="small-btn" type="button" data-restore-session="' + session.id + '">رجّع الحصة</button>'
-        : '<button class="small-btn" type="button" data-cancel-session="' + session.id + '">إلغاء الحصة</button>') +
+        : '<button class="small-btn" type="button" data-cancel-session="' + session.id + '">إلغاء الحصة</button>' +
+          '<button class="small-btn" type="button" data-postpone-session="' + session.id + '">تأجيل</button>') +
       '</div>' +
       '</div>';
   }).join('');
@@ -1384,6 +1441,8 @@ function renderSessions() {
 
     noticesPanel() +
     cancelPanel() +
+    postponeNoticesPanel() +
+    postponePanel() +
     clashNotes() +
     '<div class="search-box">' +
     '<label class="visually-hidden" for="session-search">ابحث في الحصص</label>' +
@@ -1549,6 +1608,49 @@ function renderSessions() {
       noticesSessionId = '';
       renderSessions();
       showToast('رجعت الحصة للجدول');
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-postpone-session]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      postponeTargetId = button.dataset.postponeSession;
+      postponedNoticesId = '';
+      renderSessions();
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-postpone-confirm]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const day = byId('postpone-day').value;
+      const time = byId('postpone-time').value;
+      const reason = byId('postpone-reason').value;
+      const result = postponeSession(data, button.dataset.postponeConfirm, day, time, reason);
+
+      postponeTargetId = '';
+
+      if (result.error) {
+        showToast(result.error);
+        renderSessions();
+        return;
+      }
+
+      postponedNoticesId = result.session.id;
+      renderSessions();
+      showToast('اتأجلت الحصة — الرسائل جاهزة تحت');
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-postpone-abort]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      postponeTargetId = '';
+      renderSessions();
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-postpone-close]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      postponedNoticesId = '';
+      renderSessions();
     });
   });
 
