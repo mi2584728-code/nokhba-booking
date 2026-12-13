@@ -971,3 +971,48 @@ button {
   justify-content: center;
   margin: 6px 0 10px;
 }
+
+/* ---------- الوصول والمواعيد ---------- */
+.access {
+  padding: 8px 18px 26px;
+}
+.access-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.access-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.access-card b {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.access-card p {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.access-card small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.access-link {
+  justify-self: start;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand);
+  text-decoration: none;
+  border: 1px solid var(--brand);
+  border-radius: 10px;
+  padding: 7px 12px;
+}
