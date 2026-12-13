@@ -699,7 +699,8 @@ function renderStudents() {
     '<a class="small-btn" href="absences.html">غياب حسب اليوم والمدرس</a>' +
     '<a class="small-btn" href="demand.html">الأكثر والأقل طلبًا</a>' +
     '<a class="small-btn" href="quality.html">جودة البيانات</a>' +
-    '<a class="small-btn" href="backups.html">النسخ الاحتياطي</a></div>' +
+    '<a class="small-btn" href="backups.html">النسخ الاحتياطي</a>' +
+    '<a class="small-btn" href="logs.html">سجل العمليات</a></div>' +
     '<input id="import-file" type="file" accept=".csv,text/csv" hidden />' +
     qualitySection() +
     errorLogSection() +
