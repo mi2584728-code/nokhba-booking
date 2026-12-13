@@ -45,7 +45,10 @@
     .chip.due { background: #fef3e2; color: #a16207; }
     .chip.paid { background: #e8f5ef; color: #0f6b4f; }
     .code-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eef2f5; }
-    .code-line code { font-size: 13px; background: #eef4f3; color: #0f4c46; padding: 3px 8px; border-radius: 8px; }
+    .code-line code { font-size: 13px; background: #eef4f3; color: #0f4c46; padding: 3px 8px;
+      border-radius: 8px; white-space: nowrap; direction: ltr; }
+    .code-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .code-line .ref-btn { flex: 0 0 auto; padding: 8px 10px; }
     .ref-empty { color: #64778a; font-size: 13px; padding: 8px 0; }
     .ref-hint { font-size: 12px; color: #64778a; margin: 0; }
     #toast {
