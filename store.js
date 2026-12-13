@@ -743,6 +743,35 @@ function logReminder(data, studentId, kind) {
   return data.reminders;
 }
 
+/* ---------- حد الرسائل اليومي ----------
+   حماية لرقم السنتر من الحظر: كل رسالة بتتسجل في reminders أو absenceAlerts
+   أو weeklySends، والسقف اليومي بيتقرأ من الإعدادات (٦٠ افتراضي). */
+
+function dailyMessageLimit(data) {
+  const value = Number(data && data.settings && data.settings.dailyMessageLimit);
+
+  return isFinite(value) && value > 0 ? Math.round(value) : 60;
+}
+
+function messagesSentToday(data) {
+  const today = todayKey();
+  const sameDay = function (row) {
+    return String(row && row.at ? row.at : '').slice(0, 10) === today;
+  };
+
+  return (data.reminders || []).filter(sameDay).length +
+    (data.absenceAlerts || []).filter(sameDay).length +
+    (data.weeklySends || []).filter(sameDay).length;
+}
+
+function messageCapReached(data) {
+  return messagesSentToday(data) >= dailyMessageLimit(data);
+}
+
+function messageCapText(data) {
+  return 'وصلت لحد الرسائل النهاردة (' + dailyMessageLimit(data) + ' رسالة). كمّل بكرة أو ارفع الحد من الإعدادات.';
+}
+
 /* رسالة تذكير بالدفع: المبلغ المتبقي الحقيقي على الطالب، من غير أي أرقام مخترعة. */
 function paymentReminderMessage(data, student) {
   const balance = studentBalance(data, student.id);
