@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="report.css?v=55" />
+  <link rel="stylesheet" href="report.css?v=58" />
   <style>
     @media print {
       @page { size: A5; margin: 8mm; }
@@ -21,13 +21,14 @@
     <a id="back-link" href="admin.html">← رجوع للوحة الإدارة</a>
     <a id="lang-toggle" href="#">English</a>
     <button id="print-receipt" type="button">طباعة / حفظ PDF</button>
+    <button id="print-thermal" type="button">طباعة حرارية 80mm</button>
   </div>
 
   <main class="sheet receipt-sheet" id="receipt" data-print-page="A5 8"></main>
 
   <script src="store.js?v=24"></script>
   <script src="qr.js?v=29"></script>
-  <script src="receipt.js?v=25"></script>
-  <script src="print.js?v=12"></script>
+  <script src="receipt.js?v=29"></script>
+  <script src="print.js?v=14"></script>
 </body>
 </html>
