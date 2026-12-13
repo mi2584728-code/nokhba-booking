@@ -719,6 +719,24 @@ function logReminder(data, studentId, kind) {
   return data.reminders;
 }
 
+/* رسالة تذكير بالدفع: المبلغ المتبقي الحقيقي على الطالب، من غير أي أرقام مخترعة. */
+function paymentReminderMessage(data, student) {
+  const balance = studentBalance(data, student.id);
+
+  return 'تذكير بسيط من ' + data.centre.name + '\n' +
+    'الطالب: ' + student.name + '\n' +
+    'المتبقي عليه: ' + Math.max(balance.due, 0) + ' ج.م\n' +
+    'لو الدفعة اتدفعت خلاص، ابعتلنا ونحدث الحساب.\n' +
+    'للاستفسار: ' + data.centre.phone;
+}
+
+/* نوع التذكير اللي اتبعت النهاردة (حصة أو دفع) عشان مايتبعتش مرتين بالغلط. */
+function reminderSentToday(data, studentId, kind) {
+  return remindersToday(data, studentId).some(function (row) {
+    return (row.kind || 'reminder') === kind;
+  });
+}
+
 function remindersToday(data, studentId) {
   const today = todayKey();
 
