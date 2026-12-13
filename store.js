@@ -522,6 +522,7 @@ function loadStore() {
       data.complaints = data.complaints || [];
       data.calls = data.calls || [];
       data.events = data.events || [];
+      data.ratings = data.ratings || [];
       data.studentCounter = data.studentCounter || 100;
       return data;
     } catch (error) {
@@ -813,6 +814,120 @@ function isHoliday(data, dateKey) {
   return (data.events || []).some(function (row) {
     return row.date === dateKey && row.type === 'holiday';
   });
+}
+
+/* ---------- teacher ratings ---------- */
+
+function addRating(data, form) {
+  data.ratings = data.ratings || [];
+
+  const row = {
+    id: 'rt-' + Date.now().toString(36),
+    at: new Date().toISOString(),
+    teacher: form.teacher,
+    sessionId: form.sessionId || '',
+    score: Math.min(Math.max(Number(form.score) || 3, 1), 5),
+    note: String(form.note || '').trim()
+  };
+
+  data.ratings.push(row);
+  logAction(data, 'rating', 'تقييم ' + form.teacher + ': ' + row.score + '/5');
+  saveStore(data);
+  return row;
+}
+
+function teacherRatings(data, teacher, monthKey) {
+  return (data.ratings || []).filter(function (row) {
+    if (row.teacher !== teacher) {
+      return false;
+    }
+
+    return monthKey ? String(row.at).slice(0, 7) === monthKey : true;
+  });
+}
+
+function teacherAverage(data, teacher, monthKey) {
+  const rows = teacherRatings(data, teacher, monthKey);
+
+  if (!rows.length) {
+    return null;
+  }
+
+  const total = rows.reduce(function (sum, row) { return sum + row.score; }, 0);
+  return Math.round((total / rows.length) * 10) / 10;
+}
+
+/* ---------- data quality ---------- */
+
+function dataQuality(data) {
+  const issues = [];
+
+  data.students.forEach(function (student) {
+    const problems = [];
+
+    if (!student.phone || student.phone.replace(/[^0-9]/g, '').length < 10) {
+      problems.push('موبايل ناقص');
+    }
+
+    if (!student.grade) {
+      problems.push('صف ناقص');
+    }
+
+    if (String(student.name || '').trim().split(' ').length < 2) {
+      problems.push('الاسم مش ثلاثي');
+    }
+
+    if (problems.length) {
+      issues.push({ student: student, problems: problems });
+    }
+  });
+
+  return issues;
+}
+
+function duplicatePhones(data) {
+  const seen = {};
+
+  data.students.forEach(function (student) {
+    const key = String(student.phone || '').trim();
+
+    if (!key) {
+      return;
+    }
+
+    seen[key] = seen[key] || [];
+    seen[key].push(student);
+  });
+
+  return Object.keys(seen).filter(function (key) {
+    return seen[key].length > 1;
+  }).map(function (key) {
+    return { phone: key, students: seen[key] };
+  });
+}
+
+function updateStudentDetails(data, studentId, form) {
+  const student = findStudent(data, studentId);
+
+  if (!student) {
+    return null;
+  }
+
+  if (form.name) {
+    student.name = String(form.name).trim();
+  }
+
+  if (form.phone) {
+    student.phone = String(form.phone).replace(/\s/g, '');
+  }
+
+  if (form.grade) {
+    student.grade = String(form.grade).trim();
+  }
+
+  saveStore(data);
+  logAction(data, 'student', 'تصحيح بيانات ' + student.name);
+  return student;
 }
 
 /* ---------- substitute teachers ---------- */
@@ -1760,4 +1875,4 @@ function findStudentByCode(data, code) {
 
 function formatDay(day) {
   return WEEK_DAYS[day];
-}
+        }
