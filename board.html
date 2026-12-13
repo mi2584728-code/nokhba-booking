@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="report.css?v=59" />
+  <link rel="stylesheet" href="report.css?v=67" />
   <style>
     .b-wrap { max-width: 900px; margin: 0 auto 20px; padding: 0 12px; }
     .b-sum { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
@@ -45,6 +45,7 @@
 <body>
   <div class="toolbar no-print">
     <a href="admin.html">← رجوع للوحة الإدارة</a>
+    <span id="session-chip" class="session-chip"></span>
     <button id="b-print" type="button">طباعة</button>
   </div>
 
@@ -55,7 +56,8 @@
 
   <div id="toast" hidden></div>
 
-  <script src="store.js?v=59"></script>
-  <script src="board.js?v=1"></script>
+  <script src="store.js?v=48"></script>
+  <script src="session-ui.js?v=1"></script>
+  <script src="board.js?v=2"></script>
 </body>
 </html>
