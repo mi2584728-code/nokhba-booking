@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ملخص الأسبوع | مركز النخبة التعليمي</title>
+  <meta name="theme-color" content="#0f4c46" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f4c46'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Tahoma' fill='white' text-anchor='middle'%3E%D9%86%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="report.css?v=42" />
+  <style>
+    .manager-wa {
+      white-space: pre-wrap;
+      background: #f7fafb;
+      border: 1px solid #d7dfe5;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.9;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <a href="admin.html">← رجوع للوحة الإدارة</a>
+    <button id="copy-summary" type="button">انسخ الملخص</button>
+    <a id="wa-summary" href="#" target="_blank" rel="noopener">ابعته على واتساب</a>
+    <button id="print-manager" type="button">طباعة / حفظ PDF</button>
+  </div>
+
+  <main class="sheet" id="manager"></main>
+
+  <script src="store.js?v=42"></script>
+  <script src="manager.js?v=1"></script>
+</body>
+</html>
