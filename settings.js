@@ -47,6 +47,7 @@ function render() {
     '<label>التليفون<input class="text-input" id="set-phone" value="' + (centre.phone || '') + '" /></label>' +
     '<label>العنوان<input class="text-input" id="set-address" value="' + (centre.address || '') + '" /></label>' +
     '<label>لون العلامة<input class="text-input" id="set-color" type="color" value="' + (centre.color || '#0f4c46') + '" /></label>' +
+    '<label>حد الرسائل في اليوم<input class="text-input" id="set-limit" type="number" min="1" value="' + dailyMessageLimit(data) + '" /></label>' +
     '</section>' +
 
     '<h2 class="month-head">الباقات</h2>' +
@@ -90,6 +91,11 @@ function save() {
   data.centre.phone = phone;
   data.centre.address = address;
   data.centre.color = color;
+
+  const limit = Math.round(Number(byId('set-limit').value) || 0);
+
+  data.settings = data.settings || {};
+  data.settings.dailyMessageLimit = limit > 0 ? limit : 60;
 
   let badPackages = 0;
 
