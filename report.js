@@ -211,6 +211,20 @@ function start() {
   byId('print-report').addEventListener('click', function () {
     window.print();
   });
+
+  const sheetLink = byId('attendance-pdf');
+
+  if (sheetLink) {
+    sheetLink.href = 'attendance-sheet.html?student=' + encodeURIComponent(student.id);
+  }
+
+  const cardButton = byId('report-card-png');
+
+  if (cardButton) {
+    cardButton.addEventListener('click', function () {
+      downloadCardPng(student, data);
+    });
+  }
 }
 
 start();
