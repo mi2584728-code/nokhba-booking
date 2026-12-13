@@ -240,6 +240,8 @@ function settingsSection() {
     '<input class="text-input" id="centre-phone" type="tel" inputmode="tel" value="' + (centre.phone || '') + '" /></label>' +
     '<label class="field"><span>العنوان</span>' +
     '<input class="text-input" id="centre-address" type="text" value="' + (centre.address || '') + '" /></label>' +
+    '<label class="field"><span>اسم المستخدم في التقارير</span>' +
+    '<input class="text-input" id="centre-operator" type="text" placeholder="اسم اللي بيطبع التقارير" value="' + (centre.operator || '') + '" /></label>' +
     '<div class="row-actions"><button class="small-btn is-active" id="centre-save" type="button">حفظ الإعدادات</button></div>' +
     '</div>' +
     '<div class="block-title">نسخة احتياطية <small>' + backupLine() + '</small></div>' +
@@ -347,6 +349,7 @@ function bindSettings() {
     data.centre.name = name;
     data.centre.phone = phone;
     data.centre.address = address;
+    data.centre.operator = byId('centre-operator').value.trim();
     saveStore(data);
     logAction(data, 'settings', 'تعديل إعدادات السنتر');
     showToast('الإعدادات اتحفظت');
