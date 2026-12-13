@@ -79,6 +79,7 @@ function sessionCard(session) {
 
   return '<div class="b-session">' +
     '<div class="b-head"><div><b>' + session.subject + ' — ' + session.grade + '</b>' +
+    (sessionCancelled(session) ? ' <span style="background:#fdecea;color:#8a1c12;border-radius:999px;padding:2px 8px;font-size:11px">ملغاة</span>' : '') +
     '<small>' + session.teacher + ' · ' + session.time + '</small></div>' +
     '<small>' + marked + ' من ' + rows.length + '</small></div>' +
     '<div class="b-bar"><span style="width:' + percent + '%"></span></div>' +
