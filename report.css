@@ -1058,3 +1058,44 @@ table .text-input {
   border-color: #0f4c46;
   color: #fff;
 }
+
+/* أزرار الأدوار في صفحة الدخول. */
+.role-card {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  text-align: right;
+  background: #f7fbfa;
+  border: 1px solid #dbe6ec;
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.role-card b {
+  font-size: 16px;
+  color: var(--brand);
+}
+
+.role-card span {
+  font-size: 12.5px;
+  color: #64778a;
+}
+
+.role-card small {
+  font-size: 12.5px;
+  color: #33475b;
+  line-height: 1.6;
+}
+
+.role-card:active {
+  background: #e8f5f0;
+}
+
+.session-who {
+  font-size: 12.5px;
+  color: #33475b;
+  margin-inline-end: 6px;
+}
