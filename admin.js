@@ -696,7 +696,8 @@ function renderStudents() {
     '<a class="small-btn" href="gate.html">كشك الاستقبال</a>' +
     '<a class="small-btn" href="reconcile.html">كشف المطابقة اليومي</a>' +
     '<a class="small-btn" href="upcoming.html">الالتزامات القادمة</a>' +
-    '<a class="small-btn" href="absences.html">غياب حسب اليوم والمدرس</a></div>' +
+    '<a class="small-btn" href="absences.html">غياب حسب اليوم والمدرس</a>' +
+    '<a class="small-btn" href="demand.html">الأكثر والأقل طلبًا</a></div>' +
     '<input id="import-file" type="file" accept=".csv,text/csv" hidden />' +
     qualitySection() +
     errorLogSection() +
@@ -1411,7 +1412,7 @@ function postponeNoticesPanel() {
 
   return '<section class="panel" style="margin-bottom: 14px">' +
     '<b>رسائل تأجيل ' + sessionLabel(session) + '</b>' +
-    '<small>' + (rows.length ? rows.length + ' رسالة جاهزة — كل واحدة بلينك واتساب' : 'مفيش طلبة محجوزين، مفيش رسائل') + '</small>' +
+    '<small>' + (rows.length ? rows.length + ' ' + (rows.length >= 3 && rows.length <= 10 ? 'رسائل جاهزة' : 'رسالة جاهزة') + ' — كل واحدة بلينك واتساب' : 'مفيش طلبة محجوزين، مفيش رسائل') + '</small>' +
     items +
     '<div class="row-actions"><button class="small-btn" type="button" data-postpone-close="1">تم</button></div>' +
     '</section>';
@@ -1461,7 +1462,7 @@ function noticesPanel() {
 
   return '<section class="panel" style="margin-bottom: 14px">' +
     '<b>رسائل إلغاء ' + sessionLabel(session) + '</b>' +
-    '<small>' + (rows.length ? rows.length + ' رسالة جاهزة — كل واحدة بلينك واتساب' : 'مفيش طلبة محجوزين، مفيش رسائل') + '</small>' +
+    '<small>' + (rows.length ? rows.length + ' ' + (rows.length >= 3 && rows.length <= 10 ? 'رسائل جاهزة' : 'رسالة جاهزة') + ' — كل واحدة بلينك واتساب' : 'مفيش طلبة محجوزين، مفيش رسائل') + '</small>' +
     items +
     '<div class="row-actions"><button class="small-btn" type="button" data-notices-close="1">تم</button></div>' +
     '</section>';
