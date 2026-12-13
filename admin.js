@@ -2421,16 +2421,24 @@ function receiptSection(student) {
   const rows = receiptsOfStudent(data, student.id);
   const due = Math.max(studentBalance(data, student.id).due, 0);
 
+  const totals = payMethodTotals(data, '');
+  const totalsLine = totals.length
+    ? totals.map(function (row) {
+      return row.label + ': ' + money(row.amount) + ' (' + row.count + ')';
+    }).join(' · ')
+    : '';
+
   const list = rows.length ? rows.map(function (receipt) {
     return '<div class="row">' +
       '<div class="row-main"><b>' + receipt.no + '</b><small>' + shortDate(receipt.at) + ' · ' + receipt.note +
-      (receipt.reason ? ' · ' + receipt.reason : '') + '</small></div>' +
+      (receipt.reason ? ' · ' + receipt.reason : '') + ' · ' + payMethodLabel(receipt.method) + '</small></div>' +
       '<div class="row-side"><span class="badge badge-ok">' + money(receipt.amount) + '</span>' +
       '<a class="small-btn" href="receipt.html?no=' + encodeURIComponent(receipt.no) + '">إيصال</a></div>' +
       '</div>';
   }).join('') : '<div class="row"><div class="row-main"><small>مفيش مدفوعات مسجلة للطالب ده.</small></div></div>';
 
   return '<div class="block-title">المدفوعات والإيصالات <small>' + rows.length + ' إيصال</small></div>' +
+    (totalsLine ? '<div class="form-hint">التحصيل حسب طريقة الدفع — ' + totalsLine + '</div>' : '') +
     '<div class="panel">' + list + '</div>' +
     '<div class="panel quiz-form">' +
     '<div class="form-title">تسجيل دفعة</div>' +
@@ -2438,6 +2446,11 @@ function receiptSection(student) {
     '<input class="text-input" id="pay-amount" type="number" min="1" inputmode="numeric" placeholder="المبلغ" />' +
     '<input class="text-input" id="pay-note" type="text" placeholder="البيان (اختياري)" />' +
     '</div>' +
+    '<select class="select-box" id="pay-method">' +
+    PAY_METHODS.map(function (method) {
+      return '<option value="' + method.key + '">' + method.label + '</option>';
+    }).join('') +
+    '</select>' +
     '<select class="select-box" id="pay-reason">' +
     '<option value="">سبب الدفعة (لو جزئية)</option>' +
     '<option value="دفعة جزئية - تقسيط">دفعة جزئية - تقسيط</option>' +
@@ -2469,6 +2482,8 @@ function bindReceiptSection(student) {
     }
 
     const reason = byId('pay-reason').value;
+    const method = byId('pay-method').value;
+    const before = (data.receipts || []).length;
     const receipt = payStudent(data, student.id, amount, byId('pay-note').value.trim() || 'دفعة', reason);
 
     if (!receipt) {
@@ -2476,8 +2491,9 @@ function bindReceiptSection(student) {
       return;
     }
 
+    tagNewReceipts(data, before, method);
     renderStudent();
-    showToast('إيصال ' + receipt.no + ' بمبلغ ' + money(receipt.amount));
+    showToast('إيصال ' + receipt.no + ' بمبلغ ' + money(receipt.amount) + ' · ' + payMethodLabel(method));
   });
 }
 
