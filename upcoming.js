@@ -24,6 +24,14 @@ function nextDays(count) {
   return days;
 }
 
+/* مفتاح التاريخ بالتوقيت المحلي (من غير تحويل لـ UTC عشان اليوم مايسبقش يوم). */
+function dateKey(date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return date.getFullYear() + '-' + month + '-' + day;
+}
+
 function sessionsOfWeekday(weekday) {
   return data.sessions.filter(function (session) {
     return session.day === weekday && !session.archived;
@@ -78,7 +86,7 @@ function render() {
         '</div>';
     }).join('');
 
-    blocks.push('<div class="up-day">' + formatDay(day.weekday) + ' ' + shortDay(day.date.toISOString().slice(0, 10)) +
+    blocks.push('<div class="up-day">' + formatDay(day.weekday) + ' ' + shortDay(dateKey(day.date)) +
       ' · ' + sessions.length + ' حصة</div>' + cards);
   });
 
@@ -95,6 +103,32 @@ function render() {
 
 byId('up-print').addEventListener('click', function () {
   window.print();
+});
+
+/* تنزيل الالتزامات القادمة كـ CSV: حصة في كل سطر. */
+byId('up-csv').addEventListener('click', function () {
+  const csv = [['اليوم', 'التاريخ', 'المادة', 'الصف', 'المدرس', 'الوقت', 'محجوز', 'متوقع', 'محصّل', 'باقي']];
+
+  nextDays(7).forEach(function (day) {
+    sessionsOfWeekday(day.weekday).forEach(function (session) {
+      const numbers = sessionNumbers(session);
+
+      csv.push([
+        formatDay(day.weekday),
+        dateKey(day.date),
+        session.subject,
+        session.grade,
+        session.teacher,
+        session.time,
+        numbers.seats,
+        numbers.expected,
+        numbers.paid,
+        numbers.due
+      ]);
+    });
+  });
+
+  downloadCsv('upcoming-' + dateKey(nextDays(1)[0].date) + '.csv', csv);
 });
 
 render();
