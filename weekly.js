@@ -125,11 +125,7 @@ function render(startKey) {
     : '<div class="empty">مفيش حصص للطالب في الأسبوع ده.</div>';
 
   byId('report').innerHTML =
-    '<header class="report-head">' +
-    '<div class="brandline"><span class="mark">ن</span><div><strong>' + data.centre.name + '</strong>' +
-    '<small>' + data.centre.address + ' · ' + data.centre.phone + '</small></div></div>' +
-    '<div class="report-title"><h1>تقرير أسبوعي</h1><p>' + weekLabel(startKey) + '</p></div>' +
-    '</header>' +
+    reportHeader(data, 'تقرير أسبوعي', weekLabel(startKey)) +
 
     '<section class="student-block">' +
     '<div><h2>' + student.name + '</h2>' +
