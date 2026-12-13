@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>برنامج الإحالة | مركز النخبة التعليمي</title>
+  <meta name="theme-color" content="#0f4c46" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f4c46'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Tahoma' fill='white' text-anchor='middle'%3E%D9%86%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="report.css?v=59" />
+  <style>
+    .ref-wrap { max-width: 900px; margin: 0 auto 18px; padding: 0 12px; }
+    .ref-card {
+      background: #fff; border: 1px solid #e3e9ee; border-radius: 16px;
+      padding: 14px; display: grid; gap: 10px;
+    }
+    .ref-card h2 { margin: 0; font-size: 16px; }
+    .ref-stats { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); }
+    .ref-stat { background: #fff; border: 1px solid #e3e9ee; border-radius: 16px; padding: 12px; }
+    .ref-stat b { display: block; font-size: 22px; color: #0f4c46; }
+    .ref-stat small { display: block; font-size: 12px; color: #64778a; }
+    .ref-card label { font-size: 12px; font-weight: 700; color: #64778a; }
+    .ref-card input, .ref-card select, .ref-card textarea {
+      width: 100%; font-family: inherit; font-size: 14px; padding: 10px 12px;
+      border-radius: 10px; border: 1px solid #d6e0e8; background: #fff; color: #12212b;
+    }
+    .grid2 { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+    .ref-btn {
+      border: 0; background: #0f4c46; color: #fff; border-radius: 10px;
+      padding: 11px 14px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .ref-btn.ghost { background: #eef4f3; color: #0f4c46; }
+    .ref-btn.warn { background: #fdecea; color: #c0392b; }
+    .ref-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid #e3e9ee;
+    }
+    .ref-row:last-child { border-bottom: 0; }
+    .ref-row b { display: block; font-size: 14px; }
+    .ref-row small { display: block; font-size: 12px; color: #64778a; }
+    .ref-side { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .chip { display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 999px; }
+    .chip.due { background: #fef3e2; color: #a16207; }
+    .chip.paid { background: #e8f5ef; color: #0f6b4f; }
+    .code-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eef2f5; }
+    .code-line code { font-size: 13px; background: #eef4f3; color: #0f4c46; padding: 3px 8px; border-radius: 8px; }
+    .ref-empty { color: #64778a; font-size: 13px; padding: 8px 0; }
+    .ref-hint { font-size: 12px; color: #64778a; margin: 0; }
+    #toast {
+      position: fixed; inset-inline: 12px; bottom: 14px; background: #12212b; color: #fff;
+      padding: 11px 14px; border-radius: 12px; font-size: 13px; text-align: center; z-index: 40;
+    }
+    @media (max-width: 420px) {
+      .ref-stats { grid-template-columns: 1fr; }
+      .grid2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <a href="admin.html">← رجوع للوحة الإدارة</a>
+    <button id="print-ref" type="button">طباعة</button>
+  </div>
+
+  <div class="ref-wrap">
+    <div class="ref-stats" style="margin-bottom:12px;">
+      <div class="ref-stat"><b id="stat-total">0</b><small>إجمالي الإحالات</small></div>
+      <div class="ref-stat"><b id="stat-people">0</b><small>طلبة جابوا حد</small></div>
+      <div class="ref-stat"><b id="stat-due">0</b><small>خصومات لسه ما اتصرفتش</small></div>
+    </div>
+
+    <div class="ref-card" style="margin-bottom:12px;">
+      <h2>سجّل إحالة</h2>
+      <div class="grid2">
+        <div>
+          <label for="ref-referrer">الطالب اللي جاب</label>
+          <select id="ref-referrer"></select>
+        </div>
+        <div>
+          <label for="ref-friend">الطالب الجديد</label>
+          <select id="ref-friend"></select>
+        </div>
+      </div>
+      <div class="grid2">
+        <div>
+          <label for="ref-date">تاريخ الإحالة</label>
+          <input id="ref-date" type="date" />
+        </div>
+        <div>
+          <label for="ref-note">الخصم / المكافأة (كلام حر)</label>
+          <input id="ref-note" type="text" placeholder="مثال: خصم حصة للطالب اللي جاب" />
+        </div>
+      </div>
+      <button class="ref-btn" id="ref-save" type="button">سجّل الإحالة</button>
+      <p class="ref-hint">النظام بيتابع مين جاب مين وإمتى، وهل الخصم اتصرف ولا لسه. مبلغ الخصم انت اللي بتحدده وتكتبه في الملاحظة.</p>
+    </div>
+
+    <div class="ref-card" style="margin-bottom:12px;">
+      <h2>الإحالات المسجلة</h2>
+      <input id="ref-search" type="search" placeholder="دوّر باسم طالب أو كود" />
+      <div id="ref-list"></div>
+      <button class="ref-btn ghost" id="ref-export" type="button">تصدير CSV</button>
+    </div>
+
+    <div class="ref-card">
+      <h2>أكواد الطلبة</h2>
+      <p class="ref-hint">كل طالب ليه كود ثابت. ابعتله الكود ده، وأي حد يجي بيه يتسجل باسمه.</p>
+      <input id="code-search" type="search" placeholder="دوّر على طالب" />
+      <div id="code-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" hidden></div>
+
+  <script src="store.js?v=59"></script>
+  <script src="csv.js?v=59"></script>
+  <script src="referral.js?v=59"></script>
+</body>
+</html>
