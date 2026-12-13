@@ -392,11 +392,7 @@ function render(monthKey) {
     : '<div class="empty">مفيش طلاب عليهم متأخرات.</div>';
 
   byId('report').innerHTML =
-    '<header class="report-head">' +
-    '<div class="brandline"><span class="mark">ن</span><div><strong>' + data.centre.name + '</strong>' +
-    '<small>' + data.centre.address + ' · ' + data.centre.phone + '</small></div></div>' +
-    '<div class="report-title"><h1>تقرير المركز الشهري</h1><p>' + monthLabel(monthKey) + '</p></div>' +
-    '</header>' +
+    reportHeader(data, 'تقرير المركز الشهري', monthLabel(monthKey)) +
 
     '<section class="student-block">' +
     '<div><h2>ملخص الشهر</h2>' +
