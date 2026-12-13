@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>كشف مطابقة يومي | مركز النخبة التعليمي</title>
+  <meta name="theme-color" content="#0f4c46" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f4c46'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Tahoma' fill='white' text-anchor='middle'%3E%D9%86%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="report.css?v=73" />
+  <style>
+    .rc-wrap { max-width: 900px; margin: 0 auto 24px; padding: 0 12px; }
+    .rc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .rc-top h1 { font-size: 18px; margin: 0; color: #0f4c46; }
+    .rc-top small { display: block; font-size: 12px; color: #64778a; font-weight: 500; }
+    .rc-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .rc-pick input { flex: 1; min-width: 150px; padding: 9px 12px; border: 1px solid #cfdbe3; border-radius: 12px; font-family: inherit; font-size: 13.5px; }
+    .rc-sum { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); margin-bottom: 14px; }
+    .rc-sum div { background: #fff; border: 1px solid #e3e9ee; border-radius: 14px; padding: 10px; }
+    .rc-sum b { display: block; font-size: 18px; color: #0f4c46; }
+    .rc-sum small { display: block; font-size: 11px; color: #64778a; }
+    .rc-methods { background: #fff; border: 1px solid #e3e9ee; border-radius: 16px; padding: 12px; margin-bottom: 14px; }
+    .rc-method { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eef2f5; font-size: 13.5px; }
+    .rc-method:last-child { border-bottom: 0; }
+    .rc-method b { color: #0f4c46; }
+    .rc-rows { background: #fff; border: 1px solid #e3e9ee; border-radius: 16px; padding: 4px 12px; }
+    .rc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid #eef2f5; font-size: 13px; }
+    .rc-row:last-child { border-bottom: 0; }
+    .rc-row small { display: block; font-size: 11px; color: #64778a; }
+    .rc-empty { background: #fff; border: 1px dashed #cfdbe3; border-radius: 16px; padding: 18px; text-align: center; color: #64778a; font-size: 13.5px; }
+    @media print { .rc-pick, .rc-top button { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="rc-wrap">
+    <div class="rc-top">
+      <div>
+        <h1>كشف مطابقة يومي</h1>
+        <small id="rc-day"></small>
+      </div>
+      <button class="small-btn" id="rc-print" type="button">طباعة</button>
+    </div>
+    <div class="rc-pick">
+      <label class="visually-hidden" for="rc-date">التاريخ</label>
+      <input id="rc-date" type="date" />
+      <button class="small-btn" id="rc-today" type="button">النهاردة</button>
+    </div>
+    <div id="rc-body"></div>
+    <p class="login-note">الكشف بيجمع إيصالات اليوم المختار من الجهاز ده (نسخة تجريبية). المطابقة بتتم على الإجمالي اللي معاك في الدرج أو المحفظة.</p>
+  </div>
+
+  <script src="store.js?v=50"></script>
+  <script src="payments.js?v=1"></script>
+  <script src="reconcile.js?v=1"></script>
+</body>
+</html>
