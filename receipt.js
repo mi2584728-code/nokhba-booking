@@ -31,6 +31,10 @@ function render() {
     ['البيان', receipt.note + (receipt.reason ? ' · ' + receipt.reason : '')]
   ];
 
+  if (typeof payMethodLabel === 'function') {
+    rows.push(english ? ['Payment method', payMethodLabel(receipt.method)] : ['طريقة الدفع', payMethodLabel(receipt.method)]);
+  }
+
   if (receipt.dueAfter !== null) {
     rows.push(english ? ['Remaining after this payment', money(receipt.dueAfter)] : ['المتبقي بعد الدفعة', money(receipt.dueAfter)]);
   }
