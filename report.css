@@ -1099,3 +1099,12 @@ table .text-input {
   color: #33475b;
   margin-inline-end: 6px;
 }
+
+/* رصيد التعويض في ملف الطالب. */
+.makeup-list {
+  margin: 0 0 10px;
+  padding-inline-start: 18px;
+  font-size: 13px;
+  color: #33475b;
+  line-height: 1.8;
+}
