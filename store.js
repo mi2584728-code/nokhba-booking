@@ -816,6 +816,82 @@ function isHoliday(data, dateKey) {
   });
 }
 
+/* ---------- teacher notes, development plans and the leavers log ---------- */
+
+function setTeacherNote(data, teacherName, note) {
+  const teacher = (data.teachers || []).find(function (row) {
+    return row.name === teacherName;
+  });
+
+  if (!teacher) {
+    return null;
+  }
+
+  teacher.adminNote = String(note || '').trim();
+  saveStore(data);
+  logAction(data, 'teacher', 'ملاحظة إدارية على ' + teacherName);
+  return teacher;
+}
+
+function setTeacherPlan(data, teacherName, plan) {
+  const teacher = (data.teachers || []).find(function (row) {
+    return row.name === teacherName;
+  });
+
+  if (!teacher) {
+    return null;
+  }
+
+  teacher.devPlan = String(plan || '').trim();
+  saveStore(data);
+  logAction(data, 'teacher', 'خطة تطوير لـ ' + teacherName);
+  return teacher;
+}
+
+function setTeacherStatus(data, teacherName, status, reason) {
+  const teacher = (data.teachers || []).find(function (row) {
+    return row.name === teacherName;
+  });
+
+  if (!teacher) {
+    return null;
+  }
+
+  teacher.status = status;
+
+  if (status === 'left') {
+    teacher.leftAt = todayKey();
+    teacher.leftReason = String(reason || '').trim();
+  }
+
+  saveStore(data);
+  logAction(data, 'teacher', (status === 'left' ? 'خروج ' : 'رجوع ') + teacherName);
+  return teacher;
+}
+
+function formerTeachers(data) {
+  return (data.teachers || []).filter(function (row) {
+    return row.status === 'left';
+  });
+}
+
+/* Students who already have three or more unpaid sessions. */
+function latePayers(data, threshold) {
+  const limit = threshold || 3;
+
+  return data.students.filter(function (student) {
+    if (student.archived) {
+      return false;
+    }
+
+    const unpaid = bookingsOfStudent(data, student.id).filter(function (booking) {
+      return bookingPrice(data, booking) - booking.paid > 0;
+    }).length;
+
+    return unpaid >= limit;
+  });
+}
+
 /* ---------- teacher ratings ---------- */
 
 function addRating(data, form) {
@@ -1924,4 +2000,4 @@ function findStudentByCode(data, code) {
 
 function formatDay(day) {
   return WEEK_DAYS[day];
-     }
+                                 }
