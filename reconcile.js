@@ -91,4 +91,25 @@ byId('rc-print').addEventListener('click', function () {
   window.print();
 });
 
+/* تنزيل إيصالات اليوم كملف CSV يفتح في إكسل. */
+byId('rc-csv').addEventListener('click', function () {
+  const rows = receiptsOfDay(day);
+  const csv = [['رقم الإيصال', 'الطالب', 'البيان', 'طريقة الدفع', 'المبلغ', 'التاريخ']];
+
+  rows.forEach(function (receipt) {
+    const student = findStudent(data, receipt.studentId);
+
+    csv.push([
+      receipt.no,
+      student ? student.name : '',
+      receipt.note + (receipt.reason ? ' - ' + receipt.reason : ''),
+      payMethodLabel(receipt.method),
+      receipt.amount,
+      receipt.at
+    ]);
+  });
+
+  downloadCsv('receipts-' + day + '.csv', csv);
+});
+
 render();
