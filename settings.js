@@ -54,6 +54,7 @@ function render() {
     '<label>العنوان<input class="text-input" id="set-address" value="' + (centre.address || '') + '" /></label>' +
     '<label>لون العلامة<input class="text-input" id="set-color" type="color" value="' + (centre.color || '#0f4c46') + '" /></label>' +
     '<label>حد الرسائل في اليوم<input class="text-input" id="set-limit" type="number" min="1" value="' + dailyMessageLimit(data) + '" /></label>' +
+    '<label>حد السماح في التأخير (دقيقة)<input class="text-input" id="set-grace" type="number" min="0" value="' + lateGraceMinutes(data) + '" /></label>' +
     '</section>' +
 
     '<h2 class="month-head">الباقات</h2>' +
@@ -103,6 +104,10 @@ function save() {
 
   data.settings = data.settings || {};
   data.settings.dailyMessageLimit = limit > 0 ? limit : 60;
+
+  const grace = Math.round(Number(byId('set-grace').value) || 0);
+
+  data.settings.lateGraceMinutes = grace >= 0 ? grace : 20;
 
   let badPackages = 0;
 
