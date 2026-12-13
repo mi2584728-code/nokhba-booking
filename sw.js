@@ -19,6 +19,7 @@ const SHELL = [
   'monthly.html',
   'timetable.html',
   'quote.html',
+  'referral.html',
   'weekly.html',
   'receipt.html',
   'quiz.html',
