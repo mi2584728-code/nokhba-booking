@@ -46,7 +46,7 @@ function summary() {
   byId('b-sum').innerHTML =
     '<div><b>' + sessions.length + '</b><small>حصة النهاردة</small></div>' +
     '<div><b>' + students + '</b><small>طالب محجوز</small></div>' +
-    '<div><b>' + marked + ' / ' + students + '</b><small>حضور متسجل</small></div>';
+    '<div><b>' + marked + ' من ' + students + '</b><small>حضور متسجل</small></div>';
 }
 
 function studentRow(booking) {
