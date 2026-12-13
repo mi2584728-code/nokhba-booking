@@ -2482,6 +2482,13 @@ function bindReceiptSection(student) {
       return;
     }
 
+    const due = Math.max(studentBalance(data, student.id).due, 0);
+
+    if (!partialAllowed(data, amount, due)) {
+      showToast('الحد الأدنى للدفعة الجزئية ' + money(minPartialPayment(data)) + ' — أو سدد المتبقي كله');
+      return;
+    }
+
     const reason = byId('pay-reason').value;
     const method = byId('pay-method').value;
     const before = (data.receipts || []).length;
