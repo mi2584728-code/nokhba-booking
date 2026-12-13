@@ -695,7 +695,8 @@ function renderStudents() {
     '<a class="small-btn" href="cards.html">كروت الفصل</a>' +
     '<a class="small-btn" href="gate.html">كشك الاستقبال</a>' +
     '<a class="small-btn" href="reconcile.html">كشف المطابقة اليومي</a>' +
-    '<a class="small-btn" href="upcoming.html">الالتزامات القادمة</a></div>' +
+    '<a class="small-btn" href="upcoming.html">الالتزامات القادمة</a>' +
+    '<a class="small-btn" href="absences.html">غياب حسب اليوم والمدرس</a></div>' +
     '<input id="import-file" type="file" accept=".csv,text/csv" hidden />' +
     qualitySection() +
     errorLogSection() +
