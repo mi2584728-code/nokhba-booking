@@ -205,6 +205,75 @@ function dailyRevenue(monthKey) {
     '<p class="summary">أعلى تحصيل في يوم واحد: <b>' + money(max) + '</b></p>';
 }
 
+/* Retention: who booked in the first half of the month and kept booking in the second half. */
+function retentionSection(monthKey) {
+  const parts = monthKey.split('-');
+  const year = Number(parts[0]);
+  const monthIndex = Number(parts[1]) - 1;
+  const lastDay = new Date(year, monthIndex + 1, 0).getDate();
+  const firstHalfEnd = monthKey + '-15';
+  const secondHalfStart = monthKey + '-16';
+  const secondHalfEnd = monthKey + '-' + (lastDay < 10 ? '0' + lastDay : lastDay);
+  const today = todayKey();
+
+  if (today < secondHalfStart) {
+    return '<div class="empty">الشهر لسه في نصه الأول. تقرير الاحتفاظ بيبان بعد يوم 16.</div>';
+  }
+
+  const first = {};
+  const second = {};
+
+  (data.bookings || []).forEach(function (booking) {
+    const day = String(booking.createdAt || '').slice(0, 10);
+
+    if (day < monthKey + '-01' || day > secondHalfEnd) {
+      return;
+    }
+
+    if (day <= firstHalfEnd) {
+      first[booking.studentId] = true;
+    } else if (day >= secondHalfStart) {
+      second[booking.studentId] = true;
+    }
+  });
+
+  const started = Object.keys(first);
+  const kept = started.filter(function (id) { return second[id]; });
+  const lost = started.filter(function (id) { return !second[id]; });
+  const rate = started.length ? Math.round((kept.length / started.length) * 100) : 0;
+
+  let out = '<p class="summary">من ' + started.length + ' طالب حجزوا في النص الأول من ' + monthLabel(monthKey) +
+    '، <b>' + kept.length + '</b> كمّلوا وحجزوا تاني في النص التاني. نسبة الاحتفاظ: <b>' + rate + '%</b>.</p>';
+
+  if (!lost.length) {
+    return out + '<div class="empty">مفيش طالب وقف في نص الشهر.</div>';
+  }
+
+  const rows = lost.map(function (id) {
+    const student = findStudent(data, id);
+    const last = (data.bookings || []).filter(function (booking) {
+      return booking.studentId === id && String(booking.createdAt || '') <= secondHalfEnd;
+    }).map(function (booking) { return String(booking.createdAt || '').slice(0, 10); }).sort().pop();
+
+    return {
+      name: student ? student.name : id,
+      grade: student ? student.grade : '—',
+      phone: student ? student.phone : '—',
+      last: last || '—'
+    };
+  }).sort(function (a, b) { return a.last < b.last ? 1 : -1; });
+
+  return out + '<table><thead><tr><th>الطالب</th><th>الصف</th><th>الموبايل</th><th>آخر حجز</th></tr></thead><tbody>' +
+    rows.map(function (row) {
+      return '<tr>' +
+        '<td data-label="الطالب">' + row.name + '</td>' +
+        '<td data-label="الصف">' + row.grade + '</td>' +
+        '<td data-label="الموبايل">' + row.phone + '</td>' +
+        '<td data-label="آخر حجز">' + row.last + '</td>' +
+        '</tr>';
+    }).join('') + '</tbody></table>';
+}
+
 /* Students who joined in this month. */
 function newStudentsTable(monthKey) {
   const rows = data.students.filter(function (student) {
@@ -356,6 +425,7 @@ function render(monthKey) {
     '<h3 class="report-sub">المدرسين البدلاء</h3>' + substitutesTable(monthKey) +
     '<h3 class="report-sub">التحصيل اليومي</h3>' + dailyRevenue(monthKey) +
     '<h3 class="report-sub">الطلبة الجدد في الشهر</h3>' + newStudentsTable(monthKey) +
+    '<h3 class="report-sub">الاحتفاظ بالطلبة</h3>' + retentionSection(monthKey) +
     '<h3 class="report-sub">مقارنة بالشهر اللي فات</h3>' + compareSection(monthKey, summary) +
 
     '<p class="summary">' + summaryText(summary) + '</p>' +
