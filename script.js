@@ -84,7 +84,9 @@ function sessionCard(session) {
   const seatsLabel = left === 0 ? t('seatsFull') : t('seatsLeft', { n: left });
   const button = left === 0
     ? '<button class="btn-book" type="button" disabled>' + t('bookFull') + '</button>'
-    : '<button class="btn-book" type="button" data-book="' + session.id + '">' + t('book') + '</button>';
+    : '<button class="btn-book" type="button" data-book="' + session.id + '">' + t('book') + '</button>' +
+      '<button class="btn-quick" type="button" data-quick="' + session.id + '">' +
+      (lang === 'en' ? 'Quick book' : 'حجز سريع') + '</button>';
 
   return [
     '<article class="session-card">',
@@ -110,11 +112,19 @@ function sessionCard(session) {
   ].join('\n');
 }
 
+let showFull = false;
+
 function renderSessions() {
   const list = byId('session-list');
-  const rows = activeGrade === 'all'
+  const forGrade = activeGrade === 'all'
     ? data.sessions
     : data.sessions.filter(function (session) { return session.grade === activeGrade; });
+  /* الحصص المكتملة بتختفي من العرض، وفيه زرار يرجّعها لو حد عايز يشوفها. */
+  const rows = forGrade.filter(function (session) {
+    return showFull || seatsLeft(data, session.id) > 0;
+  });
+
+  renderFullToggle(forGrade.length - rows.length);
 
   if (rows.length === 0) {
     list.innerHTML = '<div class="empty-state">' + t('emptySessions') + '</div>';
@@ -127,6 +137,115 @@ function renderSessions() {
     button.addEventListener('click', function () {
       openSheet(button.dataset.book);
     });
+  });
+
+  list.querySelectorAll('[data-quick]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      openQuickForm(button);
+    });
+  });
+}
+
+function renderFullToggle(hiddenCount) {
+  const box = byId('full-toggle');
+
+  if (!box) {
+    return;
+  }
+
+  if (!hiddenCount && !showFull) {
+    box.innerHTML = '';
+    return;
+  }
+
+  box.innerHTML = '<button class="chip' + (showFull ? ' is-active' : '') + '" type="button" id="toggle-full">' +
+    (showFull
+      ? (lang === 'en' ? 'Hide full sessions' : 'اخفي الحصص المكتملة')
+      : (lang === 'en' ? 'Show ' + hiddenCount + ' full' : 'اعرض ' + hiddenCount + ' حصة مكتملة')) +
+    '</button>';
+
+  const button = byId('toggle-full');
+
+  if (button) {
+    button.addEventListener('click', function () {
+      showFull = !showFull;
+      renderSessions();
+    });
+  }
+}
+
+/* ---------------- حجز سريع ----------------
+   نفس تحقق الفورم الكبير، بس الاسم والموبايل جوه الكارت نفسه، وبضغطة واحدة. */
+
+function openQuickForm(button) {
+  const card = button.closest('.session-card');
+
+  if (!card || card.querySelector('.quick-form')) {
+    return;
+  }
+
+  const sessionId = button.dataset.quick;
+  const form = document.createElement('form');
+  form.className = 'quick-form';
+  form.innerHTML =
+    '<input class="quick-name" type="text" placeholder="اسم الطالب" autocomplete="name" />' +
+    '<input class="quick-phone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel" />' +
+    '<div class="quick-actions">' +
+    '<button class="btn-book" type="submit">' + (lang === 'en' ? 'Book the seat' : 'احجز المقعد') + '</button>' +
+    '<button class="btn-quick" type="button" data-quick-cancel>' + (lang === 'en' ? 'Cancel' : 'إلغاء') + '</button>' +
+    '</div>' +
+    '<p class="quick-error" hidden></p>';
+
+  const foot = card.querySelector('.session-foot');
+  foot.after(form);
+  form.querySelector('.quick-name').focus();
+
+  form.querySelector('[data-quick-cancel]').addEventListener('click', function () {
+    form.remove();
+  });
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    const name = form.querySelector('.quick-name').value.trim();
+    const phone = form.querySelector('.quick-phone').value.trim();
+    const error = form.querySelector('.quick-error');
+    const problem = name.length < 3 ? t('errName') : (!/^01[0-9]{9}$/.test(phone) ? t('errPhone') : '');
+
+    if (problem) {
+      error.textContent = problem;
+      error.hidden = false;
+      return;
+    }
+
+    const result = addBooking(data, {
+      name: name,
+      phone: phone,
+      sessionId: sessionId,
+      packageId: data.packages[0] ? data.packages[0].id : '',
+      discount: '',
+      source: 'حجز سريع'
+    });
+
+    if (result.error) {
+      error.textContent = result.error;
+      error.hidden = false;
+      return;
+    }
+
+    renderStats();
+    renderSessions();
+
+    const fresh = byId('session-list').querySelector('[data-quick="' + sessionId + '"]');
+
+    if (fresh) {
+      const target = fresh.closest('.session-card');
+      const note = document.createElement('p');
+      note.className = 'quick-done';
+      note.textContent = (lang === 'en' ? 'Booked · ref ' : 'تم الحجز · رقم الحجز ') +
+        result.booking.ref + ' — ' + result.student.name;
+      target.appendChild(note);
+    }
   });
 }
 
