@@ -534,6 +534,7 @@ function loadStore() {
       data.makeups = data.makeups || [];
       data.packageValidityDays = data.packageValidityDays || 30;
       data.absenceAlerts = data.absenceAlerts || [];
+      data.weeklySends = data.weeklySends || [];
       data.studentCounter = data.studentCounter || 100;
       return data;
     } catch (error) {
@@ -2043,6 +2044,42 @@ function logAbsenceAlert(data, booking) {
   logAction(data, 'absence-alert', 'تنبيه غياب لولي أمر ' + (student ? student.name : 'طالب'));
 
   return data.absenceAlerts;
+}
+
+/* تقرير ولي الأمر الأسبوعي: بنسجل إن التقرير اتبعت وإمتى، لكل طالب وأسبوع. */
+function weeklySentAt(data, studentId, weekKey) {
+  const row = (data.weeklySends || []).find(function (item) {
+    return item.studentId === studentId && item.week === weekKey;
+  });
+
+  return row ? row.at : '';
+}
+
+function logWeeklySend(data, studentId, weekKey) {
+  data.weeklySends = data.weeklySends || [];
+
+  const row = data.weeklySends.find(function (item) {
+    return item.studentId === studentId && item.week === weekKey;
+  });
+
+  if (row) {
+    row.at = new Date().toISOString();
+    row.count = (row.count || 1) + 1;
+  } else {
+    data.weeklySends.push({
+      studentId: studentId,
+      week: weekKey,
+      at: new Date().toISOString(),
+      count: 1
+    });
+  }
+
+  saveStore(data);
+
+  const student = findStudent(data, studentId);
+  logAction(data, 'weekly', 'تقرير أسبوعي لولي أمر ' + (student ? student.name : 'طالب'));
+
+  return data.weeklySends;
 }
 
 function absenceMessage(data, booking) {
