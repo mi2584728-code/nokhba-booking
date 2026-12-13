@@ -7,6 +7,8 @@ let attendanceSessionId = data.sessions[0].id;
 let activeStudentId = null;
 let showArchived = false;
 let sessionTerm = '';
+let cancelTargetId = '';
+let noticesSessionId = '';
 
 function byId(id) {
   return document.getElementById(id);
@@ -1294,6 +1296,56 @@ function filterSessions() {
   });
 }
 
+/* لوحة إلغاء حصة: بتظهر تحت العنوان لما المدير يدوس «إلغاء الحصة». */
+function cancelPanel() {
+  if (!cancelTargetId) return '';
+
+  const session = findSession(data, cancelTargetId);
+
+  if (!session) return '';
+
+  const booked = bookingsOfSession(data, session.id).filter(function (booking) {
+    return !booking.cancelled;
+  }).length;
+
+  return '<section class="panel" style="margin-bottom: 14px">' +
+    '<b>إلغاء ' + sessionLabel(session) + '</b>' +
+    '<small>' + sessionTime(session) + ' · ' + booked + ' طالب محجوز</small>' +
+    '<label class="form-hint" for="cancel-reason">سبب الإلغاء (اختياري)</label>' +
+    '<input class="text-input" id="cancel-reason" type="text" placeholder="مثال: المدرس عيان" />' +
+    '<div class="row-actions">' +
+    '<button class="small-btn" type="button" data-cancel-confirm="' + session.id + '">تأكيد الإلغاء</button>' +
+    '<button class="small-btn" type="button" data-cancel-abort="1">رجوع</button>' +
+    '</div>' +
+    '</section>';
+}
+
+/* رسالة جاهزة لكل طالب محجوز في الحصة الملغاة، مع لينك واتساب. */
+function noticesPanel() {
+  if (!noticesSessionId) return '';
+
+  const session = findSession(data, noticesSessionId);
+
+  if (!session) return '';
+
+  const rows = cancelNotices(data, session.id);
+  const items = rows.map(function (row) {
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + row.name + '</b>' +
+      '<small>' + row.message + '</small></div>' +
+      '<div class="row-side"><a class="wa-btn" href="' + whatsappLink(row.phone, row.message) +
+      '" target="_blank" rel="noopener">واتساب</a></div>' +
+      '</div>';
+  }).join('');
+
+  return '<section class="panel" style="margin-bottom: 14px">' +
+    '<b>رسائل إلغاء ' + sessionLabel(session) + '</b>' +
+    '<small>' + (rows.length ? rows.length + ' رسالة جاهزة — كل واحدة بلينك واتساب' : 'مفيش طلبة محجوزين، مفيش رسائل') + '</small>' +
+    items +
+    '<div class="row-actions"><button class="small-btn" type="button" data-notices-close="1">تم</button></div>' +
+    '</section>';
+}
+
 function renderSessions() {
   const shown = filterSessions();
   const rows = shown.map(function (session) {
@@ -1301,6 +1353,7 @@ function renderSessions() {
     return '<div class="row">' +
       '<div class="row-main">' +
       '<b>' + sessionLabel(session) + '</b>' +
+      (sessionCancelled(session) ? '<span class="badge badge-due">ملغاة</span>' : '') +
       '<small>' + session.teacher + ' · ' + sessionTime(session) + ' · ' + money(session.price) + '</small>' +
       capacityBar(session) +
       '<select class="select-box room-select" data-room-of="' + session.id + '">' + roomOptions(session.roomId) + '</select>' +
@@ -1310,6 +1363,9 @@ function renderSessions() {
       '<button class="small-btn" type="button" data-attend="' + session.id + '">الحضور</button>' +
       '<button class="small-btn" type="button" data-dup="' + session.id + '">تكرار للأسبوع</button>' +
       '<button class="small-btn" type="button" data-archive="' + session.id + '">أرشفة</button>' +
+      (sessionCancelled(session)
+        ? '<button class="small-btn" type="button" data-restore-session="' + session.id + '">رجّع الحصة</button>'
+        : '<button class="small-btn" type="button" data-cancel-session="' + session.id + '">إلغاء الحصة</button>') +
       '</div>' +
       '</div>';
   }).join('');
@@ -1326,6 +1382,8 @@ function renderSessions() {
   byId('view-sessions').innerHTML =
     '<h2 class="view-title">الحصص والقاعات</h2>' +
 
+    noticesPanel() +
+    cancelPanel() +
     clashNotes() +
     '<div class="search-box">' +
     '<label class="visually-hidden" for="session-search">ابحث في الحصص</label>' +
@@ -1434,6 +1492,63 @@ function renderSessions() {
         renderSessions();
         showToast('رجعت الحصة للجدول');
       });
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-cancel-session]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      cancelTargetId = button.dataset.cancelSession;
+      noticesSessionId = '';
+      renderSessions();
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-cancel-confirm]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const field = byId('cancel-reason');
+      const result = cancelSession(data, button.dataset.cancelConfirm, field ? field.value : '');
+
+      cancelTargetId = '';
+
+      if (result.error) {
+        showToast(result.error);
+        renderSessions();
+        return;
+      }
+
+      noticesSessionId = result.session.id;
+      renderSessions();
+      showToast('اتلغت الحصة — الرسائل جاهزة تحت');
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-cancel-abort]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      cancelTargetId = '';
+      renderSessions();
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-notices-close]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      noticesSessionId = '';
+      renderSessions();
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-restore-session]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const result = restoreSession(data, button.dataset.restoreSession);
+
+      if (result.error) {
+        showToast(result.error);
+        return;
+      }
+
+      cancelTargetId = '';
+      noticesSessionId = '';
+      renderSessions();
+      showToast('رجعت الحصة للجدول');
     });
   });
 
