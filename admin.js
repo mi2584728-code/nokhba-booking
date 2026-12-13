@@ -2580,7 +2580,7 @@ function messagesSection(student) {
       if (!item.text) {
         return '';
       }
-      return '<a class="small-btn" href="' + whatsappLink(student.phone, item.text) + '" target="_blank" rel="noopener">' + item.label + '</a>';
+      return '<a class="small-btn" href="' + whatsappLink(student.phone, item.text) + '" target="_blank" rel="noopener" data-contact-kind="' + item.label + '">' + item.label + '</a>';
     }).join('') +
     '</div>';
 }
@@ -2605,6 +2605,27 @@ function noteSection(student) {
     '<button class="small-btn is-active" id="note-save" type="button">حفظ الملاحظة</button>' +
     '</div>' +
     (notes || '<div class="row"><div class="row-main"><small>مفيش ملاحظات لسه.</small></div></div>') +
+    '</div>';
+}
+
+/* سجل التواصل: آخر الرسائل اللي اتبعتت للطالب من هنا. */
+function contactSection(student) {
+  const rows = contactLog(data, student.id, 10);
+
+  if (!rows.length) {
+    return '<div class="block-title">سجل التواصل</div>' +
+      '<div class="panel"><div class="row"><div class="row-main"><small>لسه مفيش رسائل اتبعتت للطالب من هنا.</small></div></div></div>';
+  }
+
+  return '<div class="block-title">سجل التواصل <small>' + rows.length + '</small></div>' +
+    '<div class="panel">' +
+    rows.map(function (row) {
+      const at = new Date(row.at);
+      const when = at.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) + ' ' +
+        at.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+      return '<div class="log-row"><span>' + row.kind + ' — ' + row.text + '</span><small>' + when + '</small></div>';
+    }).join('') +
     '</div>';
 }
 
@@ -2890,6 +2911,7 @@ function renderStudent() {
     packageSection(student) +
     makeupSection(student) +
     messagesSection(student) +
+    contactSection(student) +
     extrasSection(student) +
     noteSection(student) +
     '<div class="block-title">حجوزات الطالب <small>' + rows.length + ' حصة</small></div>' +
@@ -2907,6 +2929,7 @@ function renderStudent() {
 
   bindExtrasSection(student);
   bindNoteSection(student);
+  bindContactLogging(byId('view-student'), student.id);
   bindMessages(student);
 
   byId('export-student').addEventListener('click', function () {
