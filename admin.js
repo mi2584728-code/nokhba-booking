@@ -1304,6 +1304,28 @@ function filterSessions() {
   });
 }
 
+/* طلبات المدرسين المفتوحة: بتظهر فوق تبويب الحصص لحد ما تتقفل. */
+function requestsPanel() {
+  const rows = openRequests(data);
+
+  if (!rows.length) return '';
+
+  const items = rows.map(function (row) {
+    const session = row.sessionId ? findSession(data, row.sessionId) : null;
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + row.teacher + ' · ' + requestKindLabel(row.kind) + '</b>' +
+      '<small>' + (session ? sessionLabel(session) + ' · ' : '') + row.text + '</small></div>' +
+      '<div class="row-side"><button class="small-btn" type="button" data-request-done="' + row.id + '">تم</button></div>' +
+      '</div>';
+  }).join('');
+
+  return '<section class="panel" style="margin-bottom: 14px">' +
+    '<b>طلبات المدرسين المفتوحة (' + rows.length + ')</b>' +
+    items +
+    '</section>';
+}
+
 /* لوحة دمج حصتين: اختار الحصة اللي هتتنقل لها الحجوزات. */
 function mergePanel() {
   if (!mergeTargetId) return '';
@@ -1507,6 +1529,7 @@ function renderSessions() {
   byId('view-sessions').innerHTML =
     '<h2 class="view-title">الحصص والقاعات</h2>' +
 
+    requestsPanel() +
     noticesPanel() +
     cancelPanel() +
     mergeNoticesPanel() +
@@ -1621,6 +1644,20 @@ function renderSessions() {
         renderSessions();
         showToast('رجعت الحصة للجدول');
       });
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-request-done]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const result = closeRequest(data, button.dataset.requestDone, 'الإدارة');
+
+      if (result.error) {
+        showToast(result.error);
+        return;
+      }
+
+      renderSessions();
+      showToast('الطلب اتقفل');
     });
   });
 
