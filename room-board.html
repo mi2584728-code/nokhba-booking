@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لوحة القاعة | مركز النخبة التعليمي</title>
+  <meta name="theme-color" content="#0f4c46" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f4c46'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Tahoma' fill='white' text-anchor='middle'%3E%D9%86%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="report.css?v=73" />
+  <style>
+    .rb-wrap { max-width: 900px; margin: 0 auto 24px; padding: 0 12px; }
+    .rb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .rb-top h1 { font-size: 18px; margin: 0; color: #0f4c46; }
+    .rb-top small { display: block; font-size: 12px; color: #64778a; font-weight: 500; }
+    .rb-pick { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .rb-pick a { font-size: 12.5px; padding: 7px 12px; border-radius: 999px; border: 1px solid #cfdbe3; background: #fff; color: #0f4c46; text-decoration: none; font-weight: 600; }
+    .rb-pick a.on { background: #0f4c46; border-color: #0f4c46; color: #fff; }
+    .rb-card { background: #fff; border: 1px solid #e3e9ee; border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+    .rb-time { font-size: 22px; font-weight: 800; color: #0f4c46; }
+    .rb-sub { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .rb-meta { font-size: 12px; color: #64778a; margin-top: 4px; }
+    .rb-seats { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+    .rb-bar { flex: 1; height: 8px; border-radius: 999px; background: #e8eef2; overflow: hidden; }
+    .rb-bar span { display: block; height: 100%; background: #0f4c46; }
+    .rb-seats b { font-size: 13px; }
+    .rb-off { display: inline-block; background: #fdecea; color: #8a1c12; border-radius: 999px; padding: 2px 10px; font-size: 11.5px; font-weight: 700; margin-top: 8px; }
+    .rb-empty { background: #fff; border: 1px dashed #cfdbe3; border-radius: 16px; padding: 18px; text-align: center; color: #64778a; font-size: 13.5px; }
+    @media print { .rb-pick, .rb-top button { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="rb-wrap">
+    <div class="rb-top">
+      <div>
+        <h1 id="rb-room">لوحة القاعة</h1>
+        <small id="rb-day"></small>
+      </div>
+      <button class="small-btn" id="rb-print" type="button">طباعة</button>
+    </div>
+    <div class="rb-pick" id="rb-pick"></div>
+    <div id="rb-list"></div>
+    <p class="login-note">البيانات محفوظة على الجهاز ده (نسخة تجريبية). الصفحة بتتحدّث لوحدها كل دقيقة.</p>
+  </div>
+
+  <script src="store.js?v=50"></script>
+  <script src="room-board.js?v=1"></script>
+</body>
+</html>
