@@ -99,11 +99,7 @@ function render() {
     : '<div class="empty">مفيش حجوزات في الأسبوع ده.</div>';
 
   byId('manager').innerHTML =
-    '<header class="report-head">' +
-    '<div class="brandline"><span class="mark">ن</span><div><strong>' + data.centre.name + '</strong>' +
-    '<small>' + data.centre.address + ' · ' + data.centre.phone + '</small></div></div>' +
-    '<div class="report-title"><h1>ملخص الأسبوع</h1><p>' + shortDay(start) + ' — ' + shortDay(end) + '</p></div>' +
-    '</header>' +
+    reportHeader(data, 'ملخص الأسبوع', shortDay(start) + ' — ' + shortDay(end)) +
 
     '<div class="stat-row">' +
     '<div class="stat"><span>حجوزات</span><strong>' + row.bookings + '</strong></div>' +
