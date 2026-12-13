@@ -485,6 +485,27 @@ function qualitySection() {
     '</div>';
 }
 
+function errorLogSection() {
+  const list = clientErrors();
+
+  if (!list.length) {
+    return '';
+  }
+
+  const rows = list.slice(0, 8).map(function (row) {
+    const at = new Date(row.at);
+    const when = at.getDate() + '/' + (at.getMonth() + 1) + ' · ' +
+      String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0');
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + row.message + '</b><small>' + row.page + ' · ' + when + (row.where ? ' · ' + row.where : '') + '</small></div>' +
+      '</div>';
+  }).join('');
+
+  return '<div class="block-title">أخطاء حصلت على الجهاز <small>' + list.length + ' خطأ</small>' +
+    '<button class="small-btn" id="clear-errors" type="button">مسح السجل</button></div>' +
+    '<div class="panel">' + rows + '</div>';
+}
+
 function bindQuality() {
   const box = byId('fix-box');
 
@@ -571,16 +592,22 @@ function renderStudents() {
     '<button class="small-btn" id="import-students" type="button">استيراد CSV</button>' +
     '<button class="small-btn" id="export-students" type="button">تصدير CSV</button>' +
     '<button class="small-btn" id="toggle-archived" type="button">' + (showArchived ? 'إخفاء المؤرشفين' : 'المؤرشفين') + '</button>' +
+    '<button class="small-btn" id="export-phones" type="button">أرقام للمراجعة</button>' +
     '<a class="small-btn" href="cards.html">كروت الفصل</a>' +
     '<a class="small-btn" href="gate.html">كشك الاستقبال</a></div>' +
     '<input id="import-file" type="file" accept=".csv,text/csv" hidden />' +
     qualitySection() +
+    errorLogSection() +
     (showArchived ? archivedStudentsBlock() : '') +
     '<div id="student-list"></div>';
 
   renderStudentList();
 
   byId('export-students').addEventListener('click', exportStudents);
+
+  byId('export-phones').addEventListener('click', function () {
+    guardButton(byId('export-phones'), exportPhones);
+  });
   byId('import-students').addEventListener('click', function () {
     byId('import-file').click();
   });
@@ -591,6 +618,15 @@ function renderStudents() {
   });
 
   bindQuality();
+
+  const clearErrors = byId('clear-errors');
+
+  if (clearErrors) {
+    clearErrors.addEventListener('click', function () {
+      clearClientErrors();
+      renderStudents();
+    });
+  }
 
   byId('view-students').querySelectorAll('[data-unarchive]').forEach(function (button) {
     button.addEventListener('click', function () {
@@ -2196,6 +2232,18 @@ function exportBookings() {
 function exportMoney() {
   downloadCsv('nokhba-money-' + stamp() + '.csv', moneyCsv());
   showToast('تم تصدير ملف الحسابات');
+}
+
+/* Names and numbers only, for checking the phone list away from any money. */
+function exportPhones() {
+  const rows = [['الاسم', 'الموبايل', 'الصف']];
+
+  data.students.forEach(function (student) {
+    rows.push([student.name, student.phone, student.grade]);
+  });
+
+  downloadCsv('nokhba-phones-' + stamp() + '.csv', rows);
+  showToast('اتنزلت قايمة الأرقام');
 }
 
 /* Every receipt in one sheet for the accountant. */
