@@ -24,7 +24,7 @@ function render() {
     ['For', receipt.note]
   ] : [
     ['رقم الإيصال', receipt.no],
-    ['التاريخ', shortDay(receipt.at) + ' / ' + receipt.at.slice(0, 4)],
+    ['التاريخ', shortDay(receipt.at) + '/' + receipt.at.slice(0, 4)],
     ['الطالب', student ? student.name : '—'],
     ['الموبايل', student ? student.phone : '—'],
     ['الصف', student ? student.grade : '—'],
