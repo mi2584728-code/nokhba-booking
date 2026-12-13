@@ -168,8 +168,8 @@ function buildSeed() {
   });
 
   const packages = [
-    { id: 'pk1', name: 'باقة 4 حصص', nameEn: '4-session pack', sessions: 4, price: 520 },
-    { id: 'pk2', name: 'باقة 8 حصص', nameEn: '8-session pack', sessions: 8, price: 960 }
+    { id: 'pk1', name: 'باقة 4 حصص', nameEn: '4-session pack', sessions: 4, price: 520, validDays: 30 },
+    { id: 'pk2', name: 'باقة 8 حصص', nameEn: '8-session pack', sessions: 8, price: 960, validDays: 45 }
   ];
 
   const discounts = [
@@ -532,6 +532,7 @@ function loadStore() {
       data.ratings = data.ratings || [];
       data.referrals = data.referrals || [];
       data.makeups = data.makeups || [];
+      data.packageValidityDays = data.packageValidityDays || 30;
       data.studentCounter = data.studentCounter || 100;
       return data;
     } catch (error) {
@@ -1452,6 +1453,61 @@ function packageBalance(data, studentId) {
   return data.purchases
     .filter(function (purchase) { return purchase.studentId === studentId; })
     .reduce(function (sum, purchase) { return sum + purchase.sessionsLeft; }, 0);
+}
+
+/* صلاحية الباقة: أيام صلاحية الباقة نفسها، وإلا الإعداد العام (30 يوم افتراضي). */
+function packageValidityDays(data, packageId) {
+  const item = findPackage(data, packageId);
+
+  return (item && item.validDays) || data.packageValidityDays || 30;
+}
+
+function purchaseExpiry(data, purchase) {
+  const days = packageValidityDays(data, purchase.packageId);
+  const start = new Date(String(purchase.createdAt || todayKey()) + 'T12:00:00');
+
+  return new Date(start.getTime() + days * 86400000).toISOString().slice(0, 10);
+}
+
+function purchaseExpired(data, purchase) {
+  return purchaseExpiry(data, purchase) < todayKey();
+}
+
+/* ترحيل رصيد باقة على باقة أحدث: الحصص المتبقية بتتنقل، والباقة القديمة بتتقفل
+   بتاريخ ترحيل واضح، وصلاحية الباقة الجديدة هي اللي بتحكم بعد كده. */
+function carryOverSessions(data, studentId, fromId, toId) {
+  const from = (data.purchases || []).find(function (row) {
+    return row.id === fromId && row.studentId === studentId;
+  });
+  const to = (data.purchases || []).find(function (row) {
+    return row.id === toId && row.studentId === studentId;
+  });
+
+  if (!from || !to || from.id === to.id) {
+    return { error: 'مفيش الباقتين دول' };
+  }
+
+  if (from.carriedTo) {
+    return { error: 'رصيد الباقة دي اترحّل قبل كده' };
+  }
+
+  const moved = from.sessionsLeft || 0;
+
+  if (moved <= 0) {
+    return { error: 'مفيش حصص متبقية في الباقة دي' };
+  }
+
+  to.sessionsLeft = (to.sessionsLeft || 0) + moved;
+  from.sessionsLeft = 0;
+  from.carriedTo = to.id;
+  from.carriedAt = new Date().toISOString();
+  saveStore(data);
+
+  const student = findStudent(data, studentId);
+  logAction(data, 'package', 'ترحيل ' + moved + ' حصة — ' + (student ? student.name : 'طالب') +
+    ' · صلاحية جديدة ' + purchaseExpiry(data, to));
+
+  return { moved: moved, expiry: purchaseExpiry(data, to) };
 }
 
 /* What the student is charged for one booking: a package or a discount can change it. */
