@@ -693,7 +693,8 @@ function renderStudents() {
     '<button class="small-btn" id="toggle-archived" type="button">' + (showArchived ? 'إخفاء المؤرشفين' : 'المؤرشفين') + '</button>' +
     '<button class="small-btn" id="export-phones" type="button">أرقام للمراجعة</button>' +
     '<a class="small-btn" href="cards.html">كروت الفصل</a>' +
-    '<a class="small-btn" href="gate.html">كشك الاستقبال</a></div>' +
+    '<a class="small-btn" href="gate.html">كشك الاستقبال</a>' +
+    '<a class="small-btn" href="reconcile.html">كشف المطابقة اليومي</a></div>' +
     '<input id="import-file" type="file" accept=".csv,text/csv" hidden />' +
     qualitySection() +
     errorLogSection() +
