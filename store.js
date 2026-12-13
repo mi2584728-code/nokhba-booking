@@ -531,6 +531,7 @@ function loadStore() {
       data.events = data.events || [];
       data.ratings = data.ratings || [];
       data.referrals = data.referrals || [];
+      data.makeups = data.makeups || [];
       data.studentCounter = data.studentCounter || 100;
       return data;
     } catch (error) {
@@ -1957,11 +1958,105 @@ function setAttendance(data, bookingId, attended) {
 
   if (booking) {
     booking.attended = attended;
+
+    if (attended === false) {
+      issueMakeupCredit(data, booking);
+    } else {
+      dropMakeupCredit(data, booking.id);
+    }
+
     saveStore(data);
 
     const student = findStudent(data, booking.studentId);
     logAction(data, 'attendance', (attended ? 'حضور: ' : 'غياب: ') + (student ? student.name : 'طالب'));
   }
+}
+
+/* ---------- رصيد حصص التعويض ----------
+   الغياب في حصة مدفوعة بيدي الطالب رصيد تعويض واحد. الرصيد بيتخصم لوحده أول
+   ما يتحجز التعويض، ولو الحصة اللي غاب عنها كانت غير مدفوعة مابيديش رصيد. */
+
+function makeupList(data, studentId) {
+  return (data.makeups || []).filter(function (row) { return row.studentId === studentId; });
+}
+
+function makeupCredits(data, studentId) {
+  return makeupList(data, studentId).filter(function (row) { return !row.usedOn; }).length;
+}
+
+function issueMakeupCredit(data, booking) {
+  data.makeups = data.makeups || [];
+
+  if (!booking || booking.attended !== false) {
+    return null;
+  }
+
+  if (booking.paid < bookingPrice(data, booking)) {
+    return null;
+  }
+
+  const exists = data.makeups.find(function (row) { return row.bookingId === booking.id; });
+
+  if (exists) {
+    return exists;
+  }
+
+  const row = {
+    id: 'mk' + Date.now(),
+    studentId: booking.studentId,
+    bookingId: booking.id,
+    sessionId: booking.sessionId,
+    earnedAt: todayKey(),
+    usedOn: '',
+    usedAt: ''
+  };
+
+  data.makeups.push(row);
+  return row;
+}
+
+function dropMakeupCredit(data, bookingId) {
+  data.makeups = (data.makeups || []).filter(function (row) {
+    return !(row.bookingId === bookingId && !row.usedOn);
+  });
+}
+
+function useMakeupCredit(data, studentId, sessionId) {
+  const credit = makeupList(data, studentId).find(function (row) { return !row.usedOn; });
+
+  if (!credit) {
+    return { error: 'مفيش رصيد تعويض للطالب ده' };
+  }
+
+  const session = findSession(data, sessionId);
+
+  if (!session) {
+    return { error: 'اختار الحصة' };
+  }
+
+  const booking = {
+    id: 'b' + Date.now(),
+    ref: nextRef(data),
+    studentId: studentId,
+    sessionId: session.id,
+    createdAt: todayKey(),
+    at: new Date().toISOString(),
+    price: 0,
+    paid: 0,
+    free: true,
+    makeup: credit.id,
+    attended: null
+  };
+
+  data.bookings.push(booking);
+  credit.usedOn = booking.id;
+  credit.usedAt = new Date().toISOString();
+  saveStore(data);
+
+  const student = findStudent(data, studentId);
+  logAction(data, 'makeup', 'حصة تعويض لـ ' + (student ? student.name : 'طالب') + ' — ' + session.subject);
+
+  return { booking: booking };
 }
 
 /* Homework state per booking: true = done, false = not done, null = not checked. */
