@@ -11,6 +11,8 @@ let cancelTargetId = '';
 let noticesSessionId = '';
 let postponeTargetId = '';
 let postponedNoticesId = '';
+let mergeTargetId = '';
+let mergeResult = null;
 
 function byId(id) {
   return document.getElementById(id);
@@ -1298,6 +1300,66 @@ function filterSessions() {
   });
 }
 
+/* لوحة دمج حصتين: اختار الحصة اللي هتتنقل لها الحجوزات. */
+function mergePanel() {
+  if (!mergeTargetId) return '';
+
+  const session = findSession(data, mergeTargetId);
+
+  if (!session) return '';
+
+  const booked = bookingsOfSession(data, session.id).filter(function (booking) {
+    return !booking.cancelled;
+  }).length;
+  const candidates = mergeCandidates(data, session.id);
+
+  if (!candidates.length) {
+    return '<section class="panel" style="margin-bottom: 14px">' +
+      '<b>دمج ' + sessionLabel(session) + '</b>' +
+      '<small>مفيش حصة تانية متاحة للدمج فيها.</small>' +
+      '<div class="row-actions"><button class="small-btn" type="button" data-merge-abort="1">رجوع</button></div>' +
+      '</section>';
+  }
+
+  const options = candidates.map(function (item) {
+    return '<option value="' + item.id + '">' + sessionLabel(item) + ' — ' +
+      formatDay(item.day) + ' ' + item.time + ' (' + seatsLeft(data, item.id) + ' متاح)</option>';
+  }).join('');
+
+  return '<section class="panel" style="margin-bottom: 14px">' +
+    '<b>دمج ' + sessionLabel(session) + '</b>' +
+    '<small>' + booked + ' حجز هيتنقلوا للحصة اللي تختارها، والحصة دي هتتعلّم ملغاة بسبب الدمج.</small>' +
+    '<label class="form-hint" for="merge-target">الحصة اللي هنقل عليها</label>' +
+    '<select class="select-box" id="merge-target">' + options + '</select>' +
+    '<div class="row-actions">' +
+    '<button class="small-btn" type="button" data-merge-confirm="' + session.id + '">تأكيد الدمج</button>' +
+    '<button class="small-btn" type="button" data-merge-abort="1">رجوع</button>' +
+    '</div>' +
+    '</section>';
+}
+
+function mergeNoticesPanel() {
+  if (!mergeResult) return '';
+
+  const rows = mergeNotices(data, mergeResult.toId, mergeResult.fromId);
+  const items = rows.map(function (row) {
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + row.name + '</b>' +
+      '<small>' + row.message + '</small></div>' +
+      '<div class="row-side"><a class="wa-btn" href="' + whatsappLink(row.phone, row.message) +
+      '" target="_blank" rel="noopener">واتساب</a></div>' +
+      '</div>';
+  }).join('');
+
+  return '<section class="panel" style="margin-bottom: 14px">' +
+    '<b>نتيجة الدمج</b>' +
+    '<small>' + mergeResult.moved + ' حجز اتنقل' +
+    (mergeResult.left ? ' · ' + mergeResult.left + ' مقدرناش ننقلهم (الحصة مليانة) — كلمهم ترتب معاهم' : '') + '</small>' +
+    items +
+    '<div class="row-actions"><button class="small-btn" type="button" data-merge-close="1">تم</button></div>' +
+    '</section>';
+}
+
 /* لوحة تأجيل حصة: يوم جديد ووقت جديد وسبب اختياري. */
 function postponePanel() {
   if (!postponeTargetId) return '';
@@ -1422,7 +1484,8 @@ function renderSessions() {
       (sessionCancelled(session)
         ? '<button class="small-btn" type="button" data-restore-session="' + session.id + '">رجّع الحصة</button>'
         : '<button class="small-btn" type="button" data-cancel-session="' + session.id + '">إلغاء الحصة</button>' +
-          '<button class="small-btn" type="button" data-postpone-session="' + session.id + '">تأجيل</button>') +
+          '<button class="small-btn" type="button" data-postpone-session="' + session.id + '">تأجيل</button>' +
+          '<button class="small-btn" type="button" data-merge-session="' + session.id + '">دمج</button>') +
       '</div>' +
       '</div>';
   }).join('');
@@ -1441,6 +1504,8 @@ function renderSessions() {
 
     noticesPanel() +
     cancelPanel() +
+    mergeNoticesPanel() +
+    mergePanel() +
     postponeNoticesPanel() +
     postponePanel() +
     clashNotes() +
@@ -1650,6 +1715,48 @@ function renderSessions() {
   byId('view-sessions').querySelectorAll('[data-postpone-close]').forEach(function (button) {
     button.addEventListener('click', function () {
       postponedNoticesId = '';
+      renderSessions();
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-merge-session]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      mergeTargetId = button.dataset.mergeSession;
+      mergeResult = null;
+      renderSessions();
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-merge-confirm]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const target = byId('merge-target');
+      const fromId = button.dataset.mergeConfirm;
+      const result = mergeSessions(data, fromId, target ? target.value : '');
+
+      mergeTargetId = '';
+
+      if (result.error) {
+        showToast(result.error);
+        renderSessions();
+        return;
+      }
+
+      mergeResult = { fromId: fromId, toId: result.to.id, moved: result.moved, left: result.left };
+      renderSessions();
+      showToast('اتعمل الدمج — الرسائل جاهزة تحت');
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-merge-abort]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      mergeTargetId = '';
+      renderSessions();
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-merge-close]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      mergeResult = null;
       renderSessions();
     });
   });
