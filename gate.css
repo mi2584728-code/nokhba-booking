@@ -276,3 +276,14 @@ body {
   text-align: center;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
 }
+
+@media (max-width: 360px) {
+  .gate-form {
+    flex-wrap: wrap;
+  }
+  .gate-form input {
+    flex: 1 1 100%;
+    font-size: 18px;
+    padding: 14px;
+  }
+}
