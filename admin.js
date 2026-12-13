@@ -2079,6 +2079,65 @@ function sendReminder(student) {
   showToast('اتسجل إرسال التذكير لـ ' + student.name);
 }
 
+/* باقات الطالب: كل باقة بتاريخ صلاحية واضح، والرصيد المتبقي بيترحّل بكبسة. */
+function packageSection(student) {
+  const purchases = (data.purchases || []).filter(function (row) {
+    return row.studentId === student.id;
+  }).slice().reverse();
+
+  if (!purchases.length) {
+    return '';
+  }
+
+  const newest = purchases[0];
+
+  const rows = purchases.map(function (purchase) {
+    const item = findPackage(data, purchase.packageId);
+    const expiry = purchaseExpiry(data, purchase);
+    const expired = purchaseExpired(data, purchase);
+    const carried = purchase.carriedTo ? ' · اترحّل على باقة أحدث' : '';
+    const status = purchase.carriedTo
+      ? '<span class="badge badge-neutral">مرحّلة</span>'
+      : expired
+        ? '<span class="badge badge-due">منتهية</span>'
+        : '<span class="badge badge-ok">سارية</span>';
+
+    const canCarry = !purchase.carriedTo && purchase.id !== newest.id && purchase.sessionsLeft > 0;
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + (item ? item.name : 'باقة') + '</b>' +
+      '<small>متبقي ' + purchase.sessionsLeft + ' حصة · صلاحية لحد ' + expiry + carried + '</small></div>' +
+      '<div class="row-side">' + status +
+      (canCarry
+        ? '<button class="small-btn" type="button" data-carry="' + purchase.id + '|' + newest.id + '">رحّل الرصيد</button>'
+        : '') +
+      '</div>' +
+      '</div>';
+  }).join('');
+
+  return '<div class="block-title">باقات الطالب <small>' + packageBalance(data, student.id) + ' حصة متبقية</small></div>' +
+    '<div class="panel">' + rows + '</div>';
+}
+
+function bindPackageSection(student) {
+  byId('view-student').querySelectorAll('[data-carry]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      guardButton(button, function () {
+        const parts = button.dataset.carry.split('|');
+        const result = carryOverSessions(data, student.id, parts[0], parts[1]);
+
+        if (result.error) {
+          showToast(result.error);
+          return;
+        }
+
+        renderStudent();
+        showToast('اترحّل ' + result.moved + ' حصة · صلاحية جديدة لحد ' + result.expiry);
+      });
+    });
+  });
+}
+
 /* رصيد حصص التعويض: بيتبني من الغياب في حصة مدفوعة، وبيتخصم لوحده عند الحجز. */
 function makeupSection(student) {
   const credits = makeupList(data, student.id);
@@ -2189,6 +2248,7 @@ function renderStudent() {
     (absent > 0
       ? '<div class="absence-note">' + absent + ' غياب مسجل. اضغط "إبلاغ" جنب الحصة عشان تبعت رسالة واتساب لولي الأمر.</div>'
       : '') +
+    packageSection(student) +
     makeupSection(student) +
     messagesSection(student) +
     noteSection(student) +
@@ -2222,6 +2282,7 @@ function renderStudent() {
   bindQuizSection(student);
   bindReceiptSection(student);
   bindMakeupSection(student);
+  bindPackageSection(student);
 }
 
 /* ---------- shell ---------- */
