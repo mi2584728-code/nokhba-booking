@@ -2932,8 +2932,35 @@ function makeupList(data, studentId) {
   return (data.makeups || []).filter(function (row) { return row.studentId === studentId; });
 }
 
+function makeupValidDays(data) {
+  const value = Number(data && data.settings && data.settings.makeupValidDays);
+
+  return isFinite(value) && value > 0 ? Math.round(value) : 30;
+}
+
+function makeupExpiry(data, row) {
+  const days = makeupValidDays(data);
+  const start = new Date(String(row.earnedAt || todayKey()) + 'T12:00:00');
+
+  return new Date(start.getTime() + days * 86400000).toISOString().slice(0, 10);
+}
+
+function makeupExpired(data, row) {
+  return makeupExpiry(data, row) < todayKey();
+}
+
 function makeupCredits(data, studentId) {
-  return makeupList(data, studentId).filter(function (row) { return !row.usedOn; }).length;
+  return makeupList(data, studentId).filter(function (row) {
+    return !row.usedOn && !makeupExpired(data, row);
+  }).length;
+}
+
+function makeupAvailable(data, studentId) {
+  return makeupList(data, studentId).filter(function (row) {
+    return !row.usedOn && !makeupExpired(data, row);
+  }).map(function (row) {
+    return { row: row, expiry: makeupExpiry(data, row) };
+  });
 }
 
 function issueMakeupCredit(data, booking) {
@@ -2974,10 +3001,12 @@ function dropMakeupCredit(data, bookingId) {
 }
 
 function useMakeupCredit(data, studentId, sessionId) {
-  const credit = makeupList(data, studentId).find(function (row) { return !row.usedOn; });
+  const credit = makeupList(data, studentId).find(function (row) {
+    return !row.usedOn && !makeupExpired(data, row);
+  });
 
   if (!credit) {
-    return { error: 'مفيش رصيد تعويض للطالب ده' };
+    return { error: 'مفيش رصيد تعويض صالح للطالب ده' };
   }
 
   const session = findSession(data, sessionId);
