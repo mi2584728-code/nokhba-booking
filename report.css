@@ -707,3 +707,79 @@ tbody tr:last-child td {
 body.is-previewing {
   overflow: hidden;
 }
+
+/* ---------- الإيصال على ورق حراري 80mm ---------- */
+/* التخطيط ده بيشتغل على الشاشة كمان، لأن مقاس الورقة بيتقاس منه قبل الطباعة. */
+body.thermal .print-pages {
+  display: none !important;
+}
+body.thermal .sheet {
+  display: block !important;
+}
+body.thermal .receipt-sheet {
+  width: 74mm;
+  max-width: 74mm;
+  font-size: 11px;
+}
+body.thermal .receipt-sheet .report-head {
+  display: block;
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  text-align: center;
+}
+body.thermal .receipt-sheet .brandline {
+  justify-content: center;
+  margin-bottom: 4px;
+}
+body.thermal .receipt-sheet .report-title {
+  text-align: center;
+}
+body.thermal .receipt-sheet .report-title h1 {
+  white-space: nowrap;
+}
+body.thermal .receipt-sheet .brandline small {
+  font-size: 9px;
+}
+body.thermal .receipt-sheet .report-title h1 {
+  font-size: 15px;
+}
+body.thermal .receipt-sheet .receipt-amount {
+  padding: 6px 8px;
+  margin: 6px 0;
+  border-radius: 6px;
+}
+body.thermal .receipt-sheet .receipt-amount strong {
+  font-size: 20px;
+}
+body.thermal .receipt-sheet .receipt-rows {
+  gap: 3px;
+  margin: 6px 0;
+}
+body.thermal .receipt-sheet .receipt-row {
+  font-size: 11px;
+  padding-bottom: 3px;
+}
+body.thermal .receipt-sheet .summary {
+  font-size: 10px;
+  margin: 4px 0;
+  padding: 6px;
+}
+body.thermal .receipt-sheet .receipt-qr {
+  margin: 6px 0 2px;
+}
+body.thermal .receipt-sheet .receipt-qr canvas {
+  width: 52px;
+  height: 52px;
+}
+body.thermal .receipt-sheet .receipt-qr small {
+  font-size: 9px;
+}
+body.thermal .receipt-sheet .sign-line {
+  margin-top: 8px;
+  font-size: 10px;
+}
+body.thermal .receipt-sheet .report-foot {
+  font-size: 9px;
+  margin-top: 6px;
+  padding-top: 4px;
+}
