@@ -379,8 +379,18 @@ function qualitySection() {
   }).join('');
 
   const dupRows = duplicates.slice(0, 4).map(function (row) {
-    return '<div class="row"><div class="row-main"><b>' + row.phone + '</b><small>' +
-      row.students.map(function (student) { return student.name; }).join(' · ') + '</small></div></div>';
+    const keep = row.students[0];
+    const others = row.students.slice(1);
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + row.phone + '</b><small>' +
+      row.students.map(function (student) { return student.name; }).join(' · ') + '</small></div>' +
+      '<div class="row-side">' +
+      others.map(function (student) {
+        return '<button class="small-btn" type="button" data-merge="' + keep.id + '|' + student.id + '">دمج ' + student.name + ' في ' + keep.name + '</button>';
+      }).join('') +
+      '</div>' +
+      '</div>';
   }).join('');
 
   return '<div class="block-title">جودة البيانات <small>' + issues.length + ' سجل ناقص · ' + duplicates.length + ' رقم مكرر</small></div>' +
@@ -421,6 +431,31 @@ function bindQuality() {
       byId('fix-phone').value = target.phone;
       byId('fix-grade').value = target.grade;
       byId('fix-name').focus();
+    });
+  });
+
+  byId('view-students').querySelectorAll('[data-merge]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const ids = button.dataset.merge.split('|');
+      const keep = findStudent(data, ids[0]);
+      const drop = findStudent(data, ids[1]);
+
+      if (!keep || !drop) {
+        return;
+      }
+
+      const sure = window.confirm('هتتنقل كل حجوزات ومدفوعات ' + drop.name + ' على ' + keep.name +
+        ' ويتشال السجل المكرر. تأكيد؟');
+
+      if (!sure) {
+        return;
+      }
+
+      guardButton(button, function () {
+        mergeStudents(data, keep.id, drop.id);
+        renderStudents();
+        showToast('اتعمل الدمج');
+      });
     });
   });
 
