@@ -1948,6 +1948,63 @@ function payStudent(data, studentId, amount, note, reason) {
   return receipt;
 }
 
+/* ---------- تعارض الجدول ----------
+   نفس اليوم ونفس الوقت: المدرس ماينفعش يبقى في حصتين، والقاعة ماينفعش تتاخد مرتين. */
+
+/* تعارضات حصة واحدة (نفس اليوم والوقت): المدرس أو القاعة. */
+function sessionClashesFor(data, session) {
+  const rows = [];
+
+  data.sessions.forEach(function (other) {
+    if (other.id === session.id || other.archived) {
+      return;
+    }
+
+    if (other.day !== session.day || cleanTime(other.time) !== cleanTime(session.time)) {
+      return;
+    }
+
+    const teacher = other.teacher === session.teacher;
+    const room = !!(session.roomId && other.roomId === session.roomId);
+
+    if (teacher || room) {
+      rows.push({ session: other, teacher: teacher, room: room });
+    }
+  });
+
+  return rows;
+}
+
+/* نص قصير يشرح التعارض: مين مع مين، ولو السبب المدرس أو القاعة. */
+function clashText(clashes) {
+  return clashes.map(function (row) {
+    const what = row.teacher && row.room ? 'نفس المدرس ونفس القاعة' : row.teacher ? 'نفس المدرس' : 'نفس القاعة';
+    return row.session.subject + ' — ' + row.session.grade + ' (' + what + ')';
+  }).join(' · ');
+}
+
+/* تغيير قاعة حصة: مرفوض لو هيسبب تعارض، وبيرجع السبب. */
+function setSessionRoom(data, sessionId, roomId) {
+  const session = findSession(data, sessionId);
+
+  if (!session) {
+    return { error: 'مفيش الحصة' };
+  }
+
+  const before = session.roomId;
+  session.roomId = roomId;
+  const clashes = sessionClashesFor(data, session);
+
+  if (clashes.length) {
+    session.roomId = before;
+    return { error: 'مينفعش: ' + clashText(clashes) };
+  }
+
+  saveStore(data);
+  logAction(data, 'session', 'قاعة ' + session.subject + ' اتغيرت');
+  return { ok: true };
+}
+
 /* ---------- absence tracking ---------- */
 
 /* The first time a session runs on or after the day the student booked it. */
