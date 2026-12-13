@@ -60,6 +60,12 @@ function studentRow(booking) {
     '<div class="b-acts">' +
     '<button class="b-btn' + (present ? ' on-ok' : '') + '" type="button" data-mark="' + booking.id + '" data-value="1">حاضر</button>' +
     '<button class="b-btn' + (absent ? ' on-bad' : '') + '" type="button" data-mark="' + booking.id + '" data-value="0">غايب</button>' +
+    (absent
+      ? '<span class="b-reason">' +
+        '<button class="b-chip' + (booking.absenceReason === 'excused' ? ' on' : '') + '" type="button" data-reason="excused" data-id="' + booking.id + '">بعذر</button>' +
+        '<button class="b-chip' + (booking.absenceReason !== 'excused' ? ' on' : '') + '" type="button" data-reason="unexcused" data-id="' + booking.id + '">بدون عذر</button>' +
+        '</span>'
+      : '') +
     '</div>' +
     '</div>';
 }
@@ -102,6 +108,13 @@ function render() {
       setAttendance(data, booking.id, value);
       render();
       toast((value ? 'حضور ' : 'غياب ') + (student ? student.name : ''));
+    });
+  });
+
+  byId('b-board').querySelectorAll('[data-reason]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      setAbsenceReason(data, chip.getAttribute('data-id'), chip.getAttribute('data-reason'));
+      render();
     });
   });
 }
