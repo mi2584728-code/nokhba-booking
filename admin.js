@@ -1511,7 +1511,8 @@ function renderSessions() {
         ? '<button class="small-btn" type="button" data-restore-session="' + session.id + '">رجّع الحصة</button>'
         : '<button class="small-btn" type="button" data-cancel-session="' + session.id + '">إلغاء الحصة</button>' +
           '<button class="small-btn" type="button" data-postpone-session="' + session.id + '">تأجيل</button>' +
-          '<button class="small-btn" type="button" data-merge-session="' + session.id + '">دمج</button>') +
+          '<button class="small-btn" type="button" data-merge-session="' + session.id + '">دمج</button>' +
+          '<button class="small-btn" type="button" data-session-link="' + session.id + '">لينك الحصة</button>') +
       '</div>' +
       '</div>';
   }).join('');
@@ -1644,6 +1645,24 @@ function renderSessions() {
         renderSessions();
         showToast('رجعت الحصة للجدول');
       });
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-session-link]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const link = location.origin + location.pathname.replace(/[^/]*$/, '') +
+        'index.html?s=' + encodeURIComponent(button.dataset.sessionLink);
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(function () {
+          showToast('لينك الحصة اتنسخ — ابعته لأي حد');
+        }, function () {
+          window.prompt('انسخ لينك الحصة:', link);
+        });
+        return;
+      }
+
+      window.prompt('انسخ لينك الحصة:', link);
     });
   });
 
