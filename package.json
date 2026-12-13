@@ -1,0 +1,1 @@
+{"name":"nokhba-centre","version":"1.0.0","private":true,"engines":{"node":"22.x"},"scripts":{"start":"node centre-server.js"},"dependencies":{"express":"^5.2.1","pg":"8.16.3"}}
