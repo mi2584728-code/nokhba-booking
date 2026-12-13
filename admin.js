@@ -966,6 +966,11 @@ function submitCode(code) {
   showToast('تم تسجيل حضور ' + student.name);
 }
 
+function substituteLabel(session) {
+  const row = substituteOf(data, session.id, todayKey());
+  return row ? 'بديل: ' + row.name : 'مدرس بديل النهاردة';
+}
+
 function renderAttendance() {
   const options = data.sessions.map(function (session) {
     const selected = session.id === attendanceSessionId ? ' selected' : '';
@@ -1008,6 +1013,7 @@ function renderAttendance() {
     '<div class="block-title">الحصة <small>' + sessionLabel(session) + '</small>' +
     '<button class="small-btn" id="print-attendance" type="button">طباعة كشف الحضور</button></div>' +
     '<div class="att-tools">' +
+    '<button class="small-btn" id="set-substitute" type="button">' + substituteLabel(session) + '</button>' +
     '<button class="small-btn" id="mark-all-present" type="button">تسجيل الكل حاضر</button>' +
     '<button class="small-btn" id="export-attendance" type="button">تصدير الكشف CSV</button>' +
     '<button class="small-btn" id="att-zoom" type="button">تكبير الخط</button>' +
@@ -1034,6 +1040,34 @@ function renderAttendance() {
       window.print();
     });
   }
+
+  byId('set-substitute').addEventListener('click', function () {
+    const current = substituteOf(data, attendanceSessionId, todayKey());
+    const name = window.prompt('اسم المدرس البديل النهاردة (سيبه فاضي عشان تشيله):', current ? current.name : '');
+
+    if (name === null) {
+      return;
+    }
+
+    if (!name.trim()) {
+      const session = findSession(data, attendanceSessionId);
+      session.substitutes = (session.substitutes || []).filter(function (row) {
+        return row.date !== todayKey();
+      });
+      saveStore(data);
+      renderAttendance();
+      showToast('اتشال المدرس البديل');
+      return;
+    }
+
+    const pay = Number(window.prompt('أجر المدرس البديل النهاردة (اختياري):', current ? String(current.pay) : '0') || 0);
+
+    guardButton(byId('set-substitute'), function () {
+      setSubstitute(data, attendanceSessionId, { date: todayKey(), name: name, pay: pay });
+      renderAttendance();
+      showToast('اتسجل المدرس البديل');
+    });
+  });
 
   byId('mark-all-present').addEventListener('click', function () {
     const pending = bookingsOfSession(data, attendanceSessionId).filter(function (booking) {
@@ -1947,7 +1981,52 @@ function eventsSection() {
     '</div>' +
     '<div class="row-actions"><button class="small-btn is-active" id="event-add" type="button">إضافة للتقويم</button></div>' +
     '</div>' +
-    (rows ? '<div class="panel">' + rows + '</div>' : '');
+    (rows ? '<div class="panel">' + rows + '</div>' : '') +
+    holidayNotice();
+}
+
+/* Everyone booked on the weekday of the next holiday, with a ready message. */
+function holidayNotice() {
+  const holiday = eventsFrom(data, todayKey()).find(function (row) {
+    return row.type === 'holiday';
+  });
+
+  if (!holiday) {
+    return '';
+  }
+
+  const weekday = new Date(holiday.date + 'T12:00:00').getDay();
+  const daySessions = data.sessions.filter(function (session) {
+    return session.day === weekday && session.archived !== true;
+  });
+
+  const people = [];
+
+  daySessions.forEach(function (session) {
+    bookingsOfSession(data, session.id).forEach(function (booking) {
+      const student = findStudent(data, booking.studentId);
+
+      if (student && !people.some(function (item) { return item.student.id === student.id; })) {
+        people.push({ student: student, session: session });
+      }
+    });
+  });
+
+  if (!people.length) {
+    return '<div class="panel empty-state"><b>مفيش حاجزين في اليوم ده</b><small>إجازة ' + holiday.date + ' مش محتاجة إشعار لحد.</small></div>';
+  }
+
+  const rows = people.slice(0, 10).map(function (item) {
+    const text = 'أهلاً ' + item.student.name + '، يوم ' + holiday.date + ' إجازة في ' + data.centre.name +
+      ' (' + holiday.title + '). حصتك هتتأجل، وهنبلغك بالميعاد الجديد.';
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + item.student.name + '</b><small>' + item.session.subject + ' · ' + item.student.phone + '</small></div>' +
+      '<div class="row-side"><a class="wa-btn" href="' + whatsappLink(item.student.phone, text) + '" target="_blank" rel="noopener">إشعار</a></div>' +
+      '</div>';
+  }).join('');
+
+  return '<div class="block-title">إشعار الحاجزين <small>إجازة ' + holiday.date + ' · ' + people.length + ' طالب</small></div>' +
+    '<div class="panel">' + rows + '</div>';
 }
 
 function bindEvents() {
