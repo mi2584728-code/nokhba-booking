@@ -372,6 +372,38 @@ function renderLoyaltyHint() {
 function updatePrice() {
   byId('session-price').textContent = money(currentPrice());
   renderLoyaltyHint();
+  renderDiscountHint();
+}
+
+/* كود الخصم: لو مش سليم بنقول السبب (منتهي، خلص حده، مستخدم قبل كده، لطالب تاني). */
+function renderDiscountHint() {
+  const box = byId('discount-hint');
+  const code = byId('discount-code').value.trim();
+  const session = findSession(data, selectedSessionId);
+
+  if (!box) return;
+
+  if (!code || !session) {
+    box.hidden = true;
+    return;
+  }
+
+  const phone = (byId('student-phone').value || '').replace(/[^0-9]/g, '');
+  const existing = phone ? findStudentByPhone(data, phone) : null;
+  const check = discountCheck(data, code, session.price, existing ? existing.id : '');
+
+  box.hidden = false;
+
+  if (!check.ok) {
+    box.textContent = check.error;
+    box.style.background = '#fdecea';
+    box.style.color = '#8a1c12';
+    return;
+  }
+
+  box.textContent = 'الخصم ' + money(check.amount) + ' على السعر.';
+  box.style.background = '#e8f5f0';
+  box.style.color = '#0f4c46';
 }
 
 function openSheet(sessionId) {
