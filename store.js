@@ -1936,6 +1936,85 @@ function atRiskStudents(data) {
   });
 }
 
+/* ---------- سجل تغييرات الأسعار ---------- */
+function priceLog(data) {
+  data.priceLog = data.priceLog || [];
+  return data.priceLog;
+}
+
+function logPriceChange(data, kind, name, oldValue, newValue) {
+  if (Number(oldValue) === Number(newValue)) return null;
+
+  const row = {
+    at: new Date().toISOString(),
+    kind: kind,
+    name: name,
+    from: Number(oldValue),
+    to: Number(newValue)
+  };
+
+  priceLog(data).unshift(row);
+  data.priceLog = data.priceLog.slice(0, 200);
+  saveStore(data);
+  return row;
+}
+
+/* متوسط سعر الحصة لكل صف. */
+function priceByGrade(data) {
+  const groups = {};
+
+  (data.sessions || []).forEach(function (session) {
+    const grade = session.grade || 'بدون صف';
+    const line = groups[grade] || { count: 0, total: 0, min: null, max: null };
+
+    line.count += 1;
+    line.total += Number(session.price) || 0;
+    line.min = line.min === null ? session.price : Math.min(line.min, session.price);
+    line.max = line.max === null ? session.price : Math.max(line.max, session.price);
+    groups[grade] = line;
+  });
+
+  return Object.keys(groups).map(function (grade) {
+    const line = groups[grade];
+
+    return {
+      grade: grade,
+      count: line.count,
+      average: Math.round(line.total / line.count),
+      min: line.min,
+      max: line.max
+    };
+  }).sort(function (a, b) { return b.average - a.average; });
+}
+
+/* الطلبة اللي رصيد الباقة عندهم خلص ومحتاجين تجديد. */
+function exhaustedBalances(data) {
+  const rows = [];
+
+  (data.students || []).forEach(function (student) {
+    if (student.archived) return;
+
+    const purchases = (data.purchases || []).filter(function (purchase) {
+      return purchase.studentId === student.id;
+    });
+
+    if (!purchases.length) return;
+
+    if (packageBalance(data, student.id) > 0) return;
+
+    const last = purchases[purchases.length - 1];
+
+    rows.push({
+      student: student,
+      lastPurchase: last,
+      expired: purchaseExpired(data, last),
+      days: daysSince(last.createdAt)
+    });
+  });
+
+  return rows.sort(function (a, b) { return b.days - a.days; });
+}
+
 /* ---------- إلغاء حجز من الطالب ----------
    بيرجع { booking, student } أو { error } — الإلغاء بيفضى المقعد وبيسجل السبب. */
 
