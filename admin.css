@@ -1435,3 +1435,24 @@ html.high-contrast .att-tools .small-btn.is-active {
   background: var(--brand);
   color: #fff;
 }
+
+/* ---------- شاشات ٣٢٠ بكسل ---------- */
+@media (max-width: 360px) {
+  .admin-top-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mini-btn {
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+  .tour-box,
+  .tour-step,
+  .tour-box b,
+  .tour-box p {
+    max-width: calc(100vw - 28px);
+  }
+  .row-actions {
+    flex-wrap: wrap;
+  }
+}
