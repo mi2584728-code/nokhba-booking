@@ -1016,3 +1016,12 @@ button {
   border-radius: 10px;
   padding: 7px 12px;
 }
+
+/* رسالة كود الخصم تحت الخانة. */
+.discount-hint {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+}
