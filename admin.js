@@ -97,6 +97,22 @@ function renderToday() {
       '</div>';
   }).join('');
 
+  const absences = absencesToday(data);
+  const absenceRows = absences.map(function (booking) {
+    const student = findStudent(data, booking.studentId);
+    const session = findSession(data, booking.sessionId);
+    const sent = absenceAlertSent(data, booking.id);
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + student.name + '</b>' +
+      '<small>' + sessionLabel(session) + ' · ' + booking.ref + '</small></div>' +
+      '<div class="row-side">' +
+      (sent ? '<span class="badge badge-ok">اتبلغ</span>' : '<span class="badge badge-due">لسه</span>') +
+      '<button class="wa-btn" type="button" data-absence-alert="' + booking.id + '">إبلاغ ولي الأمر</button>' +
+      '</div>' +
+      '</div>';
+  }).join('');
+
   const recent = recentLog(data, 12);
 
   const logRows = recent.map(function (entry) {
@@ -113,6 +129,10 @@ function renderToday() {
     '<div class="block-title">حجوزات النهاردة <small>' + todays.length + ' حجز</small>' +
     '<button class="small-btn" id="export-bookings" type="button">تصدير CSV</button></div>' +
     (todays.length ? '<div class="panel">' + bookingRows + '</div>' : emptyPanel('مفيش حجوزات جديدة النهاردة لحد الآن.')) +
+    (absences.length
+      ? '<div class="block-title">غياب النهاردة <small>' + absences.length + ' طالب · بلّغ ولي الأمر في نفس اليوم</small></div>' +
+        '<div class="panel">' + absenceRows + '</div>'
+      : '') +
     (todaySessions.length
       ? '<div class="block-title">حصص النهاردة <small>' + formatDay(weekday) + '</small></div><div class="panel">' + sessionRows + '</div>'
       : '') +
@@ -128,6 +148,24 @@ function renderToday() {
     stalledSection() +
     reportsSection() +
     settingsSection();
+
+  byId('view-today').querySelectorAll('[data-absence-alert]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      guardButton(button, function () {
+        const booking = data.bookings.find(function (item) { return item.id === button.dataset.absenceAlert; });
+
+        if (!booking) {
+          return;
+        }
+
+        const student = findStudent(data, booking.studentId);
+        window.open(whatsappLink(student.phone, absenceMessage(data, booking)), '_blank');
+        logAbsenceAlert(data, booking);
+        renderToday();
+        showToast('اتفتحت رسالة الواتساب واتسجل التنبيه');
+      });
+    });
+  });
 
   byId('export-bookings').addEventListener('click', function () {
     guardButton(byId('export-bookings'), exportBookings);
