@@ -1442,6 +1442,19 @@ html.high-contrast .att-tools .small-btn.is-active {
   color: #fff;
 }
 
+.session-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.session-filters select,
+.session-filters input {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
 /* ---------- شاشات الموبايل ----------
    الشريط اللي فوق فيه أزرار كتير (ليلي، الموقع، عرض سعر، الجدول، الإحالات)
    وكان بيمدّ الصفحة أفقياً على أي شاشة أعرض من 360. الأزرار بقت بتنزل سطر تاني. */
