@@ -2004,4 +2004,53 @@ function findStudentByCode(data, code) {
 
 function formatDay(day) {
   return WEEK_DAYS[day];
-            }
+}
+
+/* ---------------- سجل أخطاء المتصفح ----------------
+   Any script error on any page lands here, so a broken screen on a phone can be
+   reported with the actual message instead of "مش شغال". Kept to the last 20. */
+
+const ERROR_KEY = 'nokhba_errors_v1';
+const ERROR_LIMIT = 20;
+
+function logClientError(message, where) {
+  try {
+    const list = JSON.parse(localStorage.getItem(ERROR_KEY) || '[]');
+    const page = (location.pathname.split('/').pop() || 'index.html');
+    list.unshift({
+      at: new Date().toISOString(),
+      message: String(message || 'خطأ من غير رسالة').slice(0, 300),
+      where: String(where || '').slice(0, 160),
+      page: page
+    });
+    localStorage.setItem(ERROR_KEY, JSON.stringify(list.slice(0, ERROR_LIMIT)));
+  } catch (error) {
+    /* التخزين ممكن يكون مقفول في وضع التصفح الخاص، وساعتها مفيش حاجة نعملها */
+  }
+}
+
+function clientErrors() {
+  try {
+    return JSON.parse(localStorage.getItem(ERROR_KEY) || '[]');
+  } catch (error) {
+    return [];
+  }
+}
+
+function clearClientErrors() {
+  try {
+    localStorage.removeItem(ERROR_KEY);
+  } catch (error) {
+    /* نفس السبب فوق */
+  }
+}
+
+window.addEventListener('error', function (event) {
+  const where = (event.filename || '').split('/').pop() + (event.lineno ? ':' + event.lineno : '');
+  logClientError(event.message, where);
+});
+
+window.addEventListener('unhandledrejection', function (event) {
+  const reason = event.reason;
+  logClientError(reason && reason.message ? reason.message : reason, 'promise');
+});
