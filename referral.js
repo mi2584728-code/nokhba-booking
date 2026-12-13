@@ -47,6 +47,62 @@ function sortedStudents() {
   });
 }
 
+/* تقرير: مين بيجيب طلبة، وكام إحالة، وكوبون لكل واحد منهم. */
+function renderReport() {
+  const host = byId('ref-report');
+
+  if (!host) return;
+
+  const people = {};
+
+  (data.referrals || []).forEach(function (row) {
+    const line = people[row.referrerId] || { count: 0, paid: 0 };
+    line.count += 1;
+    if (row.paid) line.paid += 1;
+    people[row.referrerId] = line;
+  });
+
+  const ids = Object.keys(people).sort(function (a, b) {
+    return people[b].count - people[a].count;
+  });
+
+  if (!ids.length) {
+    host.innerHTML = '<p class="ref-hint">مفيش إحالات مسجلة لسه.</p>';
+    return;
+  }
+
+  const rows = ids.map(function (id) {
+    const student = studentById(id);
+    const line = people[id];
+    const coupon = (data.discounts || []).find(function (item) {
+      return item.ownerStudentId === id;
+    });
+
+    return '<div class="ref-row">' +
+      '<div class="ref-main"><b>' + esc(student ? student.name : 'طالب محذوف') + '</b>' +
+      '<small>' + line.count + ' إحالة · ' + line.paid + ' اتصرف خصمها</small></div>' +
+      '<div class="ref-side">' +
+      (coupon
+        ? '<span class="code-line">' + esc(coupon.code) + '</span>'
+        : '<button class="ref-btn ghost" data-coupon="' + id + '" type="button">كوبون</button>') +
+      '</div></div>';
+  }).join('');
+
+  host.innerHTML = rows;
+
+  Array.prototype.forEach.call(host.querySelectorAll('[data-coupon]'), function (button) {
+    button.addEventListener('click', function () {
+      const student = studentById(button.getAttribute('data-coupon'));
+
+      if (!student) return;
+
+      const code = issueStudentCoupon(data, student, 10);
+      renderReport();
+      toast('الكوبون: ' + code + ' — خصم ١٠٪ لمرة واحدة');
+    });
+  });
+}
+
 function renderStats() {
   const list = data.referrals;
   const people = {};
@@ -168,6 +224,7 @@ function register() {
   byId('ref-referrer').value = '';
   byId('ref-friend').value = '';
   renderStats();
+  renderReport();
   renderList();
   toast('اتسجلت الإحالة');
 }
@@ -186,6 +243,7 @@ function togglePaid(id) {
     nameOf(row.referrerId) + ' (' + nameOf(row.referredId) + ')');
 
   renderStats();
+  renderReport();
   renderList();
 }
 
@@ -199,6 +257,7 @@ function removeReferral(id) {
   data.referrals = data.referrals.filter(function (item) { return item.id !== id; });
   logAction(data, 'referral', 'حذف إحالة: ' + nameOf(row.referrerId) + ' ← ' + nameOf(row.referredId));
   renderStats();
+  renderReport();
   renderList();
 }
 
@@ -266,6 +325,7 @@ function start() {
   byId('ref-date').value = todayKey();
   fillSelects();
   renderStats();
+  renderReport();
   renderList();
   renderCodes();
 
