@@ -906,6 +906,55 @@ function duplicatePhones(data) {
   });
 }
 
+/* Moves everything from one student record into another, then drops the empty one. */
+function mergeStudents(data, keepId, dropId) {
+  if (keepId === dropId) {
+    return null;
+  }
+
+  const keep = findStudent(data, keepId);
+  const drop = findStudent(data, dropId);
+
+  if (!keep || !drop) {
+    return null;
+  }
+
+  data.bookings.forEach(function (booking) {
+    if (booking.studentId === dropId) {
+      booking.studentId = keepId;
+    }
+  });
+
+  (data.receipts || []).forEach(function (receipt) {
+    if (receipt.studentId === dropId) {
+      receipt.studentId = keepId;
+    }
+  });
+
+  (data.purchases || []).forEach(function (purchase) {
+    if (purchase.studentId === dropId) {
+      purchase.studentId = keepId;
+    }
+  });
+
+  (data.attempts || []).forEach(function (attempt) {
+    if (attempt.studentId === dropId) {
+      attempt.studentId = keepId;
+    }
+  });
+
+  keep.notes = (keep.notes || []).concat(drop.notes || []);
+  keep.mergedFrom = (keep.mergedFrom || []).concat([{ id: dropId, name: drop.name, at: new Date().toISOString() }]);
+
+  data.students = data.students.filter(function (student) {
+    return student.id !== dropId;
+  });
+
+  logAction(data, 'student', 'دمج ' + drop.name + ' في ' + keep.name);
+  saveStore(data);
+  return keep;
+}
+
 function updateStudentDetails(data, studentId, form) {
   const student = findStudent(data, studentId);
 
@@ -1875,4 +1924,4 @@ function findStudentByCode(data, code) {
 
 function formatDay(day) {
   return WEEK_DAYS[day];
-        }
+     }
