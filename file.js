@@ -104,6 +104,8 @@ function render() {
     '<h3 class="report-sub">الملاحظات</h3>' + noteList +
     quickForm(balance) +
 
+    moveForm(bookings) +
+
     '<footer class="report-foot">' +
     '<span>صدر في ' + shortDay(todayKey()) + '</span>' +
     '<span>' + data.centre.name + ' · ' + data.centre.phone + '</span>' +
@@ -171,6 +173,68 @@ function quickNote(text, isError) {
   box.style.color = isError ? '#8a1c12' : '#0f4c46';
 }
 
+/* نقل حجز لحصة تانية: المدفوع بيفضل زي ما هو، والسعر بيتبع الحصة الجديدة. */
+function moveForm(bookings) {
+  const open = bookings.filter(function (booking) {
+    return !booking.cancelled;
+  });
+
+  if (!open.length) return '';
+
+  const bookingOptions = open.map(function (booking) {
+    const session = findSession(data, booking.sessionId) || {};
+
+    return '<option value="' + booking.id + '">' + (booking.ref || '') + ' — ' +
+      (session.subject || '') + ' (' + (session.grade || '') + ')</option>';
+  }).join('');
+
+  const sessionOptions = data.sessions.filter(function (session) {
+    return seatsLeft(data, session.id) > 0;
+  }).map(function (session) {
+    return '<option value="' + session.id + '">' + session.subject + ' — ' + session.grade +
+      ' · ' + session.teacher + '</option>';
+  }).join('');
+
+  return '<section class="quick-pay no-print">' +
+    '<h3 class="report-sub">نقل حجز لحصة تانية</h3>' +
+    '<label>الحجز<select class="text-input" id="mv-booking">' + bookingOptions + '</select></label>' +
+    '<label>الحصة الجديدة<select class="text-input" id="mv-session">' + sessionOptions + '</select></label>' +
+    '<button id="mv-save" type="button">انقل الحجز</button>' +
+    '<p class="login-note" id="mv-msg" hidden></p>' +
+    '</section>';
+}
+
+function moveNote(text, isError) {
+  const box = byId('mv-msg');
+
+  if (!box) return;
+
+  box.innerHTML = text;
+  box.hidden = false;
+  box.style.background = isError ? '#fdecea' : '#e8f5f0';
+  box.style.color = isError ? '#8a1c12' : '#0f4c46';
+}
+
+function saveMove() {
+  const result = moveBooking(data, byId('mv-booking').value, byId('mv-session').value);
+
+  if (result.error) {
+    moveNote(result.error, true);
+    return;
+  }
+
+  render();
+
+  const diff = result.difference === 0
+    ? 'نفس السعر.'
+    : result.difference > 0
+      ? 'الفرق ' + money(result.difference) + ' زيادة على الطالب.'
+      : 'الفرق ' + money(Math.abs(result.difference)) + ' أقل للطالب.';
+
+  moveNote('اتنقل الحجز من ' + (result.from.subject || '') + ' لـ ' + (result.to.subject || '') +
+    '. ' + diff + ' المتبقي الكلي: ' + money(result.due) + '.', false);
+}
+
 function start() {
   if (!student) {
     byId('file').innerHTML = '<div class="empty">الطالب مش موجود. افتح الملف من صفحة الطالب في لوحة الإدارة.</div>';
@@ -187,6 +251,12 @@ function start() {
 
   if (quickButton) {
     quickButton.addEventListener('click', saveQuickReceipt);
+  }
+
+  const moveButton = byId('mv-save');
+
+  if (moveButton) {
+    moveButton.addEventListener('click', saveMove);
   }
 }
 
