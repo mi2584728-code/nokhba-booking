@@ -2454,3 +2454,16 @@ window.addEventListener('unhandledrejection', function (event) {
   const reason = event.reason;
   logClientError(reason && reason.message ? reason.message : reason, 'promise');
 });
+
+/* لون العلامة اللي بيتحفظ في الإعدادات، بيتطبق على كل صفحة. */
+function applyBrandColour(data) {
+  const colour = data && data.centre && data.centre.color;
+
+  if (!colour) return;
+
+  document.documentElement.style.setProperty('--brand', colour);
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  applyBrandColour(loadStore());
+});
