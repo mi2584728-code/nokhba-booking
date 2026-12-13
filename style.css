@@ -896,3 +896,19 @@ button {
   background: #14301f;
   color: #6fdc9f;
 }
+
+/* ---------- شاشات ٣٢٠ بكسل ---------- */
+@media (max-width: 360px) {
+  .topbar {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .topbar-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .brand {
+    font-size: 15px;
+  }
+}
