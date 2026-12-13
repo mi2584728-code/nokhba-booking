@@ -19,7 +19,12 @@
 
   function geometry(sheet) {
     var spec = (sheet.getAttribute('data-print-page') || 'A4 14').split(/[\s:]+/);
-    var size = SIZES[(spec[0] || 'A4').toUpperCase()] || SIZES.A4;
+    var key = (spec[0] || 'A4').toUpperCase();
+    var size = SIZES[key];
+
+    /* ورق مستمر (طابعة حرارية): مفيش صفحات ثابتة، فالتقسيم بيتوقف وCSS بيتصرف. */
+    if (!size) return null;
+
     var margin = spec[1] ? parseFloat(spec[1]) : 14;
     return { w: size[0], h: size[1], m: margin };
   }
@@ -347,6 +352,10 @@
       timer = null;
       var mine = ++token;
       var g = geometry(sheet);
+      if (!g) {
+        clear();
+        return;
+      }
       var width = Math.round((g.w - g.m * 2) * MM);
       var pageH = Math.round((g.h - g.m * 2) * MM) - 8;
       var bodyH = pageH - FOOT_H;
@@ -397,6 +406,8 @@
     }
 
     refresh();
+
+    window.printPagesRefresh = refresh;
 
     /* Reports re-render in place (a month switch, a filter), so the pages are
        rebuilt whenever the sheet changes. */
