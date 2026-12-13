@@ -941,8 +941,12 @@ function dataQuality(data) {
   data.students.forEach(function (student) {
     const problems = [];
 
-    if (!student.phone || student.phone.replace(/[^0-9]/g, '').length < 10) {
+    const digits = String(student.phone || '').replace(/[^0-9]/g, '');
+
+    if (!digits || digits.length < 10) {
       problems.push('موبايل ناقص');
+    } else if (!/^01[0-9]{9}$/.test(digits)) {
+      problems.push('صيغة الرقم مش مصرية');
     }
 
     if (!student.grade) {
@@ -2000,4 +2004,4 @@ function findStudentByCode(data, code) {
 
 function formatDay(day) {
   return WEEK_DAYS[day];
-                                 }
+            }
