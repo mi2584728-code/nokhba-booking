@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تقرير الانتظام | مركز النخبة التعليمي</title>
+  <meta name="theme-color" content="#0f4c46" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f4c46'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Tahoma' fill='white' text-anchor='middle'%3E%D9%86%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="report.css?v=60" />
+  <style>
+    .ar-bar { height: 6px; border-radius: 999px; background: #e8eef2; overflow: hidden; margin-top: 6px; }
+    .ar-bar span { display: block; height: 100%; background: #0f4c46; }
+    .ar-bar span.low { background: #c0392b; }
+    .ar-bar span.mid { background: #b7791f; }
+    @media (max-width: 420px) {
+      .toolbar { flex-wrap: wrap; row-gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <a href="admin.html">← رجوع للوحة الإدارة</a>
+    <button id="ar-print" type="button">طباعة / حفظ PDF</button>
+    <button id="ar-export" type="button">تصدير CSV</button>
+  </div>
+
+  <main class="sheet" id="ar-report"></main>
+
+  <script src="store.js?v=60"></script>
+  <script src="csv.js?v=60"></script>
+  <script src="attendance-report.js?v=1"></script>
+</body>
+</html>
