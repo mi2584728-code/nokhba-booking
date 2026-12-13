@@ -277,6 +277,33 @@ function substitutesTable(monthKey) {
     '<p class="summary">إجمالي أجر البدلاء: <b>' + money(total) + '</b></p>';
 }
 
+/* Teacher rating averages for the month. */
+function ratingsTable(monthKey) {
+  const teachers = data.teachers || [];
+  const rows = teachers.map(function (teacher) {
+    return {
+      name: teacher.name,
+      month: teacherAverage(data, teacher.name, monthKey),
+      all: teacherAverage(data, teacher.name),
+      count: teacherRatings(data, teacher.name, monthKey).length
+    };
+  }).filter(function (row) { return row.count > 0; });
+
+  if (!rows.length) {
+    return '<div class="empty">مفيش تقييمات مدرسين في الشهر ده.</div>';
+  }
+
+  return '<table><thead><tr><th>المدرس</th><th>تقييم الشهر</th><th>المتوسط العام</th><th>عدد التقييمات</th></tr></thead><tbody>' +
+    rows.map(function (row) {
+      return '<tr>' +
+        '<td data-label="المدرس">' + row.name + '</td>' +
+        '<td data-label="الشهر">' + (row.month === null ? '—' : row.month + ' / 5') + '</td>' +
+        '<td data-label="العام">' + (row.all === null ? '—' : row.all + ' / 5') + '</td>' +
+        '<td data-label="العدد">' + row.count + '</td>' +
+        '</tr>';
+    }).join('') + '</tbody></table>';
+}
+
 function render(monthKey) {
   const summary = centreMonthSummary(data, monthKey);
   const attendanceRows = studentAttendance(monthKey);
@@ -325,6 +352,7 @@ function render(monthKey) {
         attendanceRows.map(studentAttendanceRow).join('') + '</tbody></table>'
       : '<div class="empty">مفيش حجوزات في الشهر ده.</div>') +
     '<h3 class="report-sub">الحضور والنتايج والواجب</h3>' + relationsTable(monthKey) +
+    '<h3 class="report-sub">تقييم المدرسين</h3>' + ratingsTable(monthKey) +
     '<h3 class="report-sub">المدرسين البدلاء</h3>' + substitutesTable(monthKey) +
     '<h3 class="report-sub">التحصيل اليومي</h3>' + dailyRevenue(monthKey) +
     '<h3 class="report-sub">الطلبة الجدد في الشهر</h3>' + newStudentsTable(monthKey) +
