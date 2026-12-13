@@ -949,3 +949,46 @@ body.thermal .receipt-sheet .report-foot {
   padding: 12px;
   font-size: 13px;
 }
+
+/* إعدادات المركز. */
+.settings-grid {
+  display: grid;
+  gap: 12px;
+  padding: 4px 0 10px;
+}
+
+.settings-grid label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #33475b;
+}
+
+.settings-grid .text-input,
+table .text-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #d3dde4;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.settings-grid input[type="color"] {
+  height: 44px;
+  padding: 4px;
+}
+
+.mini-remove {
+  background: #fdecea;
+  color: #8a1c12;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
