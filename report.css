@@ -460,15 +460,6 @@ tbody tr:last-child td {
 
 /* Page numbers and a repeated heading when the report runs over more than one page. */
 @media print {
-  .report-foot::after {
-    content: "صفحة " counter(page) " من " counter(pages);
-    display: block;
-    text-align: center;
-    font-size: 10px;
-    color: #6b7a86;
-    margin-top: 6px;
-  }
-
   table {
     break-inside: auto;
   }
@@ -542,4 +533,118 @@ tbody tr:last-child td {
 .bar-col small {
   font-size: 9px;
   color: #6b7a86;
+}
+
+/* The receipt is a print artifact, so it is tightened everywhere, not only when printing. */
+/* A receipt has to fit on a single A5 page, so print it tighter than the reports. */
+  .receipt-sheet {
+    max-width: none;
+  }
+  .receipt-sheet .report-head {
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+  }
+  .receipt-sheet .receipt-amount {
+    padding: 8px 12px;
+    margin: 8px 0;
+    border-radius: 10px;
+  }
+  .receipt-sheet .receipt-amount strong {
+    font-size: 24px;
+  }
+  .receipt-sheet .receipt-rows {
+    gap: 5px;
+    margin: 8px 0;
+  }
+  .receipt-sheet .receipt-row {
+    padding-bottom: 4px;
+    font-size: 12px;
+  }
+  .receipt-sheet .summary {
+    font-size: 11px;
+    margin: 6px 0;
+  }
+  .receipt-sheet .receipt-qr {
+    margin: 6px 0 2px;
+  }
+  .receipt-sheet .receipt-qr canvas {
+    width: 62px;
+    height: 62px;
+  }
+  .receipt-sheet .sign-line {
+    margin-top: 12px;
+    padding-top: 6px;
+  }
+
+/* ---------- print pagination (print.js) ---------- */
+.print-pages {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  font-size: 12.5px;
+  background: #fff;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.print-page {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+}
+.print-page-body {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.print-foot {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  height: 26px;
+  margin: 0;
+  padding-top: 6px;
+  text-align: center;
+  font-size: 10px;
+  color: #6b7a86;
+  border-top: 1px solid var(--line);
+}
+.print-cont {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: #6b7a86;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+}
+
+@media print {
+  body.is-paged .sheet {
+    display: none !important;
+  }
+  body.is-paged .print-pages {
+    display: block !important;
+    position: static !important;
+    left: auto !important;
+    visibility: visible !important;
+    width: auto !important;
+  }
+  .print-page {
+    break-after: page;
+    page-break-after: always;
+  }
+  .print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  .print-page table {
+    width: 100%;
+  }
 }
