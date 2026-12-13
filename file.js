@@ -102,6 +102,7 @@ function render() {
     '<h3 class="report-sub">المدفوعات والإيصالات</h3>' + receiptRows +
     '<h3 class="report-sub">الاختبارات' + (average === null ? '' : ' · متوسط ' + average + '%') + '</h3>' + quizRows +
     '<h3 class="report-sub">الملاحظات</h3>' + noteList +
+    quickForm(balance) +
 
     '<footer class="report-foot">' +
     '<span>صدر في ' + shortDay(todayKey()) + '</span>' +
@@ -110,6 +111,64 @@ function render() {
 
   byId('back-link').href = 'admin.html?student=' + encodeURIComponent(student.id);
   byId('week-link').href = 'weekly.html?student=' + encodeURIComponent(student.id);
+}
+
+/* سند استلام سريع: مبلغ وملاحظة، ويتسجل إيصال برقمه على طول. */
+function quickForm(balance) {
+  const due = Math.max(Math.round(balance.due), 0);
+
+  return '<section class="quick-pay no-print">' +
+    '<h3 class="report-sub">سند استلام سريع</h3>' +
+    '<label>المبلغ<input class="text-input" id="qp-amount" type="number" min="1" step="1" value="' + due + '" /></label>' +
+    '<label>ملاحظة<input class="text-input" id="qp-note" value="دفعة" /></label>' +
+    '<button id="qp-save" type="button">سجّل الدفعة واطبع السند</button>' +
+    '<p class="login-note" id="qp-msg" hidden></p>' +
+    '</section>';
+}
+
+function saveQuickReceipt() {
+  const amount = Math.round(Number(byId('qp-amount').value) || 0);
+  const balance = studentBalance(data, student.id);
+
+  if (amount <= 0) {
+    quickNote('اكتب مبلغ أكبر من صفر.', true);
+    return;
+  }
+
+  if (amount > Math.round(balance.due)) {
+    quickNote('المبلغ أكبر من المتبقي (' + money(balance.due) + ').', true);
+    return;
+  }
+
+  const applied = applyPayment(data, student.id, amount);
+
+  if (applied <= 0) {
+    quickNote('مفيش مستحقات على الطالب تتسدد.', true);
+    return;
+  }
+
+  const row = addReceipt(data, {
+    studentId: student.id,
+    amount: applied,
+    dueAfter: Math.round(balance.due) - applied,
+    note: byId('qp-note').value.trim() || 'دفعة',
+    at: todayKey()
+  });
+
+  render();
+  quickNote('اتسجل سند رقم ' + row.no + ' بمبلغ ' + money(applied) +
+    '. افتحه من <a href="receipt.html?no=' + encodeURIComponent(row.no) + '">هنا</a> للطباعة.', false);
+}
+
+function quickNote(text, isError) {
+  const box = byId('qp-msg');
+
+  if (!box) return;
+
+  box.innerHTML = text;
+  box.hidden = false;
+  box.style.background = isError ? '#fdecea' : '#e8f5f0';
+  box.style.color = isError ? '#8a1c12' : '#0f4c46';
 }
 
 function start() {
@@ -123,6 +182,12 @@ function start() {
   byId('print-file').addEventListener('click', function () {
     window.print();
   });
+
+  const quickButton = byId('qp-save');
+
+  if (quickButton) {
+    quickButton.addEventListener('click', saveQuickReceipt);
+  }
 }
 
 start();
