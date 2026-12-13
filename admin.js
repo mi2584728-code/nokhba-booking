@@ -363,6 +363,71 @@ function renderStudentList() {
   });
 }
 
+/* One step back on the sensitive screens: the state before the last change. */
+const UNDO_KEY = 'nokhba_undo';
+
+function rememberUndo(label) {
+  try {
+    sessionStorage.setItem(UNDO_KEY, JSON.stringify({ label: label, at: Date.now(), data: data }));
+  } catch (error) {
+    /* storage full: undo is a convenience, not a promise */
+  }
+}
+
+function undoLabel() {
+  try {
+    const raw = sessionStorage.getItem(UNDO_KEY);
+    return raw ? JSON.parse(raw).label : '';
+  } catch (error) {
+    return '';
+  }
+}
+
+function undoLast() {
+  try {
+    const raw = sessionStorage.getItem(UNDO_KEY);
+
+    if (!raw) {
+      showToast('مفيش تعديل ترجع له');
+      return;
+    }
+
+    const snapshot = JSON.parse(raw);
+
+    if (!window.confirm('هيتم إرجاع البيانات لحالة ما قبل: ' + snapshot.label + '. تكمل؟')) {
+      return;
+    }
+
+    data = snapshot.data;
+    saveStore(data);
+    sessionStorage.removeItem(UNDO_KEY);
+    switchView(activeView);
+    showToast('اترجعت الحالة السابقة');
+  } catch (error) {
+    showToast('مش قادر أرجع التعديل');
+  }
+}
+
+function undoButton() {
+  const label = undoLabel();
+
+  if (!label) {
+    return '';
+  }
+
+  return '<button class="small-btn" id="undo-last" type="button">إرجاع: ' + label + '</button>';
+}
+
+function bindUndo() {
+  const button = byId('undo-last');
+
+  if (button) {
+    button.addEventListener('click', function () {
+      guardButton(button, undoLast);
+    });
+  }
+}
+
 /* A closed day asks before anything backdated gets written. */
 function dayIsOpen(action) {
   const closed = dayCloseOf(data, todayKey());
@@ -510,6 +575,7 @@ function renderStudents() {
     '<a class="small-btn" href="gate.html">كشك الاستقبال</a></div>' +
     '<input id="import-file" type="file" accept=".csv,text/csv" hidden />' +
     qualitySection() +
+    (showArchived ? archivedStudentsBlock() : '') +
     '<div id="student-list"></div>';
 
   renderStudentList();
@@ -525,6 +591,16 @@ function renderStudents() {
   });
 
   bindQuality();
+
+  byId('view-students').querySelectorAll('[data-unarchive]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      guardButton(button, function () {
+        setStudentArchived(data, button.dataset.unarchive, false);
+        renderStudents();
+        showToast('رجع الطالب للنشطين');
+      });
+    });
+  });
 
   let timer = null;
 
@@ -1003,6 +1079,24 @@ function archivedSessions() {
   return data.sessions.filter(function (session) { return session.archived === true; });
 }
 
+function archivedStudentsBlock() {
+  const rows = data.students.filter(function (student) { return student.archived; });
+
+  if (!rows.length) {
+    return '';
+  }
+
+  return '<div class="block-title">طلبة مؤرشفين <small>' + rows.length + '</small></div>' +
+    '<div class="panel">' + rows.map(function (student) {
+      const balance = studentBalance(data, student.id);
+      return '<div class="row">' +
+        '<div class="row-main"><b>' + student.name + '</b><small>' + student.grade + ' · ' +
+        bookingsOfStudent(data, student.id).length + ' حجز · مدفوع ' + money(balance.paid) + '</small></div>' +
+        '<div class="row-side"><button class="small-btn" type="button" data-unarchive="' + student.id + '">استرجاع</button></div>' +
+        '</div>';
+    }).join('') + '</div>';
+}
+
 function archivedBlock() {
   const rows = archivedSessions();
 
@@ -1330,6 +1424,8 @@ function renderAttendance() {
       return;
     }
 
+    rememberUndo('تسجيل حضور جماعي');
+
     pending.forEach(function (booking) {
       setAttendance(data, booking.id, true);
     });
@@ -1519,7 +1615,8 @@ function renderMoney() {
     '<a class="small-btn" href="compare.html">مقارنة شهرين</a>' +
     '<a class="small-btn" href="manager.html">ملخص الأسبوع</a>' +
     '<button class="small-btn" id="export-money" type="button">تصدير CSV</button>' +
-    '<button class="small-btn" id="export-receipts" type="button">إيصالات للمحاسب</button></div>' +
+    '<button class="small-btn" id="export-receipts" type="button">إيصالات للمحاسب</button>' +
+    undoButton() + '</div>' +
     (debtors.length ? '<div class="panel">' + rows + '</div>' : emptyPanel('كل الطلاب مسددين.')) +
     '<div class="block-title">مصروفات الشهر <small>' + money(monthSpent) + '</small></div>' +
     '<form class="expense-form" id="expense-form">' +
@@ -1539,6 +1636,7 @@ function renderMoney() {
   });
 
   bindDayClose();
+  bindUndo();
 
   byId('expense-form').addEventListener('submit', function (event) {
     event.preventDefault();
@@ -1582,6 +1680,8 @@ function renderMoney() {
         const student = findStudent(data, button.dataset.collect);
         const balance = studentBalance(data, student.id);
         const amount = Math.max(balance.due, 0);
+
+        rememberUndo('تحصيل ' + money(amount));
         const summary = 'هتحصل ' + money(amount) + ' من ' + student.name + '\n' +
           'إجمالي مستحق ' + money(balance.charged) + ' · مدفوع ' + money(balance.paid) + '\n' +
           'بعد التحصيل المتبقي: ' + money(Math.max(balance.due - amount, 0)) + '\n\nتأكيد؟';
