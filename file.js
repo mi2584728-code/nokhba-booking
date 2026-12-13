@@ -105,6 +105,7 @@ function render() {
     quickForm(balance) +
 
     moveForm(bookings) +
+    makeupForm() +
 
     '<footer class="report-foot">' +
     '<span>صدر في ' + shortDay(todayKey()) + '</span>' +
@@ -235,6 +236,60 @@ function saveMove() {
     '. ' + diff + ' المتبقي الكلي: ' + money(result.due) + '.', false);
 }
 
+/* تعويض غياب: الرصيد المتاح بصلاحيته، وتحويله لحصة في يوم تاني. */
+function makeupForm() {
+  const credits = makeupAvailable(data, student.id);
+
+  if (!credits.length) {
+    return '';
+  }
+
+  const list = credits.map(function (item) {
+    return '<li>رصيد من ' + item.row.earnedAt + ' · صالح لحد ' + item.expiry + '</li>';
+  }).join('');
+
+  const sessionOptions = data.sessions.filter(function (session) {
+    return seatsLeft(data, session.id) > 0;
+  }).map(function (session) {
+    return '<option value="' + session.id + '">' + session.subject + ' — ' + session.grade +
+      ' · ' + session.teacher + '</option>';
+  }).join('');
+
+  return '<section class="quick-pay no-print">' +
+    '<h3 class="report-sub">تعويض غياب (' + credits.length + ' متاح)</h3>' +
+    '<ul class="makeup-list">' + list + '</ul>' +
+    '<label>الحصة البديلة<select class="text-input" id="mk-session">' + sessionOptions + '</select></label>' +
+    '<button id="mk-save" type="button">احجز التعويض</button>' +
+    '</section>';
+}
+
+function makeupNote(text, isError) {
+  const box = byId('mk-msg');
+
+  if (!box) return;
+
+  box.textContent = text;
+  box.hidden = false;
+  box.style.margin = '0 0 14px';
+  box.style.background = isError ? '#fdecea' : '#e8f5f0';
+  box.style.color = isError ? '#8a1c12' : '#0f4c46';
+}
+
+function saveMakeup() {
+  const result = useMakeupCredit(data, student.id, byId('mk-session').value);
+
+  if (result.error) {
+    makeupNote(result.error, true);
+    return;
+  }
+
+  const session = findSession(data, result.booking.sessionId) || {};
+
+  render();
+  makeupNote('اتحجز التعويض برقم ' + (result.booking.ref || '') + ' في ' +
+    (session.subject || '') + '.', false);
+}
+
 function start() {
   if (!student) {
     byId('file').innerHTML = '<div class="empty">الطالب مش موجود. افتح الملف من صفحة الطالب في لوحة الإدارة.</div>';
@@ -257,6 +312,12 @@ function start() {
 
   if (moveButton) {
     moveButton.addEventListener('click', saveMove);
+  }
+
+  const makeupButton = byId('mk-save');
+
+  if (makeupButton) {
+    makeupButton.addEventListener('click', saveMakeup);
   }
 }
 
