@@ -120,6 +120,7 @@ function renderToday() {
       ? '<div class="block-title">سجل العمليات <small>آخر ' + recent.length + '</small></div><div class="panel log-list">' + logRows + '</div>'
       : '') +
     backupBanner() +
+    lateBanner() +
     requestsSection() +
     eventsSection() +
     complaintsSection() +
@@ -890,12 +891,20 @@ function ratingsSection() {
   const rows = teachers.map(function (teacher) {
     const average = teacherAverage(data, teacher.name);
     const month = teacherAverage(data, teacher.name, monthOf(todayKey()));
+    const left = teacher.status === 'left';
 
     return '<div class="row">' +
-      '<div class="row-main"><b>' + teacher.name + '</b><small>' +
+      '<div class="row-main"><b>' + teacher.name + (left ? ' (سابق)' : '') + '</b><small>' +
       (average === null ? 'مفيش تقييمات' : 'المتوسط ' + average + ' من ٥ · الشهر ده ' + (month === null ? '—' : month)) +
+      (teacher.adminNote ? ' · ' + teacher.adminNote : '') +
+      (teacher.devPlan ? ' · خطة: ' + teacher.devPlan : '') +
       '</small></div>' +
-      '<div class="row-side"><span class="badge badge-neutral">' + teacherRatings(data, teacher.name).length + ' تقييم</span></div>' +
+      '<div class="row-side">' +
+      '<span class="badge badge-neutral">' + teacherRatings(data, teacher.name).length + ' تقييم</span>' +
+      '<button class="small-btn" type="button" data-teacher-note="' + teacher.name + '">ملاحظة</button>' +
+      '<button class="small-btn" type="button" data-teacher-plan="' + teacher.name + '">خطة</button>' +
+      '<button class="small-btn" type="button" data-teacher-status="' + teacher.name + '">' + (left ? 'رجّعه' : 'خروج') + '</button>' +
+      '</div>' +
       '</div>';
   }).join('');
 
@@ -914,6 +923,58 @@ function ratingsSection() {
 }
 
 function bindRatings() {
+  byId('view-sessions').querySelectorAll('[data-teacher-note]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const teacher = (data.teachers || []).find(function (row) { return row.name === button.dataset.teacherNote; });
+      const note = window.prompt('ملاحظة إدارية على ' + button.dataset.teacherNote + ':', teacher && teacher.adminNote ? teacher.adminNote : '');
+
+      if (note === null) {
+        return;
+      }
+
+      guardButton(button, function () {
+        setTeacherNote(data, button.dataset.teacherNote, note);
+        renderSessions();
+        showToast('اتحفظت الملاحظة');
+      });
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-teacher-plan]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const teacher = (data.teachers || []).find(function (row) { return row.name === button.dataset.teacherPlan; });
+      const plan = window.prompt('خطة تطوير ' + button.dataset.teacherPlan + ' (نقاط قصيرة):', teacher && teacher.devPlan ? teacher.devPlan : '');
+
+      if (plan === null) {
+        return;
+      }
+
+      guardButton(button, function () {
+        setTeacherPlan(data, button.dataset.teacherPlan, plan);
+        renderSessions();
+        showToast('اتحفظت الخطة');
+      });
+    });
+  });
+
+  byId('view-sessions').querySelectorAll('[data-teacher-status]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const teacher = (data.teachers || []).find(function (row) { return row.name === button.dataset.teacherStatus; });
+      const leaving = !teacher || teacher.status !== 'left';
+      const reason = leaving ? window.prompt('سبب خروج ' + button.dataset.teacherStatus + ' (اختياري):', '') : '';
+
+      if (leaving && reason === null) {
+        return;
+      }
+
+      guardButton(button, function () {
+        setTeacherStatus(data, button.dataset.teacherStatus, leaving ? 'left' : 'active', reason);
+        renderSessions();
+        showToast(leaving ? 'اتسجل خروج المدرس' : 'رجع المدرس للنشطين');
+      });
+    });
+  });
+
   byId('rating-add').addEventListener('click', function () {
     guardButton(byId('rating-add'), function () {
       addRating(data, {
@@ -2421,6 +2482,20 @@ function bindLeads() {
 }
 
 /* A quiet reminder when the last backup is old. */
+function lateBanner() {
+  const late = latePayers(data, 3);
+
+  if (!late.length) {
+    return '';
+  }
+
+  return '<div class="panel notice-box">' +
+    '<div class="row-main"><b>' + late.length + ' طالب عليهم ٣ حصص غير مدفوعة أو أكتر</b>' +
+    '<small>' + late.slice(0, 3).map(function (student) { return student.name; }).join(' · ') +
+    ' — افتح «الحسابات» للمتابعة.</small></div>' +
+    '</div>';
+}
+
 function backupBanner() {
   const age = backupAgeDays();
 
