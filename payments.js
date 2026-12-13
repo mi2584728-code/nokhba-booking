@@ -58,3 +58,19 @@ function payMethodTotals(data, monthKeyValue) {
     return row.count > 0;
   });
 }
+
+/* الحد الأدنى للدفعة الجزئية: صفر معناه مفيش حد أدنى. */
+function minPartialPayment(data) {
+  const value = Number(data && data.settings && data.settings.minPartial);
+  return value > 0 ? value : 0;
+}
+
+/* دفعة أقل من المتبقي كله لازم تكون فوق الحد الأدنى، ودفعة المتبقي كله مسموحة دايمًا. */
+function partialAllowed(data, amount, due) {
+  const min = minPartialPayment(data);
+
+  if (!min) return true;
+  if (amount >= due) return true;
+
+  return amount >= min;
+}
