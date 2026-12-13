@@ -89,7 +89,12 @@ function render() {
 
     '<section class="student-block">' +
     '<div><h2>' + student.name + '</h2>' +
-    '<p>' + student.grade + ' · ' + student.phone + '</p></div>' +
+    '<p>' + student.grade + ' · ' + student.phone + '</p>' +
+    (typeof studentExtrasLine === 'function' && studentExtrasLine(student)
+      ? '<p class="extras-line">' + studentExtrasLine(student) + '</p>' : '') +
+    (typeof studentExtras === 'function' && studentExtras(student).needs
+      ? '<p class="extras-needs">احتياج خاص: ' + studentExtras(student).needs + '</p>' : '') +
+    '</div>' +
     '<div class="stat-row">' +
     '<div class="stat"><span>حضر</span><strong>' + present + '</strong></div>' +
     '<div class="stat"><span>غاب</span><strong>' + absent + '</strong></div>' +
