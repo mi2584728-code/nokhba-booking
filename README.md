@@ -66,3 +66,19 @@ sw.js  manifest.webmanifest
 ## In English
 
 A booking and management system for a tutoring centre, in Arabic and right-to-left, built for phones first in plain HTML, CSS and JavaScript with no framework and no build step. Students pick their grade, see each session's teacher, day, price and free seats, and book in four taps with a booking reference and a QR card. The admin side runs attendance, packages, discount codes, a quiz after each session, a loyalty rule (the ninth session free), numbered receipts for every payment, rooms and schedule clashes, and a monthly report for the centre. Each parent gets a printable weekly report with attendance, quiz average, paid and remaining, plus a WhatsApp button with the message already written. Absences are worked out from sessions that ran unmarked. It installs on a phone and opens with no connection. Data lives in the browser (localStorage), so this build is a full demo with sample data; a shared server and database is the next step.
+
+## آخر التحديثات
+
+- **بحث موحد** في الهيدر (طلاب، حصص، أوامر) مع Ctrl+K واختصارات Alt+1..5 للتبويبات.
+- **كشك استقبال** (`gate.html`): تحقق بالكود، المتأخرات، تسجيل الحضور، وسجل آخر الداخلين.
+- **كروت الفصل** (`cards.html`) بمقاس كارت بلاستيك، و**كارت الطالب كصورة PNG** من `card.html`.
+- **ملف الطالب** (`file.html`): كل حاجة عن الطالب في ورقة واحدة للطبع.
+- **كشف حضور أسبوعي** (`sheet.html`) لكل الطلبة في صفحة واحدة، و**مقارنة شهرين** (`compare.html`).
+- **قفل اليوم ومطابقة الكاش**: المتوقع والعُدّ وفرق الصندوق، مع سجل آخر الأقفال.
+- **مصروفات الشهر** وصافي الشهر ونسبة التحصيل ومتوسط قيمة الطالب.
+- **طلبات المدرسين**: المدرس يطلب تأجيل حصة أو يكتب ملاحظة، والإدارة تقبل أو ترفض من الصفحة الرئيسية.
+- **متابعة الاستفسارات** (استفسار ← تجربة ← مشترك) ومصادر الطلبة.
+- **نسخة احتياطية JSON** واسترجاع من ملف، وتنبيه لو النسخة قديمة.
+- **إيصال بالإنجليزي**، ومقاس A5، وQR على الإيصال، وتصدير كل الإيصالات CSV للمحاسب.
+- **صفحات عامة**: أسئلة شائعة (`faq.html`) وسياسة خصوصية (`privacy.html`) بتوضح إن البيانات على الجهاز.
+- **جولة تعريفية** أول مرة، وشاشات فارغة مصممة، ودليل استخدام (`guide.html`).
