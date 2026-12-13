@@ -56,6 +56,7 @@ function render() {
     '<label>حد الرسائل في اليوم<input class="text-input" id="set-limit" type="number" min="1" value="' + dailyMessageLimit(data) + '" /></label>' +
     '<label>حد السماح في التأخير (دقيقة)<input class="text-input" id="set-grace" type="number" min="0" value="' + lateGraceMinutes(data) + '" /></label>' +
     '<label>صلاحية رصيد التعويض (يوم)<input class="text-input" id="set-makeup" type="number" min="1" value="' + makeupValidDays(data) + '" /></label>' +
+    '<label>الحد الأدنى للدفعة الجزئية (ج.م)<input class="text-input" id="set-min-partial" type="number" min="0" value="' + minPartialPayment(data) + '" /></label>' +
     '</section>' +
 
     '<h2 class="month-head">الباقات</h2>' +
@@ -113,6 +114,10 @@ function save() {
   const makeupDays = Math.round(Number(byId('set-makeup').value) || 0);
 
   data.settings.makeupValidDays = makeupDays > 0 ? makeupDays : 30;
+
+  const minPartial = Math.round(Number(byId('set-min-partial').value) || 0);
+
+  data.settings.minPartial = minPartial > 0 ? minPartial : 0;
 
   let badPackages = 0;
 
