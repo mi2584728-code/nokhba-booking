@@ -594,6 +594,26 @@ function start() {
   });
 
   applyLanguage();
+  openLinkedSession();
+}
+
+/* لينك قصير للحصة: index.html?s=<كود الحصة> بيفتح نموذج الحجز بتاعها على طول. */
+function openLinkedSession() {
+  const code = new URLSearchParams(location.search).get('s');
+
+  if (!code) return;
+
+  const button = document.querySelector('[data-quick="' + code + '"]');
+
+  if (!button) return;
+
+  const card = button.closest('.session-card');
+
+  openQuickForm(button);
+
+  if (card) {
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 }
 
 start();
