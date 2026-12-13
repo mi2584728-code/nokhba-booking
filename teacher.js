@@ -79,7 +79,9 @@ function attendancePanel() {
 
     return '<div class="row">' +
       '<div class="avatar">' + student.name.trim().charAt(0) + '</div>' +
-      '<div class="row-main"><b>' + student.name + '</b><small>' + student.phone + ' · ' + attendanceBadge(booking) + '</small></div>' +
+      '<div class="row-main"><b>' + student.name + '</b><small>' + student.phone + ' · ' + attendanceBadge(booking) +
+      (typeof studentExtras === 'function' && studentExtras(student).needs
+        ? ' · احتياج: ' + studentExtras(student).needs : '') + '</small></div>' +
       '<div class="attend-actions">' +
       '<button class="small-btn ' + (booking.attended === true ? 'is-active' : '') + '" type="button" data-present="' + booking.id + '">حاضر</button>' +
       '<button class="small-btn ' + (booking.attended === false ? 'is-absent' : '') + '" type="button" data-absent="' + booking.id + '">غايب</button>' +
