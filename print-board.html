@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لوحة الطباعة السريعة | مركز النخبة التعليمي</title>
+  <meta name="theme-color" content="#0f4c46" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f4c46'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Tahoma' fill='white' text-anchor='middle'%3E%D9%86%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="report.css?v=73" />
+  <style>
+    .pb-wrap { max-width: 900px; margin: 0 auto 24px; padding: 0 12px; }
+    .pb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .pb-top h1 { font-size: 18px; margin: 0; color: #0f4c46; }
+    .pb-top small { display: block; font-size: 12px; color: #64778a; font-weight: 500; }
+    .pb-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pb-tools select { font-family: inherit; font-size: 13px; padding: 6px 10px; border-radius: 10px; border: 1px solid #cfdbe3; background: #fff; color: #0f4c46; }
+    .pb-sheet { background: #fff; border: 1px solid #e3e9ee; border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+    .pb-sheet h2 { font-size: 15px; margin: 0 0 2px; color: #0f4c46; }
+    .pb-meta { font-size: 12px; color: #64778a; margin-bottom: 10px; }
+    .pb-count { float: left; font-size: 11.5px; color: #64778a; }
+    table.pb-table { display: table; width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.pb-table thead { display: table-header-group; }
+    table.pb-table tbody { display: table-row-group; }
+    table.pb-table tr { display: table-row; }
+    table.pb-table th, table.pb-table td { display: table-cell; width: auto; }
+    @media (max-width: 560px) {
+      table.pb-table { font-size: 11.5px; }
+      table.pb-table th, table.pb-table td { padding: 5px 3px; }
+    }
+    table.pb-table th, table.pb-table td { border-bottom: 1px solid #edf1f4; padding: 6px 4px; text-align: right; }
+    table.pb-table th { font-size: 11.5px; color: #64778a; font-weight: 600; }
+    table.pb-table td.pb-box { width: 34px; text-align: center; color: #b9c7d1; }
+    .pb-empty { background: #fff; border: 1px dashed #cfdbe3; border-radius: 16px; padding: 18px; text-align: center; color: #64778a; font-size: 13.5px; }
+    @media print {
+      body { background: #fff; }
+      .pb-top, .print-size-bar, .login-note { display: none !important; }
+      .pb-wrap { max-width: none; padding: 0; margin: 0; }
+      .pb-sheet { border: none; border-radius: 0; padding: 0; margin: 0; page-break-after: always; break-after: page; }
+      .pb-sheet:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="pb-wrap">
+    <div class="pb-top">
+      <div>
+        <h1>لوحة الطباعة السريعة</h1>
+        <small id="pb-range"></small>
+      </div>
+      <div class="pb-tools">
+        <select id="pb-day" aria-label="اختار اليوم"></select>
+        <button class="small-btn" id="pb-print" type="button">طباعة</button>
+      </div>
+    </div>
+    <div id="pb-body"></div>
+    <p class="login-note">كل حصة بتطلع في ورقة لوحدها، وفي كل ورقة مربع جنب اسم كل طالب لعلامة الحضور. الأرقام من البيانات المحفوظة على الجهاز ده (نسخة تجريبية).</p>
+  </div>
+
+  <script src="store.js?v=50"></script>
+  <script src="print-board.js?v=1"></script>
+  <script src="print-size.js?v=1"></script>
+</body>
+</html>
