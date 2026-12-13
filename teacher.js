@@ -88,6 +88,7 @@ function attendancePanel() {
   }).join('') : '<div class="row"><div class="row-main"><small>مفيش طلاب محجوزين في الحصة دي.</small></div></div>';
 
   return '<div class="block-title">حضور ' + session.subject + ' — ' + session.grade +
+    (sessionCancelled(session) ? ' <span style="background:#fdecea;color:#8a1c12;border-radius:999px;padding:2px 8px;font-size:11px">ملغاة</span>' : '') +
     ' <small>حضر ' + present + ' من ' + rows.length + '</small></div>' +
     '<div class="panel">' + list + '</div>';
 }
