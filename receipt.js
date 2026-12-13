@@ -90,6 +90,68 @@ function render() {
   }
 }
 
+
+/* ---------------- طباعة حرارية 80mm ----------------
+   الإيصال العادي A5. الطابعة الحرارية في الكاشير ورقها 80mm مستمر، فبنحوّل
+   الصفحة لورق ضيق من غير تقسيم لصفحات، ونرجع تاني بعد الطباعة. */
+
+function thermalStyle(on) {
+  var style = byId('thermal-page');
+
+  if (!on) {
+    if (style) style.remove();
+    return;
+  }
+
+  /* طول الورقة بيتقاس من الإيصال نفسه: الورق الحراري مستمر، وأي طول زيادة
+     بيتحوّل ورق فاضي في الطابعة. */
+  var sheet = byId('receipt');
+  var px = 0;
+
+  if (sheet && sheet.lastElementChild) {
+    /* من أول الإيصال لآخر سطر، من غير بادينج الشاشة */
+    px = sheet.lastElementChild.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top;
+  }
+
+  var height = px ? Math.ceil(px / (96 / 25.4)) + 4 : 140;
+
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'thermal-page';
+    document.head.appendChild(style);
+  }
+
+  style.textContent = '@media print { @page { size: 80mm ' + height + 'mm; margin: 3mm; } }';
+}
+
+function setThermal(on) {
+  var sheet = byId('receipt');
+
+  if (!sheet) return;
+
+  if (on) {
+    document.body.classList.add('thermal');
+    sheet.setAttribute('data-print-page', 'THERMAL');
+  } else {
+    document.body.classList.remove('thermal');
+    sheet.setAttribute('data-print-page', 'A5 8');
+  }
+
+  thermalStyle(on);
+
+  if (typeof window.printPagesRefresh === 'function') {
+    window.printPagesRefresh();
+  }
+}
+
+window.setThermal = setThermal;
+
+window.addEventListener('afterprint', function () {
+  if (document.body.classList.contains('thermal')) {
+    setThermal(false);
+  }
+});
+
 function start() {
   if (!receipt || !student) {
     byId('receipt').innerHTML = '<div class="empty">الإيصال ده مش موجود. افتحه من صفحة الطالب في لوحة الإدارة.</div>';
@@ -100,6 +162,15 @@ function start() {
   byId('print-receipt').addEventListener('click', function () {
     window.print();
   });
+
+  var thermal = byId('print-thermal');
+
+  if (thermal) {
+    thermal.addEventListener('click', function () {
+      setThermal(true);
+      window.print();
+    });
+  }
 }
 
 start();
