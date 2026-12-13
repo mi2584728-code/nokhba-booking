@@ -1495,7 +1495,8 @@ function renderSessions() {
     return '<div class="row">' +
       '<div class="row-main"><b>' + entry.room.name + '</b>' +
       '<small>' + (entry.sessions.length ? entry.sessions.length + ' حصة · ' + names : 'فاضية') + '</small></div>' +
-      '<div class="row-side"><span class="badge badge-neutral">' + entry.room.capacity + ' مقعد</span></div>' +
+      '<div class="row-side"><span class="badge badge-neutral">' + entry.room.capacity + ' مقعد</span>' +
+      '<a class="small-btn" href="room-board.html?room=' + entry.room.id + '">لوحة القاعة</a></div>' +
       '</div>';
   }).join('');
 
