@@ -22,7 +22,7 @@ const initial=()=>{const groups=demo?[
  {id:'g3',subject:'اللغة الإنجليزية',name:'إنجليزي · تانية إعدادي',teacher:'أ. سلمى مصطفى',grade:'تانية إعدادي',room:'قاعة ٣',capacity:12,active:true},
  {id:'g4',subject:'اللغة العربية',name:'عربي · تالتة إعدادي',teacher:'أ. أحمد شريف',grade:'تالتة إعدادي',room:'قاعة ٢',capacity:12,active:true}]:[];
  const slots=[], bookings=[]; if(!demo)return {groups,slots,bookings}; const base=today();
- groups.forEach((g,i)=>{for(const offset of [0,2,5,8,12,16,20]) slots.push({id:`s${i}-${offset}`,groupId:g.id,date:datePlus(base,offset+(offset===0?0:i%2)),time:['16:00','17:30','15:00','18:00'][i],capacity:g.capacity,active:true})});
+ groups.forEach((g,i)=>{for(const offset of [0,2,5,8,12,16,20]) slots.push({id:`s${i}-${offset}`,groupId:g.id,date:datePlus(base,offset+(offset===0?0:i%2)),time:['16:00','17:30','15:00','18:00'][i],duration:60,capacity:g.capacity,active:true})});
  ['ليلى حسام','آدم خالد','سلمى طارق','يوسف شريف','ملك عادل','عمر كريم','نور محمود','فريدة أحمد','سيف وائل','ريم إبراهيم'].forEach((name,i)=>bookings.push({id:id(),slotId:slots[(i%4)*7+(i>5?1:0)].id,name,phone:'',sample:true,code:code(),status:'confirmed',attendance:i===0?'present':i===1?'absent':'pending'}));
  return {groups,slots,bookings,seedDate:base}};
 async function init(){if(pg){await pg.query('CREATE TABLE IF NOT EXISTS centre_demo (id integer PRIMARY KEY, state jsonb NOT NULL)'); await pg.query('INSERT INTO centre_demo (id,state) VALUES (1,$1::jsonb) ON CONFLICT DO NOTHING',[JSON.stringify(initial())]);}
@@ -31,9 +31,23 @@ async function read(){return pg?(await pg.query('SELECT state FROM centre_demo W
 async function change(fn){if(!pg){sqlite.exec('BEGIN IMMEDIATE');try{const state=JSON.parse(sqlite.prepare('SELECT state FROM centre_demo WHERE id=1').get().state);const result=fn(state);sqlite.prepare('UPDATE centre_demo SET state=? WHERE id=1').run(JSON.stringify(state));sqlite.exec('COMMIT');return result}catch(e){sqlite.exec('ROLLBACK');throw e}}
 const conn=await pg.connect();try{await conn.query('BEGIN');const state=(await conn.query('SELECT state FROM centre_demo WHERE id=1 FOR UPDATE')).rows[0].state;const result=fn(state);await conn.query('UPDATE centre_demo SET state=$1::jsonb WHERE id=1',[JSON.stringify(state)]);await conn.query('COMMIT');return result}catch(e){await conn.query('ROLLBACK');throw e}finally{conn.release()}}
 function roll(state){if(!demo)return false;const t=today();if(state.seedDate===t)return false;state.seedDate=t;
- state.groups.filter(g=>/^g[1-4]$/.test(g.id)&&g.active).forEach((g,i)=>{for(let k=0;k<21;k+=3){const date=datePlus(t,k),time=['16:00','17:30','15:00','18:00'][i];if(!state.slots.some(x=>x.groupId===g.id&&x.date===date&&x.time===time))state.slots.push({id:'demo-'+t+'-'+g.id+'-'+k,groupId:g.id,date,time,capacity:g.capacity,active:true})}});return true}
+ state.groups.filter(g=>/^g[1-4]$/.test(g.id)&&g.active).forEach(g=>{const i=Number(g.id.slice(1))-1;for(let k=0;k<21;k+=3){const date=datePlus(t,k),time=['16:00','17:30','15:00','18:00'][i],candidate={id:'demo-'+t+'-'+g.id+'-'+k,groupId:g.id,date,time,duration:60,capacity:g.capacity,active:true};if(!conflict(state,candidate,g))state.slots.push(candidate)}});return true}
 const by=(arr,key)=>arr.find(x=>x.id===key);
 const confirmed=(s,key)=>s.bookings.filter(b=>b.slotId===key&&b.status==='confirmed');
+const norm=v=>String(v??'').normalize('NFKC').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06EDـ]/g,'').replace(/[أإآٱ]/g,'ا').trim().replace(/\s+/g,' ').toLowerCase();
+const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+const overlaps=(a,b)=>a.date===b.date&&minutes(a.time)<minutes(b.time)+(b.duration||60)&&minutes(b.time)<minutes(a.time)+(a.duration||60);
+const reserves=(state,s,g)=>s.active&&g?.active||confirmed(state,s.id).length>0;
+const works=(s)=>s.date>=today();
+function conflict(state,candidate,g,excluded){if(!reserves(state,candidate,g)||!works(candidate))return null;
+ for(const other of state.slots){if(other.id===candidate.id||other.id===excluded||!overlaps(candidate,other))continue;
+  const og=by(state.groups,other.groupId);if(!og||!reserves(state,other,og))continue;
+  const sameTeacher=norm(g.teacher)===norm(og.teacher),sameRoom=norm(ascii(g.room))===norm(ascii(og.room)),sameGroup=g.id===og.id;
+  if(sameTeacher||sameRoom||sameGroup)return {reason:sameTeacher&&sameRoom?'المدرّس والقاعة':sameTeacher?'المدرّس':sameRoom?'القاعة':'المجموعة',date:candidate.date,other,group:og};
+ }return null;
+}
+const friendlyDate=date=>new Intl.DateTimeFormat('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}).format(new Date(date+'T12:00:00Z'));
+function noConflict(state,candidate,g,excluded){const c=conflict(state,candidate,g,excluded); if(c)err(409,`فيه تعارض في ${c.reason} يوم ${friendlyDate(c.date)} مع «${c.group.name}» الساعة ${num(c.other.time)}. مفيش مواعيد اتغيّرت.`);}
 const clean=(v,min,max)=>typeof v==='string'&&v.trim().length>=min&&v.trim().length<=max&&!/[\x00-\x1F\x7F\u202A-\u202E\u2066-\u2069]/.test(v)?v.trim().normalize('NFC'):'';
 const ascii=v=>String(v??'').replace(/[٠-٩۰-۹]/g,d=>String(d.codePointAt(0)-(d.codePointAt(0)>=1776?1776:1632)));
 const phone=v=>{let n=ascii(v).replace(/[ ()-]/g,'');if(/^\+201[0125]\d{8}$/.test(n))n='0'+n.slice(3);return /^01[0125]\d{8}$/.test(n)?n:''};
@@ -60,10 +74,21 @@ app.post('/api/logout',(req,res)=>res.clearCookie('nokhba',{httpOnly:true,sameSi
 app.use('/api/admin',auth);
 app.get('/api/admin',wrap(async(req,res)=>{let state=await read();if(demo&&roll(clone(state))){await change(roll);state=await read()}res.json({...state,today:today(),week:week(),clock:hh(),demo})}));
 app.post('/api/admin/group',wrap(async(req,res)=>{const p=req.body;const values={};for(const k of ['subject','name','teacher','grade','room'])values[k]=clean(p[k],2,70);const cap=Number(ascii(p.capacity));if(Object.values(values).some(v=>!v)||!Number.isInteger(cap)||cap<1||cap>60)err(400,'كمّل بيانات المجموعة. السعة من ١ لـ٦٠ طالب.');
- const result=await change(state=>{let g=by(state.groups,p.id);if(p.id&&!g)err(404,'المجموعة مش موجودة.');if(g)Object.assign(g,values,{capacity:cap,active:p.active!==false});else {g={id:id(),...values,capacity:cap,active:true};state.groups.push(g)}return g});res.json(result)}));
-app.post('/api/admin/slot',wrap(async(req,res)=>{const p=req.body;const date=ascii(p.date),time=ascii(p.time),cap=Number(ascii(p.capacity));if(!/^20\d\d-\d\d-\d\d$/.test(date)||isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||!Number.isInteger(cap)||cap<1||cap>60)err(400,'راجع التاريخ والوقت والسعة. السعة من ١ لـ٦٠ طالب.');
- const result=await change(state=>{const g=by(state.groups,p.groupId);if(!g)err(404,'المجموعة مش موجودة.');let s=by(state.slots,p.id);if(p.id&&!s)err(404,'المعاد مش موجود.');if(!s&&!future({date,time}))err(400,'لازم تختار تاريخ ووقت لسه مجوش.');if(s&&confirmed(state,s.id).length>cap)err(409,'مينفعش تقلّل السعة عن عدد الحجوزات الحالية.');if(s&&confirmed(state,s.id).length&&p.groupId!==s.groupId)err(409,'المعاد فيه حجوزات. انقلها قبل تغيير المجموعة.');if(state.slots.some(x=>x.id!==p.id&&x.groupId===p.groupId&&x.date===date&&x.time===time&&x.active)&&p.active!==false)err(409,'المجموعة ليها معاد مفتوح في نفس الوقت.');
- const values={groupId:g.id,date,time,capacity:cap,active:p.active!==false};if(s)Object.assign(s,values);else {s={id:id(),...values};state.slots.push(s)}return s});res.json(result)}));
+ const result=await change(state=>{let g=by(state.groups,p.id);if(p.id&&!g)err(404,'المجموعة مش موجودة.');if(g){const proposed={...g,...values,capacity:cap,active:p.active!==false};if(norm(proposed.teacher)!==norm(g.teacher)||norm(ascii(proposed.room))!==norm(ascii(g.room))||(!g.active&&proposed.active)){for(const slot of state.slots.filter(x=>x.groupId===g.id))noConflict(state,slot,proposed,slot.id)}Object.assign(g,proposed)}else {g={id:id(),...values,capacity:cap,active:true};state.groups.push(g)}return g});res.json(result)}));
+app.post('/api/admin/slot',wrap(async(req,res)=>{const p=req.body;const date=ascii(p.date),time=ascii(p.time),cap=Number(ascii(p.capacity)),duration=Number(ascii(p.duration??60)),weeks=Number(ascii(p.weeks??1));
+ if(!/^20\d\d-\d\d-\d\d$/.test(date)||isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||!Number.isInteger(cap)||cap<1||cap>60)err(400,'راجع التاريخ والوقت والسعة. السعة من ١ لـ٦٠ طالب.');
+ if(!Number.isInteger(duration)||duration<15||duration>240||minutes(time)+duration>1440)err(400,'مدة الحصة من ١٥ لـ٢٤٠ دقيقة، ولازم تخلص قبل نهاية اليوم أو عندها.');
+ if(!Number.isInteger(weeks)||weeks<1||weeks>12||(p.id&&weeks!==1))err(400,'التكرار من حصة واحدة لـ١٢ أسبوع ومتاح عند إضافة معاد جديد بس.');
+ const result=await change(state=>{const g=by(state.groups,p.groupId);if(!g)err(404,'المجموعة مش موجودة.');const s=by(state.slots,p.id);if(p.id&&!s)err(404,'المعاد مش موجود.');
+ const booked=s?confirmed(state,s.id).length:0;
+ if((!s||date!==s.date||time!==s.time)&&!future({date,time}))err(400,'لازم تختار تاريخ ووقت لسه مجوش.');
+ if(booked>cap)err(409,'مينفعش تقلّل السعة عن عدد الحجوزات الحالية.');if(booked&&p.groupId!==s.groupId)err(409,'المعاد فيه حجوزات. انقلها قبل تغيير المجموعة.');
+ const values={groupId:g.id,date,time,duration,capacity:cap,active:p.active!==false};
+ if(s){const next={...s,...values};noConflict(state,next,g,s.id);Object.assign(s,values);return {created:0}}
+ const series=weeks>1?id():undefined;
+ const newSlots=Array.from({length:weeks},(_,i)=>({id:id(),...values,date:datePlus(date,i*7),series}));
+ for(const slot of newSlots)noConflict(state,slot,g);
+ state.slots.push(...newSlots);return {created:newSlots.length};});res.json(result)}));
 app.post('/api/admin/booking',wrap(async(req,res)=>{const p=req.body;const result=await change(state=>{const b=by(state.bookings,p.id);if(!b)err(404,'الحجز مش موجود.');if(b.status!=='confirmed')err(409,'الحجز اتلغى بالفعل.');if(p.action==='cancel'){b.status='cancelled';b.attendance='pending'}else if(p.action==='attendance'&&['pending','present','absent'].includes(p.value)){b.attendance=p.value}else if(p.action==='move'){const s=by(state.slots,p.slotId);if(!s||s.id===b.slotId||!s.active||!by(state.groups,s.groupId)?.active||!future(s)||confirmed(state,s.id).length>=s.capacity)err(409,'المعاد الجديد مش متاح.');if(!demo&&confirmed(state,s.id).some(x=>x.phone===b.phone&&x.name===b.name))err(409,'الطالب ده عنده حجز في المعاد الجديد.');b.slotId=s.id;b.attendance='pending'}else err(400,'اختار إجراء صحيح.');return b});res.json(result)}));
 const range=p=>p==='day'?[today(),today()]:p==='week'?[week(),datePlus(week(),6)]:null;
 const num=v=>String(v).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
@@ -71,6 +96,11 @@ const csv=v=>{let s=String(v??'');if(/^\s*[=+\-@\t\r]/.test(s))s="'"+s;return '"
 app.get('/api/admin/export',wrap(async(req,res)=>{const r=range(req.query.period);if(!r)err(400,'اختار اليوم أو الأسبوع.');const state=await read();const rows=[['الطالب','الموبايل','المادة','المجموعة','المدرّس','اليوم','الوقت','كود الحجز','الحجز','الحضور']];for(const b of state.bookings){const s=by(state.slots,b.slotId),g=s&&by(state.groups,s.groupId);if(!s||!g||s.date<r[0]||s.date>r[1])continue;rows.push([b.name,b.sample?'رقم تجريبي':"'"+b.phone,g.subject,g.name,g.teacher,num(s.date),num(s.time),b.code,b.status==='confirmed'?'مؤكد':'ملغي',({pending:'لسه',present:'حاضر',absent:'غايب'})[b.attendance]])}res.type('text/csv; charset=utf-8').attachment(`nokhba-${r[0]}-${r[1]}.csv`).send('\ufeff'+rows.map(r=>r.map(csv).join(',')).join('\r\n'));}));
 app.use('/api',(req,res)=>res.status(404).json({message:'الصفحة دي مش موجودة.'}));
 const staticAssets = {
+"/404.html": [
+"<!doctype html><html lang=\"ar-EG\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><link rel=\"stylesheet\" href=\"/style.css\"><title>الصفحة مش موج",
+"ودة | النخبة</title></head><body><main class=\"wrap section\"><a href=\"/\" class=\"brand\"><span class=\"mark\">ن</span> مركز النخبة التعليمي</a><h1>الصفحة مش موجودة</h1><p><a href=\"/\" class=\"button primary\"",
+">ارجع لصفحة الحجز</a></p></main></body></html>\n"
+].join(''),
 "/admin.html": [
 "<!doctype html><html lang=\"ar-EG\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"theme-color\" content=\"#0f4c46\"><title>لوحة الإدار",
 "ة | مركز النخبة التعليمي</title><link rel=\"stylesheet\" href=\"style.css\"><script src=\"shared.js\" defer></script><script src=\"admin.js\" defer></script></head><body>\n<header><div class=\"wrap nav\"><a href",
@@ -91,6 +121,96 @@ const staticAssets = {
 "المجموعة\" id=\"roster-filter\"></select></label></div><div id=\"roster\" class=\"cards\"></div></section>\n</section></main>\n<dialog id=\"editing\" aria-labelledby=\"edit-title\"><form id=\"edit-form\"><div class=",
 "\"spread\"><h2 id=\"edit-title\"></h2><button type=\"button\" class=\"btn ghost\" id=\"close-edit\">إغلاق</button></div><div id=\"edit-fields\"></div><p class=\"error\" id=\"edit-error\" role=\"alert\"></p><button type",
 "=\"submit\" class=\"btn primary\" id=\"edit-save\">حفظ</button></form></dialog>\n<footer><div class=\"wrap\">مركز النخبة التعليمي · المواعيد بتوقيت القاهرة</div></footer></body></html>\n"
+].join(''),
+"/admin.js": [
+"'use strict';\nlet state,mode,tab='bookings',editor;const dlg=$('#editing'),edit=$('#edit-form');\nconst lookup=(arr,key)=>arr.find(x=>x.id===key), grp=k=>lookup(state.groups,k), sl=k=>lookup(state.slot",
+"s,k), activeCount=k=>state.bookings.filter(b=>b.slotId===k&&b.status==='confirmed').length;\nconst attendance={pending:'الحضور لسه متسجلش',present:'حاضر',absent:'غايب'};\nconst available=s=>s.active&&gr",
+"p(s.groupId)?.active&&(s.date>state.today||(s.date===state.today&&s.time>state.clock))&&activeCount(s.id)<s.capacity;\nconst plus=(d,k)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+k)",
+";return x.toISOString().slice(0,10)};\nconst span=(v,cl='muted')=>E('p',{class:cl},v);\nconst codeEl=v=>E('bdi',{class:'code-inline'},arabic(v));\nconst groupValues=()=>state.groups.map(g=>[g.id,g.name])",
+";\nconst sortedSlots=()=>[...state.slots].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));\nconst phoneText=b=>b.sample?'رقم تجريبي':arabic(b.phone);\nfunction setStatus(msg){$('#admin-status')",
+".textContent=msg}\nfunction render(){const all=state.bookings.filter(b=>b.status==='confirmed');const wEnd=plus(state.week,6);$('#today').textContent=day(state.today)+' · بتوقيت القاهرة';$('#demo-note'",
+").hidden=!state.demo;$('#counts').replaceChildren(stat(all.filter(b=>sl(b.slotId)?.date===state.today).length,'حجز النهارده'),stat(all.filter(b=>sl(b.slotId)?.date>=state.week&&sl(b.slotId)?.date<=wEn",
+"d).length,'حجز الأسبوع'),stat(state.groups.filter(g=>g.active).length,'مجموعة مفتوحة'));\n if(tab==='bookings')renderBookings();else if(tab==='groups')renderGroups();else if(tab==='slots'){setOptions($",
+"('#slot-filter'),groupValues(),'كل المجموعات');renderSlots()}else{setOptions($('#roster-filter'),groupValues(),null);renderRoster()}}\nfunction renderBookings(){const p=$('#period').value, q=$('#search",
+"').value.trim().toLocaleLowerCase();const records=state.bookings.map(b=>({...b,s:sl(b.slotId)})).filter(b=>b.s&&(p==='all'||(p==='day'?b.s.date===state.today:b.s.date>=state.week&&b.s.date<=plus(state",
+".week,6)))&&(!q||b.name.toLocaleLowerCase().includes(q)||b.code.toLowerCase().includes(q)||arabic(b.code).toLowerCase().includes(q))).sort((a,b)=>(a.s.date+a.s.time).localeCompare(b.s.date+b.s.time));",
+"$('#bookings').replaceChildren(...(records.length?records.map(b=>{const is=b.status==='confirmed',g=grp(b.s.groupId);const changeAtt=E('select',{'aria-label':'حضور '+b.name},Object.entries(attendance)",
+".map(([k,v])=>E('option',{value:k},v)));changeAtt.value=b.attendance;changeAtt.onchange=async()=>{changeAtt.disabled=true;try{await api('/api/admin/booking',{id:b.id,action:'attendance',value:changeAt",
+"t.value});await load('الحضور اتسجّل.')}catch(e){changeAtt.value=b.attendance;changeAtt.disabled=false;setStatus(e.message)}};\n return E('article',{class:'card'},E('span',{class:'pill'},is?'حجز مؤكد':'",
+"حجز ملغي'),E('h3',{},b.name),span(`${g.name} · ${day(b.s.date)} · ${tm(b.s.time)}`),span(phoneText(b),'compact'),E('p',{class:'compact'},'كود الحجز: ',codeEl(b.code)),is?E('label',{},'تسجيل الحضور',ch",
+"angeAtt):null,is?E('div',{class:'actions'},btn('انقل الحجز',()=>openMove(b)),btn('إلغاء الحجز',()=>openCancel(b),'danger')):null)}):[empty('مفيش حجوزات مطابقة للفترة أو البحث ده.')]))}\nfunction render",
+"Groups(){$('#groups').replaceChildren(...(state.groups.length?state.groups.map(g=>E('article',{class:'card'},E('span',{class:'pill'},g.active?'مفتوحة للحجز':'مقفولة للحجز'),E('h3',{},g.name),span(g.su",
+"bject+' · '+g.teacher),span(`${g.grade} · ${g.room} · السعة ${num(g.capacity)}`,'compact'),btn('عدّل المجموعة',()=>openGroup(g)))):[empty('مفيش مجموعات. ابدأ بإضافة مجموعة جديدة.')]))}\nfunction render",
+"Slots(){const f=$('#slot-filter').value;const ss=sortedSlots().filter(s=>(!f||f===s.groupId)&&s.date>=state.today).slice(0,100);$('#slots').replaceChildren(...(ss.length?ss.map(s=>{const g=grp(s.group",
+"Id);return E('article',{class:'card'},E('span',{class:'pill'},s.active?'مفتوح':'مقفول'),E('h3',{},g.name),span(`${day(s.date)} · ${tm(s.time)}`),span(`${num(activeCount(s.id))} حجز من ${num(s.capacity",
+")} · ${g.room} · ${num(s.duration||60)} دقيقة`,'compact'),s.series?E('span',{class:'pill'},'معاد ضمن سلسلة أسبوعية'):null,btn('عدّل المعاد',()=>openSlot(s)))}):[empty('مفيش مواعيد قادمة للمجموعة دي.')",
+"]))}\nfunction renderRoster(){const gId=$('#roster-filter').value;const students=new Map();for(const b of state.bookings){if(b.status!=='confirmed'||sl(b.slotId)?.groupId!==gId)continue;const k=b.name+",
+"'|'+b.phone;if(!students.has(k))students.set(k,{b,count:0});students.get(k).count++}$('#roster').replaceChildren(...(students.size?[...students.values()].sort((a,b)=>a.b.name.localeCompare(b.b.name,'a",
+"r')).map(({b,count})=>E('article',{class:'card'},E('h3',{},b.name),span(phoneText(b)),E('span',{class:'pill'},`${num(count)} حجز مؤكد`))):[empty('مفيش طلبة ليهم حجز مؤكد في المجموعة دي.')]))}\nconst la",
+"bel=(text,input)=>{input.setAttribute('aria-label',text);return E('label',{},text,input)};\nconst input=(k,value,props={})=>E('input',{name:k,value,required:true,maxlength:70,...props});\nconst select=(",
+"k,items,selected)=>{const el=E('select',{name:k,required:true},items.map(([v,t])=>E('option',{value:v},t)));if(selected)el.value=selected;return el};\nconst check=(text,on)=>E('label',{class:'check'},E",
+"('input',{type:'checkbox',name:'active',checked:on}),text);\nfunction start(title,fields,action,toPayload,success,save='حفظ'){editor={action,toPayload,success};$('#edit-title').textContent=title;$('#ed",
+"it-fields').replaceChildren(...fields);$('#edit-save').textContent=save;$('#edit-save').disabled=false;$('#edit-save').className='btn '+(save==='أكد الإلغاء'?'danger':'primary');$('#edit-error').textC",
+"ontent='';dlg.showModal()}\nfunction openGroup(g){g=g||{active:true,capacity:12};start(g.id?'تعديل المجموعة':'مجموعة جديدة',[...Object.entries({subject:'المادة',name:'اسم المجموعة',teacher:'المدرّس',gr",
+"ade:'الصف الدراسي',room:'القاعة'}).map(([k,t])=>label(t,input(k,g[k]||''))),label('السعة',input('capacity',g.capacity,{inputmode:'numeric',maxlength:2})),check('مفتوحة للحجز',g.active)],'group',f=>({.",
+"..Object.fromEntries(new FormData(f)),id:g.id,active:f.elements.active.checked}),'بيانات المجموعة اتحفظت.')}\nfunction openSlot(s){if(!state.groups.length){setStatus('ضيف مجموعة الأول عشان تقدر تحدد مع",
+"اد.');return}s=s||{active:true,date:state.today,time:'17:00',capacity:state.groups[0].capacity,groupId:$('#slot-filter').value||state.groups[0].id};const g=grp(s.groupId);const gs=select('groupId',gro",
+"upValues(),s.groupId), cap=input('capacity',s.id?s.capacity:g.capacity,{inputmode:'numeric',maxlength:2});gs.onchange=()=>{if(!s.id)cap.value=grp(gs.value).capacity};start(s.id?'تعديل المعاد':'معاد جد",
+"يد',[label('المجموعة',gs),label('التاريخ',input('date',s.date,{type:'date',lang:'ar-EG'})),label('الوقت بتوقيت القاهرة',input('time',s.time,{type:'time',lang:'ar-EG'})),label('السعة',cap),label('المدة",
+" بالدقائق',input('duration',s.duration||60,{inputmode:'numeric',maxlength:3})),...(!s.id?[label('التكرار الأسبوعي',select('weeks',Array.from({length:12},(_,i)=>[String(i+1),i===0?'مرة واحدة':`${num(i+",
+"1)} مواعيد أسبوعية، شامل أول حصة`]),'1')),span('كل المواعيد هتتحفظ مع بعض. تقدر تعدّل كل حصة لوحدها بعد الحفظ.')]:[]),check('مفتوح للحجز',s.active)],'slot',f=>({...Object.fromEntries(new FormData(f)),",
+"id:s.id,active:f.elements.active.checked}),r=>r.created>1?`المواعيد الأسبوعية اتحفظت: ${num(r.created)}.`:'بيانات المعاد اتحفظت.')}\nfunction openMove(b){const av=sortedSlots().filter(s=>s.id!==b.slotI",
+"d&&available(s));if(!av.length){setStatus('مفيش معاد تاني عنده مقعد متاح.');return}start('نقل الحجز',[span('اختار معاد جديد للطالب: '+b.name),label('المعاد الجديد',select('slotId',av.map(s=>[s.id,`${g",
+"rp(s.groupId).name} · ${day(s.date)} · ${tm(s.time)}`])))],'booking',f=>({id:b.id,action:'move',slotId:f.elements.slotId.value}),'الحجز اتنقل.','تأكيد النقل')}\nfunction openCancel(b){start('إلغاء الحج",
+"ز',[span(`هتلغي حجز ${b.name} والمقعد هيتاح من جديد.`,'notice')],'booking',()=>({id:b.id,action:'cancel'}),'الحجز اتلغى.','أكد الإلغاء')}\nedit.onsubmit=async e=>{e.preventDefault();const save=$('#edit",
+"-save');save.disabled=true;$('#edit-error').textContent='';try{const result=await api('/api/admin/'+editor.action,editor.toPayload(edit));const msg=typeof editor.success==='function'?editor.success(re",
+"sult):editor.success;dlg.close();await load(msg)}catch(e){$('#edit-error').textContent=e.message;$('#edit-save').scrollIntoView({block:'nearest'})}finally{save.disabled=false}};\n$('#close-edit').oncli",
+"ck=()=>dlg.close();$('#add-group').onclick=()=>openGroup();$('#add-slot').onclick=()=>openSlot();$('#search').oninput=renderBookings;$('#period').onchange=renderBookings;$('#slot-filter').onchange=ren",
+"derSlots;$('#roster-filter').onchange=renderRoster;\n$$('[data-tab]').forEach(button=>button.onclick=()=>{tab=button.dataset.tab;$$('[data-tab]').forEach(x=>{x.setAttribute('aria-pressed',x===button);$",
+"('#tab-'+x.dataset.tab).hidden=x!==button});setStatus('');render()});\nasync function load(message=''){try{state=await api('/api/admin');$('#login').hidden=true;$('#admin').hidden=false;render();setSta",
+"tus(message)}catch(e){if(e.status===401){$('#login').hidden=false;$('#admin').hidden=true;}else if(state)setStatus(e.message);else $('#login-error').textContent=e.message;}}\n$('#login-form').onsubmit=",
+"async e=>{e.preventDefault();const b=$('#login-go');b.disabled=true;$('#login-error').textContent='';try{await api('/api/login',mode.demo?{demo:true}:{password:e.target.elements.password.value});e.tar",
+"get.reset();await load()}catch(e){$('#login-error').textContent=e.message}finally{b.disabled=false}};\n$('#logout').onclick=async()=>{try{await api('/api/logout',{});location.reload()}catch(e){setStatu",
+"s(e.message)}};\n(async()=>{try{mode=await api('/api/mode');$('#login-tip').textContent=mode.demo?'اضغط دخول تجريبي عشان تشوف لوحة البيانات الافتراضية. مش محتاج كلمة مرور.':'اكتب كلمة مرور إدارة المركز",
+".';$('#login-go').textContent=mode.demo?'دخول تجريبي':'دخول';$('#password-label').hidden=mode.demo;const form=$('#login-form');form.elements.password.required=!mode.demo;form.hidden=false;await load()",
+"}catch(e){$('#login-tip').textContent=e.message;$('#login').append(btn('حاول تاني',()=>location.reload()))}})();\n"
+].join(''),
+"/booking.js": [
+"'use strict';\nlet catalog, selected, activeCode;const d=$('#book-dialog'),form=$('#book-form');\nconst subject=$('#subject'),group=$('#group'),teacher=$('#teacher');\nfunction render(){const gBy=new Map",
+"(catalog.groups.map(g=>[g.id,g]));const options=items=>[...new Set(items)].sort((a,b)=>a.localeCompare(b,'ar')).map(x=>[x,x]);setOptions(subject,options(catalog.groups.map(g=>g.subject)),'كل المواد');",
+"setOptions(teacher,options(catalog.groups.map(g=>g.teacher)),'كل المدرّسين');setOptions(group,catalog.groups.filter(g=>(!subject.value||subject.value===g.subject)&&(!teacher.value||teacher.value===g.t",
+"eacher)).map(g=>[g.id,g.name]),'كل المجموعات');const slots=catalog.slots.filter(s=>{const g=gBy.get(s.groupId);return (!subject.value||g.subject===subject.value)&&(!teacher.value||g.teacher===teacher.",
+"value)&&(!group.value||g.id===group.value)});\n $('#mode').textContent=catalog.demo?'نسخة تجريبية · بيانات افتراضية':'الحجز مفتوح';$('#stats').replaceChildren(stat(catalog.groups.length,'مجموعة'),stat(",
+"catalog.slots.length,'معاد قادم'),stat(catalog.slots.reduce((a,s)=>a+s.left,0),'مقعد متاح'));$('#catalog-msg').textContent=slots.length?`${num(slots.length)} معاد`:'';\n $('#cards').replaceChildren(...",
+"(slots.length?slots.map(s=>{const g=gBy.get(s.groupId);const b=btn(s.left?'احجز المعاد':'المعاد كامل',()=>openBooking(s,g),'primary');b.disabled=!s.left;return E('article',{class:'card'},E('span',{cla",
+"ss:'pill'},g.subject),E('h3',{},g.name),E('p',{},day(s.date)+' · '+tm(s.time)),E('p',{class:'muted'},g.teacher+' · '+g.room),E('p',{class:'compact'},s.left?`${num(s.left)} مقعد متاح`:'مفيش مقاعد متاحة",
+"'),b)}):[empty('مفيش مواعيد مطابقة دلوقتي. جرّب تغيّر الاختيارات.')]))}\nfunction openBooking(s,g){selected=s;form.reset();$('#book-error').textContent='';$('#copy-status').textContent='';$('#choice').",
+"textContent=g.name+' · '+day(s.date)+' · '+tm(s.time)+' · '+g.teacher;$('#done').hidden=true;form.hidden=false;$('#fake-tip').hidden=$('#fake-name').hidden=!catalog.demo;$('#real-name').hidden=catalog",
+".demo;form.elements.name.required=!catalog.demo;form.elements.phone.required=!catalog.demo;form.elements.phone.readOnly=catalog.demo;form.elements.phone.value=catalog.demo?'رقم افتراضي للتجربة':'';d.s",
+"howModal()}\nasync function load(){try{catalog=await api('/api/catalog');render()}catch(e){$('#catalog-msg').replaceChildren(E('p',{class:'error'},e.message),btn('جرّب تاني',load));}}\n[subject,group,te",
+"acher].forEach(el=>el.onchange=()=>render());$$('[data-close]').forEach(b=>b.onclick=()=>d.close());\nform.onsubmit=async e=>{e.preventDefault();const submit=$('button[type=submit]',form);submit.disabl",
+"ed=true;$('#book-error').textContent='';try{const result=await api('/api/book',{slotId:selected.id,name:catalog.demo?form.elements.fake.value:form.elements.name.value,phone:catalog.demo?'':form.elemen",
+"ts.phone.value});activeCode=result.code;$('#code').textContent=arabic(activeCode);$('#done-summary').textContent=result.group+' · '+day(result.date)+' · '+tm(result.time)+' · '+result.room;form.hidden",
+"=true;$('#done').hidden=false;$('#copy').focus();await load()}catch(e){$('#book-error').textContent=e.message;if(e.status===409)await load()}finally{submit.disabled=false}};\n$('#copy').onclick=async()",
+"=>{try{await navigator.clipboard.writeText(arabic(activeCode));$('#copy-status').textContent='الكود اتنسخ.'}catch{$('#copy-status').textContent='تقدر تحدد الكود وتنسخه بنفسك.'}};load();\n"
+].join(''),
+"/": [
+"<!doctype html><html lang=\"ar-EG\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"theme-color\" content=\"#0f4c46\"><title>مركز النخبة",
+" التعليمي | احجز حصتك</title><link rel=\"stylesheet\" href=\"style.css\"><script src=\"shared.js\" defer></script><script src=\"booking.js\" defer></script></head><body>\n<header><div class=\"wrap nav\"><a href=",
+"\"/\" class=\"brand\"><span class=\"mark\">ن</span><span>مركز النخبة التعليمي<small>نظام حجز وإدارة الحصص</small></span></a><a class=\"button ghost\" href=\"/admin.html\">لوحة الإدارة</a></div></header>\n<main><",
+"section class=\"hero\"><div class=\"wrap\"><span id=\"mode\" class=\"pill\">مركز النخبة التعليمي</span><h1>احجز مقعدك في الحصة القادمة</h1><p>اختار المادة أو المدرّس، شوف المواعيد المتاحة، وأكّد حجزك في خطوات",
+" بسيطة.</p><a class=\"button hero-cta\" href=\"#sessions\">شوف الحصص المتاحة</a><div class=\"stats\" id=\"stats\" aria-live=\"polite\"></div></div></section>\n<section class=\"wrap section\" id=\"sessions\"><p class",
+"=\"eyebrow\">الحجز أونلاين</p><h2>الحصص المتاحة</h2><p class=\"muted\">اختار المادة أو المجموعة أو المدرّس عشان تشوف مواعيد الحصص خلال الـ٢١ يوم الجايين.</p>\n<div class=\"filters panel\"><label>المادة<selec",
+"t aria-label=\"المادة\" id=\"subject\"><option value=\"\">كل المواد</option></select></label><label>المجموعة<select aria-label=\"المجموعة\" id=\"group\"><option value=\"\">كل المجموعات</option></select></label><l",
+"abel>المدرّس<select aria-label=\"المدرّس\" id=\"teacher\"><option value=\"\">كل المدرّسين</option></select></label></div>\n<div id=\"catalog-msg\" class=\"muted\" role=\"status\">بنحمّل المواعيد…</div><div class=\"",
+"cards\" id=\"cards\"></div></section></main>\n<footer><div class=\"wrap\">مركز النخبة التعليمي · المواعيد بتوقيت القاهرة</div></footer>\n<dialog id=\"book-dialog\" aria-labelledby=\"book-title\"><form id=\"book-f",
+"orm\"><div class=\"spread\"><h2 id=\"book-title\">أكّد حجزك</h2><button type=\"button\" class=\"ghost btn\" data-close aria-label=\"اقفل\">إغلاق</button></div><p id=\"choice\" class=\"slot-copy\"></p><p id=\"fake-tip",
+"\" class=\"notice\" hidden>دي نسخة تجربة. اختار اسم افتراضي، ورقم الموبايل التجريبي موجود تلقائيًا.</p><label id=\"real-name\">اسم الطالب<input name=\"name\" autocomplete=\"name\" minlength=\"3\" maxlength=\"80\">",
+"</label><label id=\"fake-name\" hidden>اسم الطالب التجريبي<select aria-label=\"اسم الطالب التجريبي\" name=\"fake\"><option>مريم حسن (تجربة)</option><option>زياد محمود (تجربة)</option><option>جنى كريم (تجربة",
+")</option></select></label><label>رقم الموبايل<input name=\"phone\" type=\"tel\" autocomplete=\"tel\" inputmode=\"tel\" placeholder=\"٠١٠…\" maxlength=\"20\"></label><p id=\"book-error\" role=\"alert\" class=\"error\">",
+"</p><button type=\"submit\" class=\"btn primary\">تأكيد الحجز</button></form><div id=\"done\" hidden><span class=\"pill\">الحجز اتسجّل</span><h2>تم تأكيد الحجز!</h2><p id=\"done-summary\"></p><p>احتفظ بالكود ده",
+" عشان تراجع الحجز مع المركز.</p><output class=\"code\" id=\"code\"></output><p id=\"copy-status\" role=\"status\"></p><div class=\"actions\"><button class=\"btn ghost\" type=\"button\" id=\"copy\">انسخ الكود</button>",
+"<button class=\"btn primary\" type=\"button\" data-close>الرجوع للمواعيد</button></div></div></dialog></body></html>\n"
 ].join(''),
 "/shared.js": [
 "'use strict';\nconst $=(s,root=document)=>root.querySelector(s), $$=(s,root=document)=>Array.from(root.querySelectorAll(s));\nconst nf=new Intl.NumberFormat('ar-EG'), num=x=>nf.format(x), arabic=x=>Stri",
@@ -133,98 +253,6 @@ const staticAssets = {
 "color:var(--muted);padding:14px 0;font-size:.83rem}@media(max-width:450px){.wrap{width:calc(100% - 24px)}.brand{font-size:.85rem}.brand small{font-size:.65rem}.mark{width:36px;height:36px}.nav>.button",
 "{padding-inline:8px;font-size:.78rem}.filters{gap:7px}.filters label{flex-basis:100%}.tabs{display:grid;grid-template-columns:1fr 1fr}.stats{gap:6px}.stat{padding:7px}.stat b{font-size:1.18rem}.stat s",
 "pan{font-size:.71rem}.cards{grid-template-columns:1fr}}\n.hero-cta{background:#e9a13b;color:#252017;margin-block:2px 2px}.hero-cta:hover{background:#f0bd6a}\n"
-].join(''),
-"/booking.js": [
-"'use strict';\nlet catalog, selected, activeCode;const d=$('#book-dialog'),form=$('#book-form');\nconst subject=$('#subject'),group=$('#group'),teacher=$('#teacher');\nfunction render(){const gBy=new Map",
-"(catalog.groups.map(g=>[g.id,g]));const options=items=>[...new Set(items)].sort((a,b)=>a.localeCompare(b,'ar')).map(x=>[x,x]);setOptions(subject,options(catalog.groups.map(g=>g.subject)),'كل المواد');",
-"setOptions(teacher,options(catalog.groups.map(g=>g.teacher)),'كل المدرّسين');setOptions(group,catalog.groups.filter(g=>(!subject.value||subject.value===g.subject)&&(!teacher.value||teacher.value===g.t",
-"eacher)).map(g=>[g.id,g.name]),'كل المجموعات');const slots=catalog.slots.filter(s=>{const g=gBy.get(s.groupId);return (!subject.value||g.subject===subject.value)&&(!teacher.value||g.teacher===teacher.",
-"value)&&(!group.value||g.id===group.value)});\n $('#mode').textContent=catalog.demo?'نسخة تجريبية · بيانات افتراضية':'الحجز مفتوح';$('#stats').replaceChildren(stat(catalog.groups.length,'مجموعة'),stat(",
-"catalog.slots.length,'معاد قادم'),stat(catalog.slots.reduce((a,s)=>a+s.left,0),'مقعد متاح'));$('#catalog-msg').textContent=slots.length?`${num(slots.length)} معاد`:'';\n $('#cards').replaceChildren(...",
-"(slots.length?slots.map(s=>{const g=gBy.get(s.groupId);const b=btn(s.left?'احجز المعاد':'المعاد كامل',()=>openBooking(s,g),'primary');b.disabled=!s.left;return E('article',{class:'card'},E('span',{cla",
-"ss:'pill'},g.subject),E('h3',{},g.name),E('p',{},day(s.date)+' · '+tm(s.time)),E('p',{class:'muted'},g.teacher+' · '+g.room),E('p',{class:'compact'},s.left?`${num(s.left)} مقعد متاح`:'مفيش مقاعد متاحة",
-"'),b)}):[empty('مفيش مواعيد مطابقة دلوقتي. جرّب تغيّر الاختيارات.')]))}\nfunction openBooking(s,g){selected=s;form.reset();$('#book-error').textContent='';$('#copy-status').textContent='';$('#choice').",
-"textContent=g.name+' · '+day(s.date)+' · '+tm(s.time)+' · '+g.teacher;$('#done').hidden=true;form.hidden=false;$('#fake-tip').hidden=$('#fake-name').hidden=!catalog.demo;$('#real-name').hidden=catalog",
-".demo;form.elements.name.required=!catalog.demo;form.elements.phone.required=!catalog.demo;form.elements.phone.readOnly=catalog.demo;form.elements.phone.value=catalog.demo?'رقم افتراضي للتجربة':'';d.s",
-"howModal()}\nasync function load(){try{catalog=await api('/api/catalog');render()}catch(e){$('#catalog-msg').replaceChildren(E('p',{class:'error'},e.message),btn('جرّب تاني',load));}}\n[subject,group,te",
-"acher].forEach(el=>el.onchange=()=>render());$$('[data-close]').forEach(b=>b.onclick=()=>d.close());\nform.onsubmit=async e=>{e.preventDefault();const submit=$('button[type=submit]',form);submit.disabl",
-"ed=true;$('#book-error').textContent='';try{const result=await api('/api/book',{slotId:selected.id,name:catalog.demo?form.elements.fake.value:form.elements.name.value,phone:catalog.demo?'':form.elemen",
-"ts.phone.value});activeCode=result.code;$('#code').textContent=arabic(activeCode);$('#done-summary').textContent=result.group+' · '+day(result.date)+' · '+tm(result.time)+' · '+result.room;form.hidden",
-"=true;$('#done').hidden=false;$('#copy').focus();await load()}catch(e){$('#book-error').textContent=e.message;if(e.status===409)await load()}finally{submit.disabled=false}};\n$('#copy').onclick=async()",
-"=>{try{await navigator.clipboard.writeText(arabic(activeCode));$('#copy-status').textContent='الكود اتنسخ.'}catch{$('#copy-status').textContent='تقدر تحدد الكود وتنسخه بنفسك.'}};load();\n"
-].join(''),
-"/404.html": [
-"<!doctype html><html lang=\"ar-EG\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><link rel=\"stylesheet\" href=\"/style.css\"><title>الصفحة مش موج",
-"ودة | النخبة</title></head><body><main class=\"wrap section\"><a href=\"/\" class=\"brand\"><span class=\"mark\">ن</span> مركز النخبة التعليمي</a><h1>الصفحة مش موجودة</h1><p><a href=\"/\" class=\"button primary\"",
-">ارجع لصفحة الحجز</a></p></main></body></html>\n"
-].join(''),
-"/": [
-"<!doctype html><html lang=\"ar-EG\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"theme-color\" content=\"#0f4c46\"><title>مركز النخبة",
-" التعليمي | احجز حصتك</title><link rel=\"stylesheet\" href=\"style.css\"><script src=\"shared.js\" defer></script><script src=\"booking.js\" defer></script></head><body>\n<header><div class=\"wrap nav\"><a href=",
-"\"/\" class=\"brand\"><span class=\"mark\">ن</span><span>مركز النخبة التعليمي<small>نظام حجز وإدارة الحصص</small></span></a><a class=\"button ghost\" href=\"/admin.html\">لوحة الإدارة</a></div></header>\n<main><",
-"section class=\"hero\"><div class=\"wrap\"><span id=\"mode\" class=\"pill\">مركز النخبة التعليمي</span><h1>احجز مقعدك في الحصة القادمة</h1><p>اختار المادة أو المدرّس، شوف المواعيد المتاحة، وأكّد حجزك في خطوات",
-" بسيطة.</p><a class=\"button hero-cta\" href=\"#sessions\">شوف الحصص المتاحة</a><div class=\"stats\" id=\"stats\" aria-live=\"polite\"></div></div></section>\n<section class=\"wrap section\" id=\"sessions\"><p class",
-"=\"eyebrow\">الحجز أونلاين</p><h2>الحصص المتاحة</h2><p class=\"muted\">اختار المادة أو المجموعة أو المدرّس عشان تشوف مواعيد الحصص خلال الـ٢١ يوم الجايين.</p>\n<div class=\"filters panel\"><label>المادة<selec",
-"t aria-label=\"المادة\" id=\"subject\"><option value=\"\">كل المواد</option></select></label><label>المجموعة<select aria-label=\"المجموعة\" id=\"group\"><option value=\"\">كل المجموعات</option></select></label><l",
-"abel>المدرّس<select aria-label=\"المدرّس\" id=\"teacher\"><option value=\"\">كل المدرّسين</option></select></label></div>\n<div id=\"catalog-msg\" class=\"muted\" role=\"status\">بنحمّل المواعيد…</div><div class=\"",
-"cards\" id=\"cards\"></div></section></main>\n<footer><div class=\"wrap\">مركز النخبة التعليمي · المواعيد بتوقيت القاهرة</div></footer>\n<dialog id=\"book-dialog\" aria-labelledby=\"book-title\"><form id=\"book-f",
-"orm\"><div class=\"spread\"><h2 id=\"book-title\">أكّد حجزك</h2><button type=\"button\" class=\"ghost btn\" data-close aria-label=\"اقفل\">إغلاق</button></div><p id=\"choice\" class=\"slot-copy\"></p><p id=\"fake-tip",
-"\" class=\"notice\" hidden>دي نسخة تجربة. اختار اسم افتراضي، ورقم الموبايل التجريبي موجود تلقائيًا.</p><label id=\"real-name\">اسم الطالب<input name=\"name\" autocomplete=\"name\" minlength=\"3\" maxlength=\"80\">",
-"</label><label id=\"fake-name\" hidden>اسم الطالب التجريبي<select aria-label=\"اسم الطالب التجريبي\" name=\"fake\"><option>مريم حسن (تجربة)</option><option>زياد محمود (تجربة)</option><option>جنى كريم (تجربة",
-")</option></select></label><label>رقم الموبايل<input name=\"phone\" type=\"tel\" autocomplete=\"tel\" inputmode=\"tel\" placeholder=\"٠١٠…\" maxlength=\"20\"></label><p id=\"book-error\" role=\"alert\" class=\"error\">",
-"</p><button type=\"submit\" class=\"btn primary\">تأكيد الحجز</button></form><div id=\"done\" hidden><span class=\"pill\">الحجز اتسجّل</span><h2>تم تأكيد الحجز!</h2><p id=\"done-summary\"></p><p>احتفظ بالكود ده",
-" عشان تراجع الحجز مع المركز.</p><output class=\"code\" id=\"code\"></output><p id=\"copy-status\" role=\"status\"></p><div class=\"actions\"><button class=\"btn ghost\" type=\"button\" id=\"copy\">انسخ الكود</button>",
-"<button class=\"btn primary\" type=\"button\" data-close>الرجوع للمواعيد</button></div></div></dialog></body></html>\n"
-].join(''),
-"/admin.js": [
-"'use strict';\nlet state,mode,tab='bookings',editor;const dlg=$('#editing'),edit=$('#edit-form');\nconst lookup=(arr,key)=>arr.find(x=>x.id===key), grp=k=>lookup(state.groups,k), sl=k=>lookup(state.slot",
-"s,k), activeCount=k=>state.bookings.filter(b=>b.slotId===k&&b.status==='confirmed').length;\nconst attendance={pending:'الحضور لسه متسجلش',present:'حاضر',absent:'غايب'};\nconst available=s=>s.active&&gr",
-"p(s.groupId)?.active&&(s.date>state.today||(s.date===state.today&&s.time>state.clock))&&activeCount(s.id)<s.capacity;\nconst plus=(d,k)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+k)",
-";return x.toISOString().slice(0,10)};\nconst span=(v,cl='muted')=>E('p',{class:cl},v);\nconst codeEl=v=>E('bdi',{class:'code-inline'},arabic(v));\nconst groupValues=()=>state.groups.map(g=>[g.id,g.name])",
-";\nconst sortedSlots=()=>[...state.slots].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));\nconst phoneText=b=>b.sample?'رقم تجريبي':arabic(b.phone);\nfunction setStatus(msg){$('#admin-status')",
-".textContent=msg}\nfunction render(){const all=state.bookings.filter(b=>b.status==='confirmed');const wEnd=plus(state.week,6);$('#today').textContent=day(state.today)+' · بتوقيت القاهرة';$('#demo-note'",
-").hidden=!state.demo;$('#counts').replaceChildren(stat(all.filter(b=>sl(b.slotId)?.date===state.today).length,'حجز النهارده'),stat(all.filter(b=>sl(b.slotId)?.date>=state.week&&sl(b.slotId)?.date<=wEn",
-"d).length,'حجز الأسبوع'),stat(state.groups.filter(g=>g.active).length,'مجموعة مفتوحة'));\n if(tab==='bookings')renderBookings();else if(tab==='groups')renderGroups();else if(tab==='slots'){setOptions($",
-"('#slot-filter'),groupValues(),'كل المجموعات');renderSlots()}else{setOptions($('#roster-filter'),groupValues(),null);renderRoster()}}\nfunction renderBookings(){const p=$('#period').value, q=$('#search",
-"').value.trim().toLocaleLowerCase();const records=state.bookings.map(b=>({...b,s:sl(b.slotId)})).filter(b=>b.s&&(p==='all'||(p==='day'?b.s.date===state.today:b.s.date>=state.week&&b.s.date<=plus(state",
-".week,6)))&&(!q||b.name.toLocaleLowerCase().includes(q)||b.code.toLowerCase().includes(q)||arabic(b.code).toLowerCase().includes(q))).sort((a,b)=>(a.s.date+a.s.time).localeCompare(b.s.date+b.s.time));",
-"$('#bookings').replaceChildren(...(records.length?records.map(b=>{const is=b.status==='confirmed',g=grp(b.s.groupId);const changeAtt=E('select',{'aria-label':'حضور '+b.name},Object.entries(attendance)",
-".map(([k,v])=>E('option',{value:k},v)));changeAtt.value=b.attendance;changeAtt.onchange=async()=>{changeAtt.disabled=true;try{await api('/api/admin/booking',{id:b.id,action:'attendance',value:changeAt",
-"t.value});await load('الحضور اتسجّل.')}catch(e){changeAtt.value=b.attendance;changeAtt.disabled=false;setStatus(e.message)}};\n return E('article',{class:'card'},E('span',{class:'pill'},is?'حجز مؤكد':'",
-"حجز ملغي'),E('h3',{},b.name),span(`${g.name} · ${day(b.s.date)} · ${tm(b.s.time)}`),span(phoneText(b),'compact'),E('p',{class:'compact'},'كود الحجز: ',codeEl(b.code)),is?E('label',{},'تسجيل الحضور',ch",
-"angeAtt):null,is?E('div',{class:'actions'},btn('انقل الحجز',()=>openMove(b)),btn('إلغاء الحجز',()=>openCancel(b),'danger')):null)}):[empty('مفيش حجوزات مطابقة للفترة أو البحث ده.')]))}\nfunction render",
-"Groups(){$('#groups').replaceChildren(...(state.groups.length?state.groups.map(g=>E('article',{class:'card'},E('span',{class:'pill'},g.active?'مفتوحة للحجز':'مقفولة للحجز'),E('h3',{},g.name),span(g.su",
-"bject+' · '+g.teacher),span(`${g.grade} · ${g.room} · السعة ${num(g.capacity)}`,'compact'),btn('عدّل المجموعة',()=>openGroup(g)))):[empty('مفيش مجموعات. ابدأ بإضافة مجموعة جديدة.')]))}\nfunction render",
-"Slots(){const f=$('#slot-filter').value;const ss=sortedSlots().filter(s=>(!f||f===s.groupId)&&s.date>=state.today).slice(0,100);$('#slots').replaceChildren(...(ss.length?ss.map(s=>{const g=grp(s.group",
-"Id);return E('article',{class:'card'},E('span',{class:'pill'},s.active?'مفتوح':'مقفول'),E('h3',{},g.name),span(`${day(s.date)} · ${tm(s.time)}`),span(`${num(activeCount(s.id))} حجز من ${num(s.capacity",
-")} · ${g.room}`,'compact'),btn('عدّل المعاد',()=>openSlot(s)))}):[empty('مفيش مواعيد قادمة للمجموعة دي.')]))}\nfunction renderRoster(){const gId=$('#roster-filter').value;const students=new Map();for(c",
-"onst b of state.bookings){if(b.status!=='confirmed'||sl(b.slotId)?.groupId!==gId)continue;const k=b.name+'|'+b.phone;if(!students.has(k))students.set(k,{b,count:0});students.get(k).count++}$('#roster'",
-").replaceChildren(...(students.size?[...students.values()].sort((a,b)=>a.b.name.localeCompare(b.b.name,'ar')).map(({b,count})=>E('article',{class:'card'},E('h3',{},b.name),span(phoneText(b)),E('span',",
-"{class:'pill'},`${num(count)} حجز مؤكد`))):[empty('مفيش طلبة ليهم حجز مؤكد في المجموعة دي.')]))}\nconst label=(text,input)=>{input.setAttribute('aria-label',text);return E('label',{},text,input)};\ncons",
-"t input=(k,value,props={})=>E('input',{name:k,value,required:true,maxlength:70,...props});\nconst select=(k,items,selected)=>{const el=E('select',{name:k,required:true},items.map(([v,t])=>E('option',{v",
-"alue:v},t)));if(selected)el.value=selected;return el};\nconst check=(text,on)=>E('label',{class:'check'},E('input',{type:'checkbox',name:'active',checked:on}),text);\nfunction start(title,fields,action,",
-"toPayload,success,save='حفظ'){editor={action,toPayload,success};$('#edit-title').textContent=title;$('#edit-fields').replaceChildren(...fields);$('#edit-save').textContent=save;$('#edit-save').disable",
-"d=false;$('#edit-save').className='btn '+(save==='أكد الإلغاء'?'danger':'primary');$('#edit-error').textContent='';dlg.showModal()}\nfunction openGroup(g){g=g||{active:true,capacity:12};start(g.id?'تعد",
-"يل المجموعة':'مجموعة جديدة',[...Object.entries({subject:'المادة',name:'اسم المجموعة',teacher:'المدرّس',grade:'الصف الدراسي',room:'القاعة'}).map(([k,t])=>label(t,input(k,g[k]||''))),label('السعة',input",
-"('capacity',g.capacity,{inputmode:'numeric',maxlength:2})),check('مفتوحة للحجز',g.active)],'group',f=>({...Object.fromEntries(new FormData(f)),id:g.id,active:f.elements.active.checked}),'بيانات المجمو",
-"عة اتحفظت.')}\nfunction openSlot(s){if(!state.groups.length){setStatus('ضيف مجموعة الأول عشان تقدر تحدد معاد.');return}s=s||{active:true,date:state.today,time:'17:00',capacity:state.groups[0].capacity,",
-"groupId:$('#slot-filter').value||state.groups[0].id};const g=grp(s.groupId);const gs=select('groupId',groupValues(),s.groupId), cap=input('capacity',s.id?s.capacity:g.capacity,{inputmode:'numeric',max",
-"length:2});gs.onchange=()=>{if(!s.id)cap.value=grp(gs.value).capacity};start(s.id?'تعديل المعاد':'معاد جديد',[label('المجموعة',gs),label('التاريخ',input('date',s.date,{type:'date',lang:'ar-EG'})),labe",
-"l('الوقت بتوقيت القاهرة',input('time',s.time,{type:'time',lang:'ar-EG'})),label('السعة',cap),check('مفتوح للحجز',s.active)],'slot',f=>({...Object.fromEntries(new FormData(f)),id:s.id,active:f.elements",
-".active.checked}),'بيانات المعاد اتحفظت.')}\nfunction openMove(b){const av=sortedSlots().filter(s=>s.id!==b.slotId&&available(s));if(!av.length){setStatus('مفيش معاد تاني عنده مقعد متاح.');return}start",
-"('نقل الحجز',[span('اختار معاد جديد للطالب: '+b.name),label('المعاد الجديد',select('slotId',av.map(s=>[s.id,`${grp(s.groupId).name} · ${day(s.date)} · ${tm(s.time)}`])))],'booking',f=>({id:b.id,action",
-":'move',slotId:f.elements.slotId.value}),'الحجز اتنقل.','تأكيد النقل')}\nfunction openCancel(b){start('إلغاء الحجز',[span(`هتلغي حجز ${b.name} والمقعد هيتاح من جديد.`,'notice')],'booking',()=>({id:b.id",
-",action:'cancel'}),'الحجز اتلغى.','أكد الإلغاء')}\nedit.onsubmit=async e=>{e.preventDefault();const save=$('#edit-save');save.disabled=true;$('#edit-error').textContent='';try{await api('/api/admin/'+e",
-"ditor.action,editor.toPayload(edit));const msg=editor.success;dlg.close();await load(msg)}catch(e){$('#edit-error').textContent=e.message}finally{save.disabled=false}};\n$('#close-edit').onclick=()=>dl",
-"g.close();$('#add-group').onclick=()=>openGroup();$('#add-slot').onclick=()=>openSlot();$('#search').oninput=renderBookings;$('#period').onchange=renderBookings;$('#slot-filter').onchange=renderSlots;",
-"$('#roster-filter').onchange=renderRoster;\n$$('[data-tab]').forEach(button=>button.onclick=()=>{tab=button.dataset.tab;$$('[data-tab]').forEach(x=>{x.setAttribute('aria-pressed',x===button);$('#tab-'+",
-"x.dataset.tab).hidden=x!==button});setStatus('');render()});\nasync function load(message=''){try{state=await api('/api/admin');$('#login').hidden=true;$('#admin').hidden=false;render();setStatus(messa",
-"ge)}catch(e){if(e.status===401){$('#login').hidden=false;$('#admin').hidden=true;}else if(state)setStatus(e.message);else $('#login-error').textContent=e.message;}}\n$('#login-form').onsubmit=async e=>",
-"{e.preventDefault();const b=$('#login-go');b.disabled=true;$('#login-error').textContent='';try{await api('/api/login',mode.demo?{demo:true}:{password:e.target.elements.password.value});e.target.reset",
-"();await load()}catch(e){$('#login-error').textContent=e.message}finally{b.disabled=false}};\n$('#logout').onclick=async()=>{try{await api('/api/logout',{});location.reload()}catch(e){setStatus(e.messa",
-"ge)}};\n(async()=>{try{mode=await api('/api/mode');$('#login-tip').textContent=mode.demo?'اضغط دخول تجريبي عشان تشوف لوحة البيانات الافتراضية. مش محتاج كلمة مرور.':'اكتب كلمة مرور إدارة المركز.';$('#lo",
-"gin-go').textContent=mode.demo?'دخول تجريبي':'دخول';$('#password-label').hidden=mode.demo;const form=$('#login-form');form.elements.password.required=!mode.demo;form.hidden=false;await load()}catch(e)",
-"{$('#login-tip').textContent=e.message;$('#login').append(btn('حاول تاني',()=>location.reload()))}})();\n"
 ].join('')
 };
 staticAssets['/index.html']=staticAssets['/'];
