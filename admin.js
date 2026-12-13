@@ -1266,6 +1266,7 @@ function renderSessions() {
 
   byId('view-sessions').innerHTML =
     '<h2 class="view-title">الحصص والقاعات</h2>' +
+
     clashNotes() +
     '<div class="search-box">' +
     '<label class="visually-hidden" for="session-search">ابحث في الحصص</label>' +
@@ -1350,8 +1351,14 @@ function renderSessions() {
   byId('view-sessions').querySelectorAll('[data-room-of]').forEach(function (select) {
     select.addEventListener('change', function () {
       const session = findSession(data, select.dataset.roomOf);
-      session.roomId = select.value;
-      saveStore(data);
+      const result = setSessionRoom(data, select.dataset.roomOf, select.value);
+
+      if (result.error) {
+        select.value = session.roomId || '';
+        showToast(result.error);
+        return;
+      }
+
       renderSessions();
       showToast('اتحفظت قاعة ' + sessionLabel(session));
     });
