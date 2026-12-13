@@ -27,6 +27,18 @@ function weeksOf(student) {
   return unique.length ? unique : [weekStartKey()];
 }
 
+function homeworkTag(booking) {
+  if (booking.homework === true) {
+    return ' <span class="tag tag-ok">واجب ✓</span>';
+  }
+
+  if (booking.homework === false) {
+    return ' <span class="tag tag-bad">واجب ✗</span>';
+  }
+
+  return '';
+}
+
 function attendanceTag(booking) {
   if (booking.attended === true) {
     return '<span class="tag tag-ok">حاضر</span>';
@@ -64,7 +76,7 @@ function rowHtml(booking, startKey) {
     '<td data-label="التاريخ">' + shortDay(booking.createdAt) + '</td>' +
     '<td data-label="الحصة">' + session.subject + ' — ' + session.grade + '</td>' +
     '<td data-label="المدرس">' + session.teacher + '</td>' +
-    '<td data-label="الحضور">' + attendanceTag(booking) + '</td>' +
+    '<td data-label="الحضور">' + attendanceTag(booking) + homeworkTag(booking) + '</td>' +
     '<td data-label="الاختبار">' + quizCell(student.id, session.id, startKey) + '</td>' +
     '<td data-label="المدفوع">' + money(booking.paid) + '</td>' +
     '</tr>';
