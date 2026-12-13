@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>عرض سعر | مركز النخبة التعليمي</title>
+  <meta name="theme-color" content="#0f4c46" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f4c46'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Tahoma' fill='white' text-anchor='middle'%3E%D9%86%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="report.css?v=59" />
+  <style>
+    .quote-form {
+      max-width: 820px;
+      margin: 0 auto 14px;
+      padding: 0 12px;
+    }
+    .quote-form .card {
+      background: #fff;
+      border: 1px solid #e3e9ee;
+      border-radius: 16px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .quote-form label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #64778a;
+    }
+    .quote-form input,
+    .quote-form select,
+    .quote-form textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #d6e0e8;
+      background: #fff;
+      color: #12212b;
+    }
+    .quote-form .grid2 {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr 1fr;
+    }
+    .quote-item {
+      display: grid;
+      grid-template-columns: 1fr 120px 40px;
+      gap: 8px;
+      align-items: center;
+    }
+    .quote-item button {
+      border: 0;
+      background: #fdecea;
+      color: #c0392b;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      height: 40px;
+      cursor: pointer;
+    }
+    .quote-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .quote-actions button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 10px;
+      padding: 10px 14px;
+      border: 1px solid #0f4c46;
+      background: #0f4c46;
+      color: #fff;
+      cursor: pointer;
+    }
+    .quote-actions button.ghost {
+      background: #fff;
+      color: #0f4c46;
+    }
+    .quote-hint {
+      margin: 0;
+      font-size: 12px;
+      color: #64778a;
+    }
+    #saved-quotes {
+      max-width: 820px;
+      margin: 0 auto 18px;
+      padding: 0 12px;
+    }
+    #saved-quotes .panel {
+      background: #fff;
+      border: 1px solid #e3e9ee;
+      border-radius: 14px;
+      padding: 4px 12px;
+    }
+    #saved-quotes .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid #e3e9ee;
+    }
+    #saved-quotes .row:last-child {
+      border-bottom: 0;
+    }
+    #saved-quotes b { display: block; font-size: 14px; }
+    #saved-quotes small { display: block; font-size: 12px; color: #64778a; }
+    #saved-quotes .row-side { display: flex; gap: 6px; }
+    .quote-total-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-top: 1px solid #e3e9ee;
+      font-size: 14px;
+    }
+    .quote-total-row.net {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f4c46;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <a href="admin.html">← رجوع للوحة الإدارة</a>
+    <button id="print-quote" type="button">طباعة / حفظ PDF</button>
+  </div>
+
+  <div class="quote-form no-print">
+    <div class="card">
+      <div class="grid2">
+        <div>
+          <label for="client-name">اسم العميل</label>
+          <input id="client-name" type="text" placeholder="اسم السنتر أو الشخص" />
+        </div>
+        <div>
+          <label for="client-phone">تليفون العميل</label>
+          <input id="client-phone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" />
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label for="quote-service">نوع الشغل</label>
+          <select id="quote-service">
+            <option value="booking">نظام حجز وإدارة سنتر</option>
+            <option value="store">متجر أونلاين</option>
+            <option value="quiz">تطبيق اختبارات</option>
+            <option value="school">نظام مدرسة</option>
+            <option value="portfolio">موقع شخصي / بورتفوليو</option>
+            <option value="custom">حاجة تانية</option>
+          </select>
+        </div>
+        <div>
+          <label for="quote-valid">العرض صالح لمدة (يوم)</label>
+          <input id="quote-valid" type="number" min="1" max="90" value="14" />
+        </div>
+      </div>
+
+      <div>
+        <label>بنود العرض</label>
+        <div id="quote-items" style="display:grid; gap:8px;"></div>
+        <p class="quote-hint">الأسعار بتكتبها انت. الحقول فاضية لحد ما تحدد السعر بنفسك.</p>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label for="quote-discount">خصم (ج.م)</label>
+          <input id="quote-discount" type="number" min="0" step="50" value="0" />
+        </div>
+        <div>
+          <label for="quote-notes">ملاحظات</label>
+          <input id="quote-notes" type="text" placeholder="مدة التنفيذ، الدفع، المراجعات…" />
+        </div>
+      </div>
+
+      <div class="quote-actions">
+        <button id="add-item" class="ghost" type="button">أضف بند</button>
+        <button id="save-quote" type="button">احفظ العرض</button>
+        <button id="new-quote" class="ghost" type="button">عرض جديد</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="saved-quotes" class="no-print"></div>
+
+  <main class="sheet" id="quote"></main>
+
+  <script src="store.js?v=36"></script>
+  <script src="quote.js?v=1"></script>
+  <script src="print.js?v=14"></script>
+</body>
+</html>
