@@ -42,8 +42,12 @@ function capacityBar(session) {
     '</div>';
 }
 
-function emptyPanel(message) {
-  return '<div class="panel"><div class="row"><div class="row-main"><small>' + message + '</small></div></div></div>';
+function emptyPanel(message, hint) {
+  return '<div class="panel empty-state">' +
+    '<div class="empty-icon" aria-hidden="true">•</div>' +
+    '<b>' + message + '</b>' +
+    (hint ? '<small>' + hint + '</small>' : '') +
+    '</div>';
 }
 
 /* ---------- today ---------- */
@@ -2188,9 +2192,10 @@ function switchView(view) {
 }
 
 function resetData() {
-  const sure = window.confirm('هيتم مسح أي تعديلات واستعادة البيانات التجريبية. تكمل؟');
+  const answer = window.prompt('ده هيمسح كل التعديلات ويرجع البيانات التجريبية. اكتب كلمة «مسح» للتأكيد:');
 
-  if (!sure) {
+  if (String(answer || '').trim() !== 'مسح') {
+    showToast('اتلغى المسح');
     return;
   }
 
@@ -2436,6 +2441,88 @@ function bindShortcuts() {
   });
 }
 
+/* A short first-run tour so the dashboard explains itself. */
+const TOUR_KEY = 'nokhba_tour_done';
+
+const TOUR_STEPS = [
+  { title: 'ابحث من فوق', text: 'خانة البحث فوق بتلاقي أي طالب أو حصة، وCtrl+K بتفتحها من أي مكان.' },
+  { title: 'التبويبات تحت', text: 'اليوم، الطلاب، الحصص، الحضور، الحسابات. Alt+1 لحد Alt+5 بينقلك بينهم.' },
+  { title: 'نسخة احتياطية', text: 'من إعدادات السنتر نزّل نسخة JSON كل أسبوع، عشان بياناتك تبقى في أمان.' }
+];
+
+function tourSeen() {
+  try {
+    return localStorage.getItem(TOUR_KEY) === '1';
+  } catch (error) {
+    return true;
+  }
+}
+
+function markTourSeen() {
+  try {
+    localStorage.setItem(TOUR_KEY, '1');
+  } catch (error) {
+    /* nothing to do */
+  }
+}
+
+function showTour() {
+  if (tourSeen() || byId('tour')) {
+    return;
+  }
+
+  const box = document.createElement('div');
+  box.className = 'tour-box';
+  box.id = 'tour';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', 'جولة تعريفية');
+  document.body.appendChild(box);
+
+  let step = 0;
+
+  const paint = function () {
+    const item = TOUR_STEPS[step];
+
+    box.innerHTML =
+      '<div class="tour-step">' + (step + 1) + ' من ' + TOUR_STEPS.length + '</div>' +
+      '<b>' + item.title + '</b>' +
+      '<p>' + item.text + '</p>' +
+      '<div class="row-actions">' +
+      (step > 0 ? '<button class="small-btn" id="tour-back" type="button">السابق</button>' : '') +
+      '<button class="small-btn is-active" id="tour-next" type="button">' + (step === TOUR_STEPS.length - 1 ? 'تمام' : 'التالي') + '</button>' +
+      '<button class="small-btn" id="tour-skip" type="button">تخطي</button>' +
+      '</div>';
+
+    byId('tour-next').addEventListener('click', function () {
+      if (step === TOUR_STEPS.length - 1) {
+        close();
+        return;
+      }
+
+      step = step + 1;
+      paint();
+    });
+
+    const back = byId('tour-back');
+
+    if (back) {
+      back.addEventListener('click', function () {
+        step = step - 1;
+        paint();
+      });
+    }
+
+    byId('tour-skip').addEventListener('click', close);
+  };
+
+  const close = function () {
+    markTourSeen();
+    box.remove();
+  };
+
+  paint();
+}
+
 function paintVersion() {
   const version = byId('app-version');
   const build = byId('app-build');
@@ -2478,6 +2565,7 @@ function start() {
   paintVersion();
   bindSearch();
   bindShortcuts();
+  showTour();
 }
 
 start();
