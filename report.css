@@ -928,3 +928,24 @@ body.thermal .receipt-sheet .report-foot {
   color: #8a4b12 !important;
   font-size: 13px !important;
 }
+
+/* استيراد الطلبة: مربع اللصق. */
+.login-block textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #d3dde4;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 12px;
+  resize: vertical;
+}
+
+.login-block input[type="file"] {
+  border: 1px dashed #c3d2db;
+  background: #f7fafc;
+  padding: 12px;
+  font-size: 13px;
+}
