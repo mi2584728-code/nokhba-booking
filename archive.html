@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>أرشيف التقارير | مركز النخبة التعليمي</title>
+  <meta name="theme-color" content="#0f4c46" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f4c46'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Tahoma' fill='white' text-anchor='middle'%3E%D9%86%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="report.css?v=59" />
+  <style>
+    .arc-wrap { max-width: 860px; margin: 0 auto 20px; padding: 0 12px; }
+    .arc-card { background: #fff; border: 1px solid #e3e9ee; border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+    .arc-card h2 { margin: 0 0 8px; font-size: 16px; }
+    .arc-card input[type="search"] {
+      width: 100%; font-family: inherit; font-size: 14px; padding: 10px 12px;
+      border-radius: 10px; border: 1px solid #d6e0e8; background: #fff; color: #12212b; margin-bottom: 10px;
+    }
+    .arc-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 0; border-bottom: 1px solid #eef2f5;
+    }
+    .arc-row:last-child { border-bottom: 0; }
+    .arc-row b { display: block; font-size: 14px; }
+    .arc-row small { display: block; font-size: 12px; color: #64778a; }
+    .arc-side { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .arc-btn {
+      border: 0; background: #0f4c46; color: #fff; border-radius: 10px; padding: 8px 12px;
+      font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none;
+      display: inline-block;
+    }
+    .arc-btn.ghost { background: #eef4f3; color: #0f4c46; }
+    .arc-btn.warn { background: #fdecea; color: #c0392b; }
+    .arc-empty { color: #64778a; font-size: 13px; padding: 6px 0; }
+    #toast { position: fixed; inset-inline: 12px; bottom: 14px; background: #12212b; color: #fff;
+      padding: 11px 14px; border-radius: 12px; font-size: 13px; text-align: center; z-index: 40; }
+    @media (max-width: 420px) {
+      .arc-row { flex-wrap: wrap; row-gap: 6px; }
+      .arc-side { justify-content: flex-start; }
+      .toolbar { flex-wrap: wrap; row-gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <a href="admin.html">← رجوع للوحة الإدارة</a>
+    <button id="arc-print" type="button">طباعة</button>
+  </div>
+
+  <div class="arc-wrap no-print">
+    <div class="arc-card">
+      <h2>دوّر في التقارير</h2>
+      <input id="arc-search" type="search" placeholder="اكتب اسم شهر (نوفمبر) أو اسم طالب أو رقم موبايل" />
+      <div id="arc-months"></div>
+    </div>
+
+    <div class="arc-card">
+      <h2>تقارير الطلبة</h2>
+      <div id="arc-students"></div>
+    </div>
+  </div>
+
+  <div class="arc-wrap">
+    <div id="arc-viewer"></div>
+  </div>
+
+  <div id="toast" hidden></div>
+
+  <script src="store.js?v=59"></script>
+  <script src="archive.js?v=1"></script>
+</body>
+</html>
