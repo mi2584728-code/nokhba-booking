@@ -815,6 +815,56 @@ function isHoliday(data, dateKey) {
   });
 }
 
+/* ---------- substitute teachers ---------- */
+
+function setSubstitute(data, sessionId, form) {
+  const session = findSession(data, sessionId);
+
+  if (!session) {
+    return null;
+  }
+
+  session.substitutes = session.substitutes || [];
+  session.substitutes = session.substitutes.filter(function (row) {
+    return row.date !== form.date;
+  });
+  session.substitutes.push({
+    date: form.date,
+    name: String(form.name || '').trim(),
+    pay: Math.max(Number(form.pay) || 0, 0)
+  });
+
+  logAction(data, 'substitute', 'مدرس بديل ' + form.name + ' في ' + session.subject);
+  saveStore(data);
+  return session;
+}
+
+function substituteOf(data, sessionId, dateKey) {
+  const session = findSession(data, sessionId);
+
+  if (!session || !session.substitutes) {
+    return null;
+  }
+
+  return session.substitutes.find(function (row) {
+    return row.date === dateKey;
+  }) || null;
+}
+
+function substitutesInMonth(data, monthKey) {
+  const rows = [];
+
+  data.sessions.forEach(function (session) {
+    (session.substitutes || []).forEach(function (row) {
+      if (String(row.date).slice(0, 7) === monthKey) {
+        rows.push({ session: session, date: row.date, name: row.name, pay: row.pay });
+      }
+    });
+  });
+
+  return rows.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+}
+
 /* A room booking on a date that already has a session in that room at that weekday. */
 function roomClashOn(data, dateKey, roomId) {
   if (!roomId) {
