@@ -26,6 +26,68 @@ function renderCentre() {
   byId('footer-name').textContent = data.centre.name;
   byId('footer-address').textContent = data.centre.address;
   byId('footer-phone').textContent = data.centre.phone;
+  renderAccess();
+}
+
+/* الوصول والمواعيد: لينك بحث بالخريطة من نفس عنوان السنتر، وأوقات الحصص
+   الحقيقية من الجدول. مفيش مواعيد عمل مخترعة. */
+function minutesOfTime(text) {
+  const match = String(text || '').match(/(\d{1,2}):(\d{2})\s*([صم]|AM|PM)?/);
+
+  if (!match) {
+    return 0;
+  }
+
+  let hour = Number(match[1]);
+  const minute = Number(match[2]);
+  const suffix = match[3] || '';
+
+  if ((suffix === 'م' || suffix === 'PM') && hour < 12) hour += 12;
+  if ((suffix === 'ص' || suffix === 'AM') && hour === 12) hour = 0;
+
+  return hour * 60 + minute;
+}
+
+function timeText(minutes) {
+  const hour = Math.floor(minutes / 60);
+  const minute = minutes % 60;
+  const suffix = hour >= 12 ? 'م' : 'ص';
+  const shown = hour > 12 ? hour - 12 : (hour === 0 ? 12 : hour);
+
+  return shown + ':' + String(minute).padStart(2, '0') + ' ' + suffix;
+}
+
+function renderAccess() {
+  const box = byId('access-body');
+
+  if (!box) {
+    return;
+  }
+
+  const address = data.centre.address;
+  const mapUrl = 'https://www.google.com/maps/search/?api=1&query=' +
+    encodeURIComponent(data.centre.name + ' — ' + address);
+  const minutes = data.sessions.map(function (session) { return minutesOfTime(session.time); })
+    .filter(function (value) { return value > 0; });
+  const days = Array.from(new Set(data.sessions.map(function (session) { return session.day; })))
+    .sort(function (a, b) { return ((a + 1) % 7) - ((b + 1) % 7); });
+
+  const span = minutes.length
+    ? '<div class="access-card"><b>' + (lang === 'en' ? 'First and last session' : 'أول وآخر حصة') + '</b>' +
+      '<p>' + timeText(Math.min.apply(null, minutes)) + ' — ' + timeText(Math.max.apply(null, minutes)) + '</p>' +
+      '<small>' + days.map(dayName).join(' · ') + '</small></div>'
+    : '';
+
+  box.innerHTML =
+    '<div class="access-card"><b>' + (lang === 'en' ? 'Address' : 'العنوان') + '</b>' +
+    '<p>' + address + '</p>' +
+    '<a class="access-link" href="' + mapUrl + '" target="_blank" rel="noopener">' +
+    (lang === 'en' ? 'Open in Maps' : 'افتح على الخريطة') + '</a></div>' +
+    span +
+    '<div class="access-card"><b>' + (lang === 'en' ? 'Phone' : 'التليفون') + '</b>' +
+    '<p dir="ltr">' + data.centre.phone + '</p>' +
+    '<a class="access-link" href="tel:' + data.centre.phone.replace(/\s/g, '') + '">' +
+    (lang === 'en' ? 'Call' : 'اتصل') + '</a></div>';
 }
 
 function renderStats() {
