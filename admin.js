@@ -2079,6 +2079,59 @@ function sendReminder(student) {
   showToast('اتسجل إرسال التذكير لـ ' + student.name);
 }
 
+/* رصيد حصص التعويض: بيتبني من الغياب في حصة مدفوعة، وبيتخصم لوحده عند الحجز. */
+function makeupSection(student) {
+  const credits = makeupList(data, student.id);
+  const open = credits.filter(function (row) { return !row.usedOn; }).length;
+
+  const rows = credits.slice().reverse().map(function (row) {
+    const missed = findSession(data, row.sessionId);
+    const used = row.usedOn ? '<span class="badge badge-ok">اتستخدم</span>' : '<span class="badge badge-accent">متاح</span>';
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + (missed ? missed.subject + ' — ' + missed.grade : 'حصة') + '</b>' +
+      '<small>غياب ' + shortDate(row.earnedAt) + (row.usedAt ? ' · اتحجز تعويض ' + shortDate(row.usedAt) : '') + '</small></div>' +
+      '<div class="row-side">' + used + '</div>' +
+      '</div>';
+  }).join('');
+
+  const options = data.sessions.map(function (session) {
+    return '<option value="' + session.id + '">' + sessionLabel(session) + '</option>';
+  }).join('');
+
+  return '<div class="block-title">حصص التعويض <small>' + open + ' رصيد متاح</small></div>' +
+    (credits.length ? '<div class="panel">' + rows + '</div>' : emptyPanel('مفيش غياب في حصة مدفوعة، فمفيش رصيد تعويض.')) +
+    (open > 0
+      ? '<form class="expense-form" id="makeup-form">' +
+        '<select id="makeup-session" aria-label="حصة التعويض">' + options + '</select>' +
+        '<button class="small-btn is-active" type="submit">احجز تعويض</button>' +
+        '</form>'
+      : '') +
+    '<div class="absence-note">الغياب في حصة مدفوعة بيدي رصيد تعويض واحد. الرصيد بيتخصم لوحده أول ما تحجز التعويض، وسعره صفر لأن الحصة اتخصمت من رصيده.</div>';
+}
+
+function bindMakeupSection(student) {
+  const form = byId('makeup-form');
+
+  if (!form) {
+    return;
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    const result = useMakeupCredit(data, student.id, byId('makeup-session').value);
+
+    if (result.error) {
+      showToast(result.error);
+      return;
+    }
+
+    renderStudent();
+    showToast('اتحجزت حصة التعويض واتخصم الرصيد');
+  });
+}
+
 function renderStudent() {
   const student = findStudent(data, activeStudentId);
 
@@ -2136,6 +2189,7 @@ function renderStudent() {
     (absent > 0
       ? '<div class="absence-note">' + absent + ' غياب مسجل. اضغط "إبلاغ" جنب الحصة عشان تبعت رسالة واتساب لولي الأمر.</div>'
       : '') +
+    makeupSection(student) +
     messagesSection(student) +
     noteSection(student) +
     '<div class="block-title">حجوزات الطالب <small>' + rows.length + ' حصة</small></div>' +
@@ -2167,6 +2221,7 @@ function renderStudent() {
 
   bindQuizSection(student);
   bindReceiptSection(student);
+  bindMakeupSection(student);
 }
 
 /* ---------- shell ---------- */
