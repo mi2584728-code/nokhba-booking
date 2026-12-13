@@ -57,6 +57,7 @@ function render() {
     '<label>حد السماح في التأخير (دقيقة)<input class="text-input" id="set-grace" type="number" min="0" value="' + lateGraceMinutes(data) + '" /></label>' +
     '<label>صلاحية رصيد التعويض (يوم)<input class="text-input" id="set-makeup" type="number" min="1" value="' + makeupValidDays(data) + '" /></label>' +
     '<label>الحد الأدنى للدفعة الجزئية (ج.م)<input class="text-input" id="set-min-partial" type="number" min="0" value="' + minPartialPayment(data) + '" /></label>' +
+    '<label>الخروج التلقائي بعد سكون (دقيقة، صفر = مقفول)<input class="text-input" id="set-idle" type="number" min="0" value="' + sessionIdleMinutes(data) + '" /></label>' +
     '</section>' +
 
     '<h2 class="month-head">الباقات</h2>' +
@@ -118,6 +119,10 @@ function save() {
   const minPartial = Math.round(Number(byId('set-min-partial').value) || 0);
 
   data.settings.minPartial = minPartial > 0 ? minPartial : 0;
+
+  const idle = Math.round(Number(byId('set-idle').value) || 0);
+
+  data.settings.sessionIdleMinutes = idle > 0 ? idle : 0;
 
   let badPackages = 0;
 
@@ -189,6 +194,31 @@ function save() {
     : 'اتحفظ. البيانات دي بتظهر في التقارير والرسائل.', badPackages > 0);
 }
 
+/* آخر عمليات الدخول: مين دخل وامتى. */
+function loginsBlock() {
+  const rows = recentLogins(data, 12);
+
+  if (!rows.length) return '';
+
+  return '<h2 class="month-head">آخر عمليات الدخول</h2>' +
+    '<div class="panel">' +
+    rows.map(function (row) {
+      const at = new Date(row.at);
+      const when = at.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) + ' ' +
+        at.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+      return '<div class="log-row"><span>' + row.label + (row.email ? ' · ' + row.email : '') + '</span>' +
+        '<small>' + when + '</small></div>';
+    }).join('') +
+    '</div>';
+}
+
 render();
 
 byId('settings-save').addEventListener('click', save);
+
+const loginsHost = document.getElementById('settings-logins');
+
+if (loginsHost) {
+  loginsHost.innerHTML = loginsBlock();
+}
