@@ -1624,6 +1624,23 @@ function renderMoney() {
       '</div>';
   }).join('');
 
+  const receiptRows = recentReceipts(data, 10).map(function (receipt) {
+    const student = findStudent(data, receipt.studentId);
+    const voided = receipt.void
+      ? ' · <span class="badge badge-due">ملغي: ' + receipt.void.reason + '</span>'
+      : '';
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + money(receipt.amount) + ' · ' + (student ? student.name : 'طالب') + '</b>' +
+      '<small>إيصال ' + receipt.no + ' · ' + receipt.at + voided + '</small></div>' +
+      '<div class="row-side">' +
+      (receipt.void
+        ? ''
+        : '<button class="small-btn" type="button" data-void-receipt="' + receipt.no + '">إلغاء</button>') +
+      '</div>' +
+      '</div>';
+  }).join('');
+
   byId('view-money').innerHTML =
     '<h2 class="view-title">الحسابات</h2>' +
     cards +
@@ -1639,6 +1656,8 @@ function renderMoney() {
     '<button class="small-btn" id="export-receipts" type="button">إيصالات للمحاسب</button>' +
     undoButton() + '</div>' +
     (debtors.length ? '<div class="panel">' + rows + '</div>' : emptyPanel('كل الطلاب مسددين.')) +
+    '<div class="block-title">آخر الدفعات <small>إلغاء دفعة بسبب مكتوب، من غير تعديل أرقام</small></div>' +
+    (receiptRows ? '<div class="panel">' + receiptRows + '</div>' : emptyPanel('مفيش دفعات مسجلة لسه.')) +
     '<div class="block-title">مصروفات الشهر <small>' + money(monthSpent) + '</small></div>' +
     '<form class="expense-form" id="expense-form">' +
     '<input id="expense-label" type="text" placeholder="إيجار، كهرباء، مذكرات…" aria-label="نوع المصروف" />' +
@@ -1687,6 +1706,33 @@ function renderMoney() {
         removeExpense(data, button.dataset.dropExpense);
         renderMoney();
         showToast('اتحذف المصروف');
+      });
+    });
+  });
+
+  byId('view-money').querySelectorAll('[data-void-receipt]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      guardButton(button, function () {
+        if (!dayIsOpen('إلغاء دفعة')) {
+          return;
+        }
+
+        const reason = window.prompt('سبب إلغاء الدفعة؟ (مطلوب، وبيتسجل على الإيصال)');
+
+        if (reason === null) {
+          showToast('اتلغى الإلغاء');
+          return;
+        }
+
+        const result = voidReceipt(data, button.dataset.voidReceipt, reason);
+
+        if (result.error) {
+          showToast(result.error);
+          return;
+        }
+
+        renderMoney();
+        showToast('اتلغت الدفعة ' + money(result.amount) + ' ورجعت على الطالب');
       });
     });
   });
