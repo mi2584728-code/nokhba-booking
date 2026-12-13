@@ -1944,6 +1944,207 @@ function atRiskStudents(data) {
   });
 }
 
+/* ---------- التأخير وسجل تعديلات الحضور ---------- */
+
+function lateGraceMinutes(data) {
+  const value = Number(data && data.settings && data.settings.lateGraceMinutes);
+
+  return isFinite(value) && value >= 0 ? Math.round(value) : 20;
+}
+
+/* بيقرأ الوقت بصيغته العربية (٤:٠٠ م) أو ٢٤ ساعة، ويرجّع دقايق من نص الليل. */
+function clockMinutes(value) {
+  const text = String(value || '').trim();
+  const match = text.match(/(\d{1,2})\s*:\s*(\d{2})/);
+
+  if (!match) return null;
+
+  let hours = Number(match[1]);
+  const minutes = Number(match[2]);
+
+  if (/م|PM|pm/.test(text) && hours < 12) hours += 12;
+  if (/ص|AM|am/.test(text) && hours === 12) hours = 0;
+
+  return hours * 60 + minutes;
+}
+
+function lateMinutes(booking, session, grace) {
+  if (!booking.arrivedAt || !session || !session.time) return 0;
+
+  const arrived = clockMinutes(booking.arrivedAt);
+  const start = clockMinutes(session.time);
+
+  if (arrived === null || start === null) return 0;
+
+  const late = arrived - start;
+
+  return late > (grace === undefined ? 20 : grace) ? late : 0;
+}
+
+function lateSummary(data) {
+  const grace = lateGraceMinutes(data);
+  const rows = [];
+
+  (data.students || []).forEach(function (student) {
+    if (student.archived) return;
+
+    let sessions = 0;
+    let lateCount = 0;
+    let totalLate = 0;
+
+    bookingsOfStudent(data, student.id).forEach(function (booking) {
+      if (booking.attended !== true) return;
+
+      sessions += 1;
+
+      const minutes = lateMinutes(booking, findSession(data, booking.sessionId), grace);
+
+      if (minutes > 0) {
+        lateCount += 1;
+        totalLate += minutes;
+      }
+    });
+
+    if (lateCount > 0) {
+      rows.push({
+        student: student,
+        sessions: sessions,
+        lateCount: lateCount,
+        average: Math.round(totalLate / lateCount),
+        total: totalLate
+      });
+    }
+  });
+
+  return rows.sort(function (a, b) { return b.lateCount - a.lateCount || b.average - a.average; });
+}
+
+function attendanceChanges(data) {
+  data.attendanceLog = data.attendanceLog || [];
+  return data.attendanceLog;
+}
+
+function logAttendanceChange(data, booking, before, after) {
+  if (before === after) return;
+
+  const label = function (value) {
+    if (value === true) return 'حاضر';
+    if (value === false) return 'غايب';
+    return 'لسه';
+  };
+
+  data.attendanceLog = data.attendanceLog || [];
+  data.attendanceLog.unshift({
+    at: new Date().toISOString(),
+    bookingId: booking.id,
+    studentId: booking.studentId,
+    from: label(before),
+    to: label(after)
+  });
+  data.attendanceLog = data.attendanceLog.slice(0, 500);
+}
+
+function setAbsenceNote(data, bookingId, note) {
+  const booking = (data.bookings || []).find(function (item) { return item.id === bookingId; });
+
+  if (!booking) return null;
+
+  const clean = String(note || '').trim();
+  booking.absenceNote = clean.slice(0, 120);
+  saveStore(data);
+  return booking.absenceNote;
+}
+
+/* ---------- قوائم الانتظار وإشغال الحصص ---------- */
+
+function waitlist(data) {
+  data.waitlist = data.waitlist || [];
+  return data.waitlist;
+}
+
+function waitlistOf(data, sessionId) {
+  return waitlist(data)
+    .filter(function (row) { return row.sessionId === sessionId && !row.done; })
+    .sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+}
+
+function waitlistCount(data, sessionId) {
+  return waitlistOf(data, sessionId).length;
+}
+
+/* بيضيف طالب لقائمة انتظار حصة مكتملة. لو مسجل قبل كده بيرجع نفس السطر. */
+function joinWaitlist(data, sessionId, name, phone) {
+  const session = findSession(data, sessionId);
+
+  if (!session) return { error: 'الحصة مش موجودة' };
+
+  const cleanName = String(name || '').trim();
+  const cleanPhone = String(phone || '').replace(/[^0-9]/g, '');
+
+  if (cleanName.length < 3) return { error: 'الاسم قصير' };
+  if (!/^01[0-9]{9}$/.test(cleanPhone)) return { error: 'رقم الموبايل مش صح' };
+
+  const existing = waitlistOf(data, sessionId).find(function (row) {
+    return row.phone === cleanPhone;
+  });
+
+  if (existing) return { row: existing, already: true };
+
+  const row = {
+    id: 'wl-' + Date.now().toString(36),
+    sessionId: sessionId,
+    name: cleanName,
+    phone: cleanPhone,
+    at: new Date().toISOString(),
+    done: false
+  };
+
+  waitlist(data).push(row);
+  saveStore(data);
+  return { row: row, position: waitlistOf(data, sessionId).length };
+}
+
+/* أول واحد في الانتظار بياخد المقعد اللي فضى. */
+function promoteNextFromWaitlist(data, sessionId) {
+  const next = waitlistOf(data, sessionId)[0];
+
+  if (!next) return null;
+  if (seatsLeft(data, sessionId) === 0) return null;
+
+  const result = addBooking(data, {
+    sessionId: sessionId,
+    name: next.name,
+    phone: next.phone,
+    paid: 0,
+    source: 'قائمة الانتظار'
+  });
+
+  if (result.error) return null;
+
+  next.done = true;
+  next.promotedAt = new Date().toISOString();
+  next.bookingId = result.booking.id;
+  saveStore(data);
+  logAction(data, 'waitlist', 'ترقية من الانتظار: ' + next.name + ' — ' + (result.session.subject || ''));
+  return { row: next, booking: result.booking };
+}
+
+/* إشغال كل حصة: كام محجوز من السعة، والنسبة، وطول قائمة الانتظار. */
+function sessionOccupancy(data) {
+  return (data.sessions || []).map(function (session) {
+    const booked = seatsTaken(data, session.id);
+    const capacity = Number(session.capacity) || 0;
+
+    return {
+      session: session,
+      booked: booked,
+      capacity: capacity,
+      percent: capacity ? Math.round((booked / capacity) * 100) : 0,
+      waiting: waitlistCount(data, session.id)
+    };
+  });
+}
+
 /* ---------- سجل تغييرات الأسعار ---------- */
 function priceLog(data) {
   data.priceLog = data.priceLog || [];
@@ -2632,13 +2833,24 @@ function setAttendance(data, bookingId, attended, reason) {
   const booking = data.bookings.find(function (item) { return item.id === bookingId; });
 
   if (booking) {
+    const before = booking.attended;
     booking.attended = attended;
+
+    if (attended === true) {
+      const now = new Date();
+      booking.arrivedAt = String(now.getHours()).padStart(2, '0') + ':' +
+        String(now.getMinutes()).padStart(2, '0');
+    } else {
+      delete booking.arrivedAt;
+    }
 
     if (attended === false) {
       booking.absenceReason = reason === 'excused' ? 'excused' : 'unexcused';
     } else {
       delete booking.absenceReason;
     }
+
+    logAttendanceChange(data, booking, before, attended);
 
     if (attended === false) {
       issueMakeupCredit(data, booking);
