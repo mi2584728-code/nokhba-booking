@@ -42,6 +42,11 @@ function searchKey(value) {
     .toLowerCase();
 }
 
+/* لحظة حقيقية قبل كام يوم، عشان «جديد من آخر مرة» تشتغل على بيانات العرض. */
+function stampDaysAgo(days) {
+  return new Date(Date.now() - days * 86400000 - 3600000).toISOString();
+}
+
 function daysAgo(count) {
   const date = new Date();
   date.setDate(date.getDate() - count);
@@ -122,6 +127,7 @@ function buildSeed() {
         studentId: studentId,
         sessionId: sessionId,
         createdAt: daysAgo(fresh ? 0 : (index % 5) + 1),
+        at: stampDaysAgo(fresh ? 0 : (index % 5) + 1),
         paid: paymentPlan[index % 4],
         attended: fresh ? null : index % 5 !== 0
       });
@@ -137,6 +143,7 @@ function buildSeed() {
       studentId: 'st10',
       sessionId: 's5',
       createdAt: daysAgo(age),
+      at: stampDaysAgo(age),
       paid: 140,
       attended: true
     });
@@ -1575,6 +1582,7 @@ function addBooking(data, form) {
     studentId: student.id,
     sessionId: session.id,
     createdAt: todayKey(),
+    at: new Date().toISOString(),
     price: price,
     paid: paid,
     free: free,
