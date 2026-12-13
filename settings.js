@@ -55,6 +55,7 @@ function render() {
     '<label>لون العلامة<input class="text-input" id="set-color" type="color" value="' + (centre.color || '#0f4c46') + '" /></label>' +
     '<label>حد الرسائل في اليوم<input class="text-input" id="set-limit" type="number" min="1" value="' + dailyMessageLimit(data) + '" /></label>' +
     '<label>حد السماح في التأخير (دقيقة)<input class="text-input" id="set-grace" type="number" min="0" value="' + lateGraceMinutes(data) + '" /></label>' +
+    '<label>صلاحية رصيد التعويض (يوم)<input class="text-input" id="set-makeup" type="number" min="1" value="' + makeupValidDays(data) + '" /></label>' +
     '</section>' +
 
     '<h2 class="month-head">الباقات</h2>' +
@@ -108,6 +109,10 @@ function save() {
   const grace = Math.round(Number(byId('set-grace').value) || 0);
 
   data.settings.lateGraceMinutes = grace >= 0 ? grace : 20;
+
+  const makeupDays = Math.round(Number(byId('set-makeup').value) || 0);
+
+  data.settings.makeupValidDays = makeupDays > 0 ? makeupDays : 30;
 
   let badPackages = 0;
 
