@@ -533,6 +533,7 @@ function loadStore() {
       data.referrals = data.referrals || [];
       data.makeups = data.makeups || [];
       data.packageValidityDays = data.packageValidityDays || 30;
+      data.absenceAlerts = data.absenceAlerts || [];
       data.studentCounter = data.studentCounter || 100;
       return data;
     } catch (error) {
@@ -1994,6 +1995,54 @@ function welcomeMessage(data, student) {
     'إحنا ' + data.centre.name + '، ' + data.centre.address + '\n' +
     'كودك عندنا: ' + codeOf(student) + '\n' +
     'أي حاجة تحتاجها كلمنا على ' + data.centre.phone + '.';
+}
+
+/* غياب النهاردة: حجوزات حصص النهاردة اللي اتسجل عليها غياب، عشان ولي الأمر
+   يتبلغ في نفس اليوم بدل ما يستنى التقرير الأسبوعي. */
+function absencesToday(data) {
+  const weekday = new Date().getDay();
+  const today = todayKey();
+
+  return data.bookings.filter(function (booking) {
+    const session = findSession(data, booking.sessionId);
+
+    if (!session || session.day !== weekday) {
+      return false;
+    }
+
+    if (booking.attended !== false) {
+      return false;
+    }
+
+    return String(booking.absentOn || booking.createdAt) <= today;
+  });
+}
+
+function absenceAlertSent(data, bookingId) {
+  return (data.absenceAlerts || []).some(function (row) {
+    return row.bookingId === bookingId;
+  });
+}
+
+function logAbsenceAlert(data, booking) {
+  data.absenceAlerts = data.absenceAlerts || [];
+
+  if (absenceAlertSent(data, booking.id)) {
+    return data.absenceAlerts;
+  }
+
+  data.absenceAlerts.push({
+    at: new Date().toISOString(),
+    bookingId: booking.id,
+    studentId: booking.studentId,
+    day: todayKey()
+  });
+  saveStore(data);
+
+  const student = findStudent(data, booking.studentId);
+  logAction(data, 'absence-alert', 'تنبيه غياب لولي أمر ' + (student ? student.name : 'طالب'));
+
+  return data.absenceAlerts;
 }
 
 function absenceMessage(data, booking) {
