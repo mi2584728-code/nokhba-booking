@@ -869,3 +869,62 @@ body.thermal .receipt-sheet .report-foot {
   font-weight: 700;
   color: #6b4a12;
 }
+
+/* بوابة ولي الأمر: شاشة الدخول برقم الموبايل. */
+.login-block {
+  padding: 26px 22px 30px;
+}
+
+.login-block h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  color: var(--brand);
+}
+
+.login-block p {
+  margin: 0 0 18px;
+  color: #4a5c6a;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.login-block label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #33475b;
+  margin-bottom: 6px;
+}
+
+.login-block input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 14px;
+  border: 1px solid #d3dde4;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+
+.login-block button {
+  width: 100%;
+  background: var(--brand);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 13px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.login-note {
+  margin: 14px 0 0 !important;
+  padding: 10px 12px;
+  background: #fdf2e9;
+  border-radius: 10px;
+  color: #8a4b12 !important;
+  font-size: 13px !important;
+}
