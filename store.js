@@ -523,6 +523,7 @@ function loadStore() {
       data.calls = data.calls || [];
       data.events = data.events || [];
       data.ratings = data.ratings || [];
+      data.referrals = data.referrals || [];
       data.studentCounter = data.studentCounter || 100;
       return data;
     } catch (error) {
