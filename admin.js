@@ -121,6 +121,7 @@ function renderToday() {
       : '') +
     backupBanner() +
     requestsSection() +
+    eventsSection() +
     complaintsSection() +
     leadsSection() +
     stalledSection() +
@@ -135,6 +136,7 @@ function renderToday() {
   bindStalled();
   bindLeads();
   bindComplaints();
+  bindEvents();
   bindSettings();
 
   /* A small count on the اليوم tab, so new bookings are visible from any view. */
@@ -1911,6 +1913,88 @@ function bindReports() {
 
   picker.addEventListener('change', sync);
   sync();
+}
+
+/* The centre calendar: holidays, exams and room bookings. */
+function eventsSection() {
+  const upcoming = eventsFrom(data, todayKey()).slice(0, 8);
+  const rooms = (data.rooms || []).map(function (room) {
+    return '<option value="' + room.id + '">' + room.name + '</option>';
+  }).join('');
+
+  const rows = upcoming.map(function (row) {
+    const type = EVENT_TYPES.find(function (item) { return item.key === row.type; });
+    const room = findRoom(data, row.roomId);
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + row.title + '</b>' +
+      '<small>' + row.date + ' · ' + (type ? type.label : 'حدث') + (room ? ' · ' + room.name : '') + '</small></div>' +
+      '<div class="row-side"><button class="small-btn" type="button" data-drop-event="' + row.id + '">حذف</button></div>' +
+      '</div>';
+  }).join('');
+
+  return '<div class="block-title">تقويم السنتر <small>' + (upcoming.length ? upcoming.length + ' حدث قادم' : 'مفيش أحداث قادمة') + '</small></div>' +
+    '<div class="panel quiz-form">' +
+    '<div class="inline-fields">' +
+    '<input class="text-input" id="event-title" type="text" placeholder="اسم الحدث (امتحان الشهر، إجازة…)" />' +
+    '<input class="text-input" id="event-date" type="date" />' +
+    '</div>' +
+    '<div class="inline-fields">' +
+    '<select class="select-box" id="event-type">' +
+    EVENT_TYPES.map(function (item) { return '<option value="' + item.key + '">' + item.label + '</option>'; }).join('') +
+    '</select>' +
+    '<select class="select-box" id="event-room"><option value="">من غير قاعة</option>' + rooms + '</select>' +
+    '</div>' +
+    '<div class="row-actions"><button class="small-btn is-active" id="event-add" type="button">إضافة للتقويم</button></div>' +
+    '</div>' +
+    (rows ? '<div class="panel">' + rows + '</div>' : '');
+}
+
+function bindEvents() {
+  const dateInput = byId('event-date');
+
+  if (dateInput && !dateInput.value) {
+    dateInput.value = todayKey();
+  }
+
+  byId('event-add').addEventListener('click', function () {
+    const title = byId('event-title').value.trim();
+    const date = byId('event-date').value || todayKey();
+    const roomId = byId('event-room').value;
+
+    if (title.length < 3) {
+      showToast('اكتب اسم الحدث');
+      return;
+    }
+
+    const clash = roomClashOn(data, date, roomId);
+
+    if (clash) {
+      const room = findRoom(data, roomId);
+      const sure = window.confirm('القاعة ' + (room ? room.name : '') + ' فيها حصة ' + sessionLabel(clash) +
+        ' في نفس اليوم ده من الأسبوع. تسجل الحدث برضه؟');
+
+      if (!sure) {
+        return;
+      }
+    }
+
+    guardButton(byId('event-add'), function () {
+      addEvent(data, { title: title, date: date, type: byId('event-type').value, roomId: roomId });
+      renderToday();
+      showToast('اتضاف للتقويم');
+    });
+  });
+
+  byId('view-today').querySelectorAll('[data-drop-event]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      guardButton(button, function () {
+        removeEvent(data, button.dataset.dropEvent);
+        renderToday();
+        showToast('اتحذف الحدث');
+      });
+    });
+  });
 }
 
 /* Complaints, follow-up calls and how happy the parents are. */
