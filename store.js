@@ -2023,6 +2023,49 @@ function exhaustedBalances(data) {
   return rows.sort(function (a, b) { return b.days - a.days; });
 }
 
+/* ---------- نقل حجز لحصة تانية ----------
+   الحجز بينتقل بالمدفوع زي ما هو، وسعره بقى سعر الحصة الجديدة،
+   فالفرق (لو فيه) بيظهر على الطالب في المتبقي. ورصيد الباقة بيفضل زي ما هو. */
+
+function moveBooking(data, bookingId, toSessionId) {
+  const booking = (data.bookings || []).find(function (item) { return item.id === bookingId; });
+  const target = findSession(data, toSessionId);
+
+  if (!booking) return { error: 'الحجز مش موجود' };
+  if (!target) return { error: 'الحصة الجديدة مش موجودة' };
+  if (booking.cancelled) return { error: 'الحجز ده ملغي' };
+  if (booking.sessionId === toSessionId) return { error: 'الحجز في الحصة دي بالفعل' };
+  if (seatsLeft(data, toSessionId) === 0) return { error: 'الحصة الجديدة مكتملة' };
+
+  const from = findSession(data, booking.sessionId) || {};
+  const oldPrice = bookingPrice(data, booking);
+  const newPrice = sessionPrice(data, toSessionId);
+
+  booking.movedFrom = booking.movedFrom || [];
+  booking.movedFrom.push({
+    sessionId: booking.sessionId,
+    price: oldPrice,
+    at: new Date().toISOString()
+  });
+  booking.sessionId = toSessionId;
+  booking.price = newPrice;
+  saveStore(data);
+
+  const student = findStudent(data, booking.studentId);
+  logAction(data, 'move', 'نقل حجز ' + (booking.ref || '') + ' — ' + (student ? student.name : 'طالب') +
+    ' من ' + (from.subject || '') + ' لـ ' + (target.subject || ''));
+
+  return {
+    booking: booking,
+    from: from,
+    to: target,
+    oldPrice: oldPrice,
+    newPrice: newPrice,
+    difference: newPrice - oldPrice,
+    due: Math.max(studentBalance(data, booking.studentId).due, 0)
+  };
+}
+
 /* ---------- إلغاء حجز من الطالب ----------
    بيرجع { booking, student } أو { error } — الإلغاء بيفضى المقعد وبيسجل السبب. */
 
