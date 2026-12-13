@@ -151,7 +151,13 @@ function render(startKey) {
     '</footer>';
 
   byId('wa-parent').href = whatsappLink(student.phone, parentWeekMessage(data, student, startKey));
-  byId('wa-parent').onclick = function () {
+  byId('wa-parent').onclick = function (event) {
+    if (messageCapReached(data) && !weeklySentAt(data, student.id, startKey)) {
+      event.preventDefault();
+      byId('wa-sent').textContent = messageCapText(data);
+      return;
+    }
+
     logWeeklySend(data, student.id, startKey);
     paintSent(startKey);
   };
