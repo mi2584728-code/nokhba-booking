@@ -121,6 +121,7 @@ function renderToday() {
       : '') +
     backupBanner() +
     requestsSection() +
+    complaintsSection() +
     leadsSection() +
     stalledSection() +
     reportsSection() +
@@ -133,6 +134,7 @@ function renderToday() {
   bindRequests();
   bindStalled();
   bindLeads();
+  bindComplaints();
   bindSettings();
 
   /* A small count on the اليوم tab, so new bookings are visible from any view. */
@@ -1909,6 +1911,89 @@ function bindReports() {
 
   picker.addEventListener('change', sync);
   sync();
+}
+
+/* Complaints, follow-up calls and how happy the parents are. */
+function complaintsSection() {
+  const open = openComplaints(data);
+  const mood = satisfaction(data);
+  const students = data.students.filter(function (student) { return !student.archived; });
+  const options = students.map(function (student) {
+    return '<option value="' + student.id + '">' + student.name + '</option>';
+  }).join('');
+
+  const rows = open.map(function (row) {
+    const student = findStudent(data, row.studentId);
+    const at = new Date(row.at);
+    const when = at.getDate() + '/' + (at.getMonth() + 1);
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + (student ? student.name : 'شكوى عامة') + '</b>' +
+      '<small>' + row.text + ' · ' + when + '</small></div>' +
+      '<div class="row-side"><button class="small-btn" type="button" data-answer="' + row.id + '">تم الرد</button></div>' +
+      '</div>';
+  }).join('');
+
+  return '<div class="block-title">الشكاوى والمتابعة <small>' +
+    (mood === null ? 'مفيش مكالمات متابعة' : 'رضا أولياء الأمور ' + mood + '%') + '</small></div>' +
+    '<div class="panel quiz-form">' +
+    '<div class="inline-fields">' +
+    '<select class="select-box" id="complaint-student"><option value="">شكوى عامة</option>' + options + '</select>' +
+    '<input class="text-input" id="complaint-text" type="text" placeholder="نص الشكوى" />' +
+    '</div>' +
+    '<div class="row-actions"><button class="small-btn is-active" id="complaint-add" type="button">تسجيل شكوى</button></div>' +
+    '<div class="inline-fields">' +
+    '<select class="select-box" id="call-student">' + options + '</select>' +
+    '<select class="select-box" id="call-mood">' +
+    '<option value="happy">راضي</option>' +
+    '<option value="ok">عادي</option>' +
+    '<option value="unhappy">غير راضي</option>' +
+    '</select>' +
+    '<button class="small-btn" id="call-add" type="button">تسجيل مكالمة</button>' +
+    '</div>' +
+    '</div>' +
+    (rows ? '<div class="panel">' + rows + '</div>' : emptyPanel('مفيش شكاوى مفتوحة.', 'أي شكوى تتسجل هنا وتتقفل لما تترد.'));
+}
+
+function bindComplaints() {
+  byId('complaint-add').addEventListener('click', function () {
+    const text = byId('complaint-text').value.trim();
+
+    if (text.length < 4) {
+      showToast('اكتب نص الشكوى');
+      return;
+    }
+
+    guardButton(byId('complaint-add'), function () {
+      addComplaint(data, { studentId: byId('complaint-student').value, text: text });
+      renderToday();
+      showToast('اتسجلت الشكوى');
+    });
+  });
+
+  byId('call-add').addEventListener('click', function () {
+    guardButton(byId('call-add'), function () {
+      addCall(data, { studentId: byId('call-student').value, mood: byId('call-mood').value });
+      renderToday();
+      showToast('اتسجلت المكالمة');
+    });
+  });
+
+  byId('view-today').querySelectorAll('[data-answer]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const reply = window.prompt('اكتب رد الإدارة على الشكوى (اختياري):', '');
+
+      if (reply === null) {
+        return;
+      }
+
+      guardButton(button, function () {
+        answerComplaint(data, button.dataset.answer, reply);
+        renderToday();
+        showToast('اتقفلت الشكوى');
+      });
+    });
+  });
 }
 
 /* Enquiries pipeline: who called, who came for a trial, who subscribed. */
