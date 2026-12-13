@@ -21,6 +21,7 @@ const SHELL = [
   'quote.html',
   'referral.html',
   'archive.html',
+  'teachers.html',
   'weekly.html',
   'receipt.html',
   'quiz.html',
