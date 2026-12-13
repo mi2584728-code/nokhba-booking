@@ -83,11 +83,7 @@ function render(firstKey, secondKey) {
   };
 
   byId('compare').innerHTML =
-    '<header class="report-head">' +
-    '<div class="brandline"><span class="mark">ن</span><div><strong>' + data.centre.name + '</strong>' +
-    '<small>' + data.centre.address + ' · ' + data.centre.phone + '</small></div></div>' +
-    '<div class="report-title"><h1>مقارنة شهرين</h1><p>' + monthLabel(firstKey) + ' و' + monthLabel(secondKey) + '</p></div>' +
-    '</header>' +
+    reportHeader(data, 'مقارنة شهرين', monthLabel(firstKey) + ' و' + monthLabel(secondKey)) +
 
     '<div class="month-picker no-print">' +
     '<label for="month-a">الشهر الأول</label><select id="month-a">' + options(firstKey) + '</select>' +
