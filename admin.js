@@ -140,22 +140,7 @@ function renderToday() {
   bindEvents();
   bindSettings();
 
-  /* A small count on the اليوم tab, so new bookings are visible from any view. */
-  const todayTab = document.querySelector('.tab[data-view="today"]');
-  if (todayTab) {
-    let badge = todayTab.querySelector('.tab-badge');
-    if (todays.length > 0) {
-      if (!badge) {
-        badge = document.createElement('span');
-        badge.className = 'tab-badge';
-        todayTab.appendChild(badge);
-      }
-      badge.textContent = todays.length;
-      badge.setAttribute('aria-label', todays.length + ' حجز النهاردة');
-    } else if (badge) {
-      badge.remove();
-    }
-  }
+  refreshTodayBadge();
 }
 
 /* ---------- centre settings ---------- */
@@ -2852,6 +2837,60 @@ function renderView(view) {
   }
 }
 
+/* ---------- شارة الحجوزات الجديدة على تبويب «اليوم» ----------
+   بتعد الحجوزات اللي اتسجلت بعد آخر مرة فتح فيها تبويب اليوم،
+   وبتتصفر أول ما يفتح التبويب. الحجز من غير وقت (at) مابيتعدش كجديد. */
+
+const TODAY_SEEN_KEY = 'nokhba_today_seen';
+
+function todaySeenAt() {
+  const seen = localStorage.getItem(TODAY_SEEN_KEY);
+
+  if (!seen) {
+    const now = new Date().toISOString();
+    localStorage.setItem(TODAY_SEEN_KEY, now);
+    return now;
+  }
+
+  return seen;
+}
+
+function markTodaySeen() {
+  localStorage.setItem(TODAY_SEEN_KEY, new Date().toISOString());
+}
+
+function newBookingsSinceSeen() {
+  const seen = todaySeenAt();
+
+  return data.bookings.filter(function (booking) {
+    return booking.at && booking.at > seen;
+  });
+}
+
+function refreshTodayBadge() {
+  const todayTab = document.querySelector('.tab[data-view="today"]');
+
+  if (!todayTab) {
+    return;
+  }
+
+  const count = newBookingsSinceSeen().length;
+  let badge = todayTab.querySelector('.tab-badge');
+
+  if (count > 0) {
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'tab-badge';
+      todayTab.appendChild(badge);
+    }
+
+    badge.textContent = count;
+    badge.setAttribute('aria-label', count + ' حجز جديد من آخر مرة');
+  } else if (badge) {
+    badge.remove();
+  }
+}
+
 function switchView(view) {
   if (view !== 'attendance') {
     stopScan();
@@ -2870,6 +2909,12 @@ function switchView(view) {
   });
 
   renderView(view);
+
+  if (view === 'today') {
+    markTodaySeen();
+  }
+
+  refreshTodayBadge();
 }
 
 function resetData() {
@@ -3237,6 +3282,15 @@ function start() {
     tab.addEventListener('click', function () {
       switchView(tab.dataset.view);
     });
+  });
+
+  window.addEventListener('storage', function (event) {
+    if (event.key && event.key.indexOf('nokhba_centre') === -1) {
+      return;
+    }
+
+    data = loadStore();
+    refreshTodayBadge();
   });
 
   byId('reset-data').addEventListener('click', function () {
