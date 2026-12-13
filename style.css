@@ -912,3 +912,62 @@ button {
     font-size: 15px;
   }
 }
+
+/* ---------- حجز سريع + إخفاء الحصص المكتملة ---------- */
+.btn-quick {
+  background: #fff;
+  border: 1px solid var(--brand);
+  color: var(--brand);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 9px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.quick-form {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  margin-top: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: #f7faf9;
+}
+.quick-form input {
+  font-family: inherit;
+  font-size: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+}
+.quick-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.quick-actions .btn-book {
+  flex: 1 1 140px;
+}
+.quick-error {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #c0392b;
+}
+.quick-done {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #e7f6ee;
+  color: #1f6b4a;
+  font-size: 13px;
+  font-weight: 700;
+}
+.full-toggle {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 10px;
+}
