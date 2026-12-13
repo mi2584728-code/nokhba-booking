@@ -86,7 +86,11 @@ function renderList(buckets, title, emptyText) {
     '</div>';
 }
 
+let currentMonth = 'all';
+
 function render(monthKeyValue) {
+  currentMonth = monthKeyValue;
+
   const rows = markedRows(monthKeyValue);
   const byDay = {};
   const byTeacher = {};
@@ -122,6 +126,42 @@ function render(monthKeyValue) {
 
 byId('ab-print').addEventListener('click', function () {
   window.print();
+});
+
+/* تنزيل جدول الغياب حسب اليوم والمدرس كـ CSV. */
+byId('ab-csv').addEventListener('click', function () {
+  const rows = markedRows(currentMonth);
+  const byDay = {};
+  const byTeacher = {};
+
+  rows.forEach(function (booking) {
+    const session = findSession(data, booking.sessionId);
+
+    if (!session) return;
+
+    const dayLabel = formatDay(session.day);
+    const teacher = session.teacher || 'بدون مدرس';
+
+    if (!byDay[dayLabel]) byDay[dayLabel] = emptyBucket(dayLabel);
+    addRow(byDay[dayLabel], booking);
+
+    if (!byTeacher[teacher]) byTeacher[teacher] = emptyBucket(teacher);
+    addRow(byTeacher[teacher], booking);
+  });
+
+  const csv = [['النوع', 'الاسم', 'حضر', 'غاب', 'نسبة الغياب']];
+
+  Object.keys(byDay).forEach(function (key) {
+    const bucket = byDay[key];
+    csv.push(['يوم', bucket.label, bucket.present, bucket.absent, rateText(bucket)]);
+  });
+
+  Object.keys(byTeacher).forEach(function (key) {
+    const bucket = byTeacher[key];
+    csv.push(['مدرس', bucket.label, bucket.present, bucket.absent, rateText(bucket)]);
+  });
+
+  downloadCsv('absences-' + currentMonth + '.csv', csv);
 });
 
 const initial = new URLSearchParams(location.search).get('month');
