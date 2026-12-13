@@ -9,19 +9,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="report.css?v=58" />
+  <link rel="stylesheet" href="report.css?v=59" />
 </head>
 <body>
   <div class="toolbar no-print">
     <a href="admin.html">← رجوع للوحة الإدارة</a>
     <button id="print-report" type="button">طباعة / حفظ PDF</button>
+    <a class="tool-btn" id="attendance-pdf" href="#">كشف الحضور PDF</a>
+    <button id="report-card-png" type="button">كارت الطالب PNG</button>
     <a class="wa-link" id="wa-report" href="#" target="_blank" rel="noopener">إرسال لولي الأمر على واتساب</a>
   </div>
 
   <main class="sheet" id="report"></main>
 
-  <script src="store.js?v=24"></script>
-  <script src="report.js?v=25"></script>
-  <script src="print.js?v=14"></script>
+  <script src="store.js?v=34"></script>
+  <script src="qr.js?v=34"></script>
+  <script src="cardpng.js?v=1"></script>
+  <script src="report.js?v=26"></script>
+  <script src="print.js?v=15"></script>
 </body>
 </html>
