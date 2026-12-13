@@ -24,6 +24,7 @@ const SHELL = [
   'teachers.html',
   'board.html',
   'attendance-report.html',
+  'messages.html',
   'weekly.html',
   'receipt.html',
   'quiz.html',
