@@ -157,11 +157,7 @@ function render(month) {
     : '<div class="empty">مفيش حصص مسجلة للطالب في الشهر ده.</div>';
 
   byId('report').innerHTML =
-    '<header class="report-head">' +
-    '<div class="brandline"><span class="mark">ن</span><div><strong>' + data.centre.name + '</strong>' +
-    '<small>' + data.centre.address + ' · ' + data.centre.phone + '</small></div></div>' +
-    '<div class="report-title"><h1>تقرير شهري</h1><p>' + monthLabel(month) + '</p></div>' +
-    '</header>' +
+    reportHeader(data, 'تقرير شهري', monthLabel(month)) +
 
     '<section class="student-block">' +
     '<div><h2>' + student.name + '</h2>' +
