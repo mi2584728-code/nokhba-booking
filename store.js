@@ -3195,6 +3195,69 @@ window.addEventListener('unhandledrejection', function (event) {
   logClientError(reason && reason.message ? reason.message : reason, 'promise');
 });
 
+/* إلغاء حصة كاملة: بتتعلّم ملغاة بمعاها السبب، وبنطلع رسالة جاهزة لكل طالب محجوز. */
+function sessionCancelled(session) {
+  return !!(session && session.cancelled);
+}
+
+function cancelSession(data, sessionId, reason) {
+  const session = findSession(data, sessionId);
+
+  if (!session) return { error: 'الحصة مش موجودة.' };
+  if (session.cancelled) return { error: 'الحصة دي ملغاة بالفعل.' };
+
+  session.cancelled = { at: new Date().toISOString(), reason: String(reason || '').trim() };
+  saveStore(data);
+  logAction(data, 'session-cancel', 'إلغاء حصة ' + session.subject + ' — ' + session.grade +
+    (session.cancelled.reason ? ' (' + session.cancelled.reason + ')' : ''));
+
+  return { session: session };
+}
+
+function restoreSession(data, sessionId) {
+  const session = findSession(data, sessionId);
+
+  if (!session) return { error: 'الحصة مش موجودة.' };
+  if (!session.cancelled) return { error: 'الحصة مش ملغاة.' };
+
+  delete session.cancelled;
+  saveStore(data);
+  logAction(data, 'session-restore', 'رجّع حصة ' + session.subject + ' — ' + session.grade);
+
+  return { session: session };
+}
+
+/* رسالة إلغاء جاهزة لكل طالب عنده حجز مش ملغي في الحصة. */
+function cancelNotices(data, sessionId) {
+  const session = findSession(data, sessionId);
+
+  if (!session) return [];
+
+  const seen = {};
+  const rows = [];
+
+  bookingsOfSession(data, sessionId).forEach(function (booking) {
+    if (booking.cancelled || seen[booking.studentId]) return;
+
+    const student = findStudent(data, booking.studentId);
+
+    if (!student) return;
+
+    seen[booking.studentId] = true;
+    rows.push({
+      studentId: student.id,
+      name: student.name,
+      phone: student.phone || '',
+      message: 'أهلاً ' + student.name + '، حصة ' + session.subject + ' يوم ' +
+        formatDay(session.day) + ' الساعة ' + session.time + ' اتلغت' +
+        (session.cancelled && session.cancelled.reason ? ' (' + session.cancelled.reason + ')' : '') +
+        '. رصيدك محفوظ ويمكن تحجز حصة تعويض من ملفك، أو كلمنا نرتب ميعاد تاني.'
+    });
+  });
+
+  return rows;
+}
+
 /* لون العلامة اللي بيتحفظ في الإعدادات، بيتطبق على كل صفحة. */
 function applyBrandColour(data) {
   const colour = data && data.centre && data.centre.color;
