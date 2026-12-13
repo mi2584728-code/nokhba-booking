@@ -363,6 +363,17 @@ function renderStudentList() {
   });
 }
 
+/* A closed day asks before anything backdated gets written. */
+function dayIsOpen(action) {
+  const closed = dayCloseOf(data, todayKey());
+
+  if (!closed) {
+    return true;
+  }
+
+  return window.confirm('يوم النهاردة مقفول ومطابقة الكاش اتسجلت. ' + action + ' دلوقتي هيعمل تعديل بأثر رجعي. تكمل؟');
+}
+
 /* A short data-quality report with a fix form. */
 function qualitySection() {
   const issues = dataQuality(data);
@@ -1506,6 +1517,7 @@ function renderMoney() {
     '<a class="small-btn" href="monthly.html">تقرير الشهر</a>' +
     '<a class="small-btn" href="sheet.html">كشف حضور أسبوعي</a>' +
     '<a class="small-btn" href="compare.html">مقارنة شهرين</a>' +
+    '<a class="small-btn" href="manager.html">ملخص الأسبوع</a>' +
     '<button class="small-btn" id="export-money" type="button">تصدير CSV</button>' +
     '<button class="small-btn" id="export-receipts" type="button">إيصالات للمحاسب</button></div>' +
     (debtors.length ? '<div class="panel">' + rows + '</div>' : emptyPanel('كل الطلاب مسددين.')) +
@@ -1563,6 +1575,10 @@ function renderMoney() {
   byId('view-money').querySelectorAll('[data-collect]').forEach(function (button) {
     button.addEventListener('click', function () {
       guardButton(button, function () {
+        if (!dayIsOpen('تحصيل')) {
+          return;
+        }
+
         const student = findStudent(data, button.dataset.collect);
         const balance = studentBalance(data, student.id);
         const amount = Math.max(balance.due, 0);
