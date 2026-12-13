@@ -27,10 +27,16 @@ function packageRow(item, index) {
 }
 
 function discountRow(item, index) {
+  const uses = discountUsesOf(data, item.code).length;
+
   return '<tr>' +
     '<td data-label="الكود"><input class="text-input" data-dc="code" data-i="' + index + '" value="' + item.code + '" /></td>' +
     '<td data-label="نسبة %"><input class="text-input" type="number" min="0" data-dc="percent" data-i="' + index + '" value="' + (item.percent || 0) + '" /></td>' +
     '<td data-label="مبلغ ثابت"><input class="text-input" type="number" min="0" data-dc="amount" data-i="' + index + '" value="' + (item.amount || 0) + '" /></td>' +
+    '<td data-label="ينتهي في"><input class="text-input" type="date" data-dc="validUntil" data-i="' + index + '" value="' + (item.validUntil || '') + '" /></td>' +
+    '<td data-label="أقصى استخدام"><input class="text-input" type="number" min="0" data-dc="maxUses" data-i="' + index + '" value="' + (item.maxUses || 0) + '" /></td>' +
+    '<td data-label="مرة للطالب"><input type="checkbox" data-dc="oncePerStudent" data-i="' + index + '"' + (item.oncePerStudent ? ' checked' : '') + ' /></td>' +
+    '<td data-label="استُخدم"><span class="tag tag-none">' + uses + '</span></td>' +
     '<td data-label=""><button class="mini-remove" data-remove="' + index + '" type="button">حذف</button></td>' +
     '</tr>';
 }
@@ -56,7 +62,8 @@ function render() {
 
     '<h2 class="month-head">أكواد الخصم</h2>' +
     (discounts.length
-      ? '<table><thead><tr><th>الكود</th><th>نسبة %</th><th>مبلغ ثابت</th><th></th></tr></thead>' +
+      ? '<table><thead><tr><th>الكود</th><th>نسبة %</th><th>مبلغ ثابت</th><th>ينتهي في</th>' +
+        '<th>أقصى استخدام</th><th>مرة للطالب</th><th>استُخدم</th><th></th></tr></thead>' +
         '<tbody>' + discounts.map(discountRow).join('') + '</tbody></table>'
       : '<div class="empty">مفيش أكواد خصم.</div>') +
     '<p class="login-note" id="settings-note" hidden></p>';
@@ -136,6 +143,16 @@ function save() {
 
     if (field === 'code') {
       item.code = input.value.trim().toUpperCase();
+      return;
+    }
+
+    if (field === 'validUntil') {
+      item.validUntil = input.value || '';
+      return;
+    }
+
+    if (field === 'oncePerStudent') {
+      item.oncePerStudent = input.checked;
       return;
     }
 
