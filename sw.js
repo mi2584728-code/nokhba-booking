@@ -20,6 +20,7 @@ const SHELL = [
   'timetable.html',
   'quote.html',
   'referral.html',
+  'archive.html',
   'weekly.html',
   'receipt.html',
   'quiz.html',
