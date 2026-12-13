@@ -521,6 +521,7 @@ function loadStore() {
       data.reminders = data.reminders || [];
       data.complaints = data.complaints || [];
       data.calls = data.calls || [];
+      data.events = data.events || [];
       data.studentCounter = data.studentCounter || 100;
       return data;
     } catch (error) {
@@ -763,6 +764,68 @@ function leadsOfStage(data, stage) {
 function leadStageLabel(key) {
   const found = LEAD_STAGES.find(function (stage) { return stage.key === key; });
   return found ? found.label : key;
+}
+
+/* ---------- centre calendar: holidays, exams and room bookings ---------- */
+
+const EVENT_TYPES = [
+  { key: 'holiday', label: 'إجازة' },
+  { key: 'exam', label: 'امتحان' },
+  { key: 'meeting', label: 'اجتماع أو حجز قاعة' },
+  { key: 'other', label: 'حدث تاني' }
+];
+
+function addEvent(data, form) {
+  data.events = data.events || [];
+
+  const row = {
+    id: 'ev-' + Date.now().toString(36),
+    date: form.date || todayKey(),
+    title: String(form.title || '').trim(),
+    type: form.type || 'other',
+    roomId: form.roomId || '',
+    at: new Date().toISOString()
+  };
+
+  data.events.push(row);
+  logAction(data, 'event', 'حدث: ' + row.title + ' — ' + row.date);
+  saveStore(data);
+  return row;
+}
+
+function removeEvent(data, eventId) {
+  data.events = (data.events || []).filter(function (row) {
+    return row.id !== eventId;
+  });
+  saveStore(data);
+  return data.events;
+}
+
+function eventsFrom(data, dateKey) {
+  return (data.events || []).filter(function (row) {
+    return row.date >= dateKey;
+  }).sort(function (a, b) {
+    return a.date < b.date ? -1 : 1;
+  });
+}
+
+function isHoliday(data, dateKey) {
+  return (data.events || []).some(function (row) {
+    return row.date === dateKey && row.type === 'holiday';
+  });
+}
+
+/* A room booking on a date that already has a session in that room at that weekday. */
+function roomClashOn(data, dateKey, roomId) {
+  if (!roomId) {
+    return null;
+  }
+
+  const weekday = new Date(dateKey + 'T12:00:00').getDay();
+
+  return data.sessions.find(function (session) {
+    return session.roomId === roomId && session.day === weekday && session.archived !== true;
+  }) || null;
 }
 
 /* ---------- complaints and follow-up calls ---------- */
