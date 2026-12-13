@@ -1513,6 +1513,97 @@ function discountValue(data, code, price) {
   return Math.min(rule.amount, price);
 }
 
+/* ---------- قواعد أكواد الخصم ----------
+   كل استخدام بيتسجل في discountUses، ومنه بنعرف: الكود اتستخدم كام مرة،
+   ومين استخدمه، وهل خلص حده أو انتهت صلاحيته. */
+
+function discountUses(data) {
+  data.discountUses = data.discountUses || [];
+  return data.discountUses;
+}
+
+function discountUsesOf(data, code) {
+  const clean = String(code || '').trim().toUpperCase();
+
+  return discountUses(data).filter(function (row) { return row.code === clean; });
+}
+
+/* بيرجّع { ok, amount, error } — الرسالة بتتقال للموظف زي ما هي. */
+function discountCheck(data, code, price, studentId) {
+  const clean = String(code || '').trim().toUpperCase();
+
+  if (!clean) {
+    return { ok: false, amount: 0, error: 'اكتب كود الخصم' };
+  }
+
+  const rule = findDiscount(data, clean);
+
+  if (!rule) {
+    return { ok: false, amount: 0, error: 'الكود مش موجود' };
+  }
+
+  if (rule.validUntil && rule.validUntil < todayKey()) {
+    return { ok: false, amount: 0, error: 'الكود انتهت صلاحيته في ' + rule.validUntil };
+  }
+
+  const uses = discountUsesOf(data, clean);
+
+  if (rule.maxUses && uses.length >= rule.maxUses) {
+    return { ok: false, amount: 0, error: 'الكود وصل حد استخدامه (' + rule.maxUses + ')' };
+  }
+
+  if (rule.ownerStudentId && studentId && rule.ownerStudentId !== studentId) {
+    return { ok: false, amount: 0, error: 'الكود ده لطالب تاني' };
+  }
+
+  if (rule.oncePerStudent && studentId && uses.some(function (row) {
+    return row.studentId === studentId;
+  })) {
+    return { ok: false, amount: 0, error: 'الطالب ده استخدم الكود قبل كده' };
+  }
+
+  return { ok: true, amount: discountValue(data, clean, price), rule: rule };
+}
+
+function logDiscountUse(data, code, studentId, amount) {
+  const clean = String(code || '').trim().toUpperCase();
+
+  if (!clean) return;
+
+  discountUses(data).push({
+    code: clean,
+    studentId: studentId || '',
+    amount: Math.round(Number(amount) || 0),
+    at: new Date().toISOString()
+  });
+
+  saveStore(data);
+}
+
+/* كود خصم خاص بطالب مُحيل: لمرة واحدة، ومحدود على الطالب ده. */
+function issueStudentCoupon(data, student, percent) {
+  const base = 'REF-' + codeOf(student);
+  let code = base;
+  let n = 1;
+
+  while (findDiscount(data, code)) {
+    n += 1;
+    code = base + '-' + n;
+  }
+
+  data.discounts = data.discounts || [];
+  data.discounts.push({
+    code: code,
+    percent: percent || 10,
+    ownerStudentId: student.id,
+    oncePerStudent: true,
+    maxUses: 1
+  });
+
+  saveStore(data);
+  return code;
+}
+
 /* Sessions the student already paid for but has not used yet. */
 function prepaidCredit(data, studentId) {
   return data.purchases
@@ -1677,6 +1768,7 @@ function addBooking(data, form) {
   let paid = 0;
   let purchase = null;
   let free = false;
+  let appliedDiscount = null;
   const item = form.packageId ? findPackage(data, form.packageId) : null;
 
   if (loyaltyFree(data, student.id)) {
@@ -1697,13 +1789,14 @@ function addBooking(data, form) {
     price = perSessionPrice(item);
     paid = price;
   } else if (form.discount) {
-    const off = discountValue(data, form.discount, price);
+    const check = discountCheck(data, form.discount, price, student.id);
 
-    if (off === 0) {
-      return { error: 'كود الخصم غير صحيح' };
+    if (!check.ok || check.amount === 0) {
+      return { error: check.error || 'كود الخصم غير صحيح' };
     }
 
-    price = price - off;
+    price = price - check.amount;
+    appliedDiscount = { code: String(form.discount).trim().toUpperCase(), amount: check.amount };
   }
 
   const booking = {
@@ -1722,6 +1815,10 @@ function addBooking(data, form) {
   data.bookings.push(booking);
   saveStore(data);
 
+  if (appliedDiscount) {
+    logDiscountUse(data, appliedDiscount.code, student.id, appliedDiscount.amount);
+  }
+
   if (paid > 0) {
     addReceipt(data, {
       studentId: student.id,
@@ -1732,7 +1829,14 @@ function addBooking(data, form) {
     });
   }
 
-  return { booking: booking, student: student, session: session, purchase: purchase, free: free };
+  return {
+    booking: booking,
+    student: student,
+    session: session,
+    purchase: purchase,
+    free: free,
+    discount: appliedDiscount
+  };
 }
 
 /* ---------- loyalty: 8 attended sessions, the next one free ---------- */
