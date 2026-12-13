@@ -1474,6 +1474,34 @@ function setAttendance(data, bookingId, attended) {
   }
 }
 
+/* Homework state per booking: true = done, false = not done, null = not checked. */
+function setHomework(data, bookingId, state) {
+  const booking = data.bookings.find(function (item) { return item.id === bookingId; });
+
+  if (!booking) {
+    return;
+  }
+
+  booking.homework = state;
+  saveStore(data);
+
+  const student = findStudent(data, booking.studentId);
+  const label = state === true ? 'واجب مسلّم' : state === false ? 'واجب مش مسلّم' : 'واجب مش محدد';
+  logAction(data, 'homework', label + ': ' + (student ? student.name : 'طالب'));
+}
+
+function homeworkDone(data, studentId) {
+  return bookingsOfStudent(data, studentId).filter(function (booking) {
+    return booking.homework === true;
+  }).length;
+}
+
+function homeworkMissed(data, studentId) {
+  return bookingsOfStudent(data, studentId).filter(function (booking) {
+    return booking.homework === false;
+  }).length;
+}
+
 function collectDue(data, studentId) {
   const receipt = payStudent(data, studentId, studentBalance(data, studentId).due, 'تحصيل متأخرات');
 
