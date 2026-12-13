@@ -1221,16 +1221,51 @@ function archivedBlock() {
     }).join('') + '</div>';
 }
 
+/* فلتر الحصص: كلمة بحث + الصف + التاريخ (التاريخ بيفلتر على يوم الأسبوع بتاعه). */
+let sessionGrade = '';
+let sessionDate = '';
+
+function sessionGrades() {
+  const grades = {};
+
+  data.sessions.forEach(function (session) {
+    if (session.grade) {
+      grades[session.grade] = true;
+    }
+  });
+
+  return Object.keys(grades).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+}
+
+function dateWeekday(dateKey) {
+  const parts = String(dateKey).split('-');
+
+  if (parts.length !== 3) {
+    return null;
+  }
+
+  return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getDay();
+}
+
 function filterSessions() {
   const term = searchKey(sessionTerm);
-
-  if (!term) {
-    return data.sessions.filter(function (session) { return session.archived !== true; });
-  }
+  const weekday = sessionDate ? dateWeekday(sessionDate) : null;
 
   return data.sessions.filter(function (session) {
     if (session.archived === true) {
       return false;
+    }
+
+    if (sessionGrade && session.grade !== sessionGrade) {
+      return false;
+    }
+
+    if (weekday !== null && session.day !== weekday) {
+      return false;
+    }
+
+    if (!term) {
+      return true;
     }
 
     const hay = searchKey([session.subject, session.grade, session.teacher, formatDay(session.day), session.time].join(' '));
@@ -1275,6 +1310,18 @@ function renderSessions() {
     '<label class="visually-hidden" for="session-search">ابحث في الحصص</label>' +
     '<input id="session-search" type="search" placeholder="ابحث بالمادة أو المدرس أو اليوم" value="' + sessionTerm + '" />' +
     '</div>' +
+    '<div class="search-box session-filters">' +
+    '<label class="visually-hidden" for="session-grade">الصف</label>' +
+    '<select class="select-box" id="session-grade"><option value="">كل الصفوف</option>' +
+    sessionGrades().map(function (grade) {
+      return '<option value="' + grade + '"' + (grade === sessionGrade ? ' selected' : '') + '>' + grade + '</option>';
+    }).join('') + '</select>' +
+    '<label class="visually-hidden" for="session-date">التاريخ</label>' +
+    '<input id="session-date" type="date" value="' + sessionDate + '" />' +
+    (sessionGrade || sessionDate
+      ? '<button class="small-btn" id="session-clear" type="button">مسح الفلتر</button>'
+      : '') +
+    '</div>' +
     '<div class="block-title">الأسبوع الحالي <small>' + shown.length + ' من ' + data.sessions.length + ' حصة</small></div>' +
     (shown.length ? '<div class="panel">' + rows + '</div>' : emptyPanel('مفيش حصة بالكلمة دي.')) +
     sessionTools() +
@@ -1292,6 +1339,24 @@ function renderSessions() {
     clearTimeout(sessionTimer);
     sessionTimer = setTimeout(renderSessions, 140);
   });
+
+  byId('session-grade').addEventListener('change', function (event) {
+    sessionGrade = event.target.value;
+    renderSessions();
+  });
+
+  byId('session-date').addEventListener('change', function (event) {
+    sessionDate = event.target.value;
+    renderSessions();
+  });
+
+  if (byId('session-clear')) {
+    byId('session-clear').addEventListener('click', function () {
+      sessionGrade = '';
+      sessionDate = '';
+      renderSessions();
+    });
+  }
 
   byId('view-sessions').querySelectorAll('[data-attend]').forEach(function (button) {
     button.addEventListener('click', function () {
