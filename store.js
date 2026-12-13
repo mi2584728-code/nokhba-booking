@@ -249,6 +249,30 @@ function cleanTime(value) {
   return String(value).replace(/\s+/g, '');
 }
 
+/* ترويسة موحدة لكل تقرير: اسم السنتر وتليفونه وعنوانه، عنوان التقرير،
+   وتاريخ الطباعة واسم المستخدم اللي مطبوع في الإعدادات. */
+function printedAtLabel() {
+  const now = new Date();
+  const pad = function (value) { return String(value).padStart(2, '0'); };
+
+  return pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear() +
+    ' · ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+}
+
+function reportHeader(data, title, subtitle) {
+  const centre = data.centre || {};
+  const who = String(centre.operator || '').trim();
+  const contact = [centre.address, centre.phone].filter(Boolean).join(' · ');
+
+  return '<header class="report-head">' +
+    '<div class="brandline"><span class="mark">ن</span><div><strong>' + (centre.name || '') + '</strong>' +
+    '<small>' + contact + '</small></div></div>' +
+    '<div class="report-title"><h1>' + title + '</h1>' +
+    (subtitle ? '<p>' + subtitle + '</p>' : '') +
+    '<p class="print-meta">اتطبع ' + printedAtLabel() + (who ? ' · ' + who : '') + '</p></div>' +
+    '</header>';
+}
+
 /* Two sessions in the same room, same day, same time. */
 function sessionClashes(data) {
   const rows = [];
