@@ -34,7 +34,13 @@ function enter(roleKey) {
 
   byId('login-email').value = role.email;
   byId('login-password').value = role.password;
-  signIn(roleKey);
+  const session = signIn(roleKey);
+
+  if (typeof logLogin === 'function') {
+    logLogin(loadStore(), session);
+    markActivity();
+  }
+
   note('داخل كـ ' + role.label + ' — بنوديك على شاشتك.');
   window.location.href = role.home;
 }
