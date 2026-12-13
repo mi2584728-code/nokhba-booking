@@ -57,6 +57,14 @@ function todayKey() {
   return daysAgo(0);
 }
 
+/* كام يوم عدّوا من تاريخ معين لحد النهاردة. */
+function daysSince(value) {
+  const then = new Date(String(value) + 'T12:00:00');
+  const now = new Date(todayKey() + 'T12:00:00');
+
+  return Math.max(0, Math.round((now - then) / 86400000));
+}
+
 /* Demo dataset. Booking rows are [session, student ids]. */
 function findPrice(sessions, sessionId) {
   const session = sessions.find(function (item) { return item.id === sessionId; });
