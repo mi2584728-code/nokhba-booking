@@ -1389,3 +1389,49 @@ select:focus-visible,
   background: #fff;
   color: var(--brand-dark);
 }
+
+/* ---------- وضع التباين العالي (قاعات مضيئة) ---------- */
+html.high-contrast {
+  --ink: #071720;
+  --muted: #2c3f4a;
+  --line: #7e929e;
+}
+
+html.high-contrast body {
+  background: #ffffff;
+}
+
+html.high-contrast .view table th {
+  background: #cfe3de;
+  color: #04231f;
+  border-bottom: 2px solid #4d6b74;
+}
+
+html.high-contrast .view table td {
+  border-bottom: 1px solid #9db2bc;
+  color: #071720;
+}
+
+html.high-contrast .panel,
+html.high-contrast .row {
+  border-color: #8fa5b0;
+}
+
+html.high-contrast .row-main b {
+  color: #04161f;
+}
+
+html.high-contrast .row-main small,
+html.high-contrast .block-title small {
+  color: #2c3f4a;
+}
+
+html.high-contrast .small-btn {
+  border: 1.5px solid #4d6b74;
+  color: #04231f;
+}
+
+html.high-contrast .att-tools .small-btn.is-active {
+  background: var(--brand);
+  color: #fff;
+}
