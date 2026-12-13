@@ -698,7 +698,8 @@ function renderStudents() {
     '<a class="small-btn" href="upcoming.html">الالتزامات القادمة</a>' +
     '<a class="small-btn" href="absences.html">غياب حسب اليوم والمدرس</a>' +
     '<a class="small-btn" href="demand.html">الأكثر والأقل طلبًا</a>' +
-    '<a class="small-btn" href="quality.html">جودة البيانات</a></div>' +
+    '<a class="small-btn" href="quality.html">جودة البيانات</a>' +
+    '<a class="small-btn" href="backups.html">النسخ الاحتياطي</a></div>' +
     '<input id="import-file" type="file" accept=".csv,text/csv" hidden />' +
     qualitySection() +
     errorLogSection() +
@@ -4124,6 +4125,10 @@ function start() {
   byId('reset-data').addEventListener('click', function () {
     guardButton(byId('reset-data'), resetData);
   });
+
+  if (typeof takeDailySnapshot === 'function') {
+    takeDailySnapshot(data, false);
+  }
 
   paintVersion();
   bindSearch();
