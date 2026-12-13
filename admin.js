@@ -173,6 +173,7 @@ function settingsSection() {
     '<div class="row-actions">' +
     '<button class="small-btn" id="backup-now" type="button">تنزيل نسخة (JSON)</button>' +
     '<button class="small-btn" id="backup-import" type="button">استرجاع من ملف</button>' +
+    '<a class="small-btn" href="guide.html">دليل الاستخدام</a>' +
     '<input id="backup-file" type="file" accept="application/json,.json" hidden />' +
     '</div>' +
     '<div class="form-hint">النسخة فيها كل الطلبة والحصص والحجوزات والمدفوعات والمصروفات. الاحتفاظ بنسخة كل أسبوع بيحميك من أي فقد في الجهاز.</div>' +
