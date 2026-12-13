@@ -783,3 +783,65 @@ body.thermal .receipt-sheet .report-foot {
   margin-top: 6px;
   padding-top: 4px;
 }
+
+/* ---------- نسخ محفوظة من التقرير الشهري ---------- */
+#snapshots {
+  max-width: 820px;
+  margin: 0 auto 14px;
+  padding: 0 12px;
+}
+#snapshots .block-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px 0 6px;
+}
+#snapshots .panel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px 12px;
+}
+#snapshots .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+#snapshots .row:last-child {
+  border-bottom: 0;
+}
+#snapshots .row-main b {
+  display: block;
+  font-size: 14px;
+}
+#snapshots .row-main small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+#snapshots .row-side {
+  display: flex;
+  gap: 6px;
+}
+.snap-note {
+  margin: 6px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.snap-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #fdf1de;
+  border: 1px solid #e9c98d;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b4a12;
+}
