@@ -155,11 +155,40 @@ function render(startKey) {
     '</footer>';
 
   byId('wa-parent').href = whatsappLink(student.phone, parentWeekMessage(data, student, startKey));
+  byId('wa-parent').onclick = function () {
+    logWeeklySend(data, student.id, startKey);
+    paintSent(startKey);
+  };
+  paintSent(startKey);
   byId('week-select').addEventListener('change', function (event) {
     const url = 'weekly.html?student=' + encodeURIComponent(student.id) + '&week=' + event.target.value;
     window.history.replaceState(null, '', url);
     render(event.target.value);
   });
+}
+
+/* بيقول آخر مرة التقرير الأسبوعي اتبعت فيها لولي الأمر. */
+function paintSent(weekKey) {
+  const host = byId('wa-sent');
+
+  if (!host) {
+    return;
+  }
+
+  const at = weeklySentAt(data, student.id, weekKey);
+
+  if (!at) {
+    host.hidden = true;
+    host.textContent = '';
+    return;
+  }
+
+  const when = new Date(at);
+  const label = when.getDate() + '/' + (when.getMonth() + 1) + ' · ' +
+    String(when.getHours()).padStart(2, '0') + ':' + String(when.getMinutes()).padStart(2, '0');
+
+  host.hidden = false;
+  host.textContent = 'اتبعت ' + label;
 }
 
 function start() {
