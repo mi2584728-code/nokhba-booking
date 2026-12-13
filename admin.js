@@ -79,12 +79,14 @@ function renderToday() {
       : '<span class="badge badge-due">' + (booking.paid > 0 ? 'مدفوع جزئي' : 'غير مدفوع') + '</span>';
 
     const reminder = whatsappLink(student.phone, reminderMessage(data, booking));
+    const reminded = reminderSentToday(data, student.id, 'reminder');
 
     return '<div class="row">' +
       '<div class="avatar">' + student.name.trim().charAt(0) + '</div>' +
       '<div class="row-main"><b>' + student.name + '</b><small>' + session.subject + ' · ' + booking.ref + '</small></div>' +
       '<div class="row-side">' + badge +
-      '<a class="wa-btn" href="' + reminder + '" target="_blank" rel="noopener">تذكير</a>' +
+      (reminded ? '<span class="badge badge-ok">اتذكر</span>' : '') +
+      '<a class="wa-btn" href="' + reminder + '" target="_blank" rel="noopener" data-remind="' + student.id + '">تذكير</a>' +
       '</div>' +
       '</div>';
   }).join('');
@@ -94,6 +96,23 @@ function renderToday() {
     return '<div class="row">' +
       '<div class="row-main"><b>' + sessionLabel(session) + '</b><small>' + session.teacher + ' · ' + session.time + '</small>' + capacityBar(session) + '</div>' +
       '<div class="row-side"><span class="badge ' + (left === 0 ? 'badge-due' : 'badge-ok') + '">' + (left === 0 ? 'مكتمل' : left + ' متاح') + '</span></div>' +
+      '</div>';
+  }).join('');
+
+  const debtors = data.students.filter(function (student) {
+    return !student.archived && studentBalance(data, student.id).due > 0;
+  }).slice(0, 8);
+
+  const paymentRows = debtors.map(function (student) {
+    const due = studentBalance(data, student.id).due;
+    const sent = reminderSentToday(data, student.id, 'payment');
+
+    return '<div class="row">' +
+      '<div class="row-main"><b>' + student.name + '</b><small>متبقي ' + money(due) + '</small></div>' +
+      '<div class="row-side">' +
+      (sent ? '<span class="badge badge-ok">اتذكر</span>' : '<span class="badge badge-due">لسه</span>') +
+      '<button class="wa-btn" type="button" data-pay-remind="' + student.id + '">تذكير بالدفع</button>' +
+      '</div>' +
       '</div>';
   }).join('');
 
@@ -133,6 +152,10 @@ function renderToday() {
       ? '<div class="block-title">غياب النهاردة <small>' + absences.length + ' طالب · بلّغ ولي الأمر في نفس اليوم</small></div>' +
         '<div class="panel">' + absenceRows + '</div>'
       : '') +
+    (debtors.length
+      ? '<div class="block-title">تذكير الدفع <small>' + debtors.length + ' طالب عليهم متبقي</small></div>' +
+        '<div class="panel">' + paymentRows + '</div>'
+      : '') +
     (todaySessions.length
       ? '<div class="block-title">حصص النهاردة <small>' + formatDay(weekday) + '</small></div><div class="panel">' + sessionRows + '</div>'
       : '') +
@@ -148,6 +171,29 @@ function renderToday() {
     stalledSection() +
     reportsSection() +
     settingsSection();
+
+  byId('view-today').querySelectorAll('[data-remind]').forEach(function (link) {
+    link.addEventListener('click', function () {
+      logReminder(data, link.dataset.remind, 'reminder');
+    });
+  });
+
+  byId('view-today').querySelectorAll('[data-pay-remind]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      guardButton(button, function () {
+        const student = findStudent(data, button.dataset.payRemind);
+
+        if (!student) {
+          return;
+        }
+
+        window.open(whatsappLink(student.phone, paymentReminderMessage(data, student)), '_blank');
+        logReminder(data, student.id, 'payment');
+        renderToday();
+        showToast('اتفتحت رسالة تذكير الدفع واتسجلت');
+      });
+    });
+  });
 
   byId('view-today').querySelectorAll('[data-absence-alert]').forEach(function (button) {
     button.addEventListener('click', function () {
