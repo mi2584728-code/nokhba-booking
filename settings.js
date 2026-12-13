@@ -112,6 +112,8 @@ function save() {
 
     if (!item) return;
 
+    const before = item[field];
+
     if (field === 'name') {
       const value = input.value.trim();
 
@@ -132,6 +134,11 @@ function save() {
       item[field] = field === 'sessions' || field === 'validDays'
         ? Math.max(1, Math.round(value))
         : Math.round(value);
+
+      if (field === 'price' || field === 'sessions') {
+        const label = field === 'price' ? 'السعر' : 'عدد الحصص';
+        logPriceChange(data, 'package', item.name + ' — ' + label, before, item[field]);
+      }
     }
   });
 
