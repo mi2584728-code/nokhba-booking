@@ -59,9 +59,30 @@ function renderToday() {
   const weekday = new Date().getDay();
   const todaySessions = data.sessions.filter(function (session) { return session.day === weekday; });
 
+  /* مؤشرات النهاردة: إشغال المقاعد، نسبة الغياب، ونسبة التحصيل. */
+  let seatsBooked = 0;
+  let seatsTotal = 0;
+
+  todaySessions.forEach(function (session) {
+    seatsBooked = seatsBooked + bookingsOfSession(data, session.id).length;
+    seatsTotal = seatsTotal + (Number(session.capacity) || 0);
+  });
+
+  const occupancy = seatsTotal ? Math.round((seatsBooked / seatsTotal) * 100) : null;
+
+  const markedToday = todays.filter(function (booking) {
+    return booking.attended === true || booking.attended === false;
+  });
+  const absentToday = markedToday.filter(function (booking) { return booking.attended === false; }).length;
+  const absenceRate = markedToday.length ? Math.round((absentToday / markedToday.length) * 100) : null;
+  const collectionRate = summary.charged ? Math.round((summary.paid / summary.charged) * 100) : null;
+
   const stats = [
     { label: 'حجوزات النهاردة', value: todays.length, tone: 'is-brand' },
     { label: 'محصل النهاردة', value: money(collectedToday) },
+    { label: 'إشغال المقاعد', value: occupancy === null ? '—' : occupancy + '%' },
+    { label: 'غياب النهاردة', value: absenceRate === null ? '—' : absenceRate + '%' },
+    { label: 'نسبة التحصيل', value: collectionRate === null ? '—' : collectionRate + '%' },
     { label: 'طلاب مسجلين', value: data.students.length },
     { label: 'متأخرات على الطلاب', value: money(summary.due) }
   ];
