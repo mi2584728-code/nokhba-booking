@@ -1944,6 +1944,65 @@ function atRiskStudents(data) {
   });
 }
 
+/* ---------- الدخول والأدوار (ديمو) ----------
+   كل الحسابات دي ديمو وباسورداتها مكتوبة، والبيانات كلها على الجهاز نفسه.
+   الدور بيتحفظ في المتصفح عشان الشاشات تعرف تعرض إيه. */
+
+const DEMO_ROLES = {
+  manager: {
+    label: 'مدير',
+    email: 'manager@nokhba.demo',
+    password: 'demo-manager',
+    home: 'admin.html',
+    sees: 'كل حاجة: الطلبة، الحصص، المدفوعات، التقارير، والإعدادات.'
+  },
+  reception: {
+    label: 'استقبال',
+    email: 'reception@nokhba.demo',
+    password: 'demo-reception',
+    home: 'board.html',
+    sees: 'حضور النهاردة، الحجز السريع، وقائمة الطلبة — من غير تقارير الفلوس.'
+  },
+  teacher: {
+    label: 'مدرس',
+    email: 'teacher@nokhba.demo',
+    password: 'demo-teacher',
+    home: 'teacher.html',
+    sees: 'حصصه هو بس، طلبته، ودرجات الكويز.'
+  }
+};
+
+const SESSION_KEY = 'nokhba.session';
+
+function currentSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function signIn(roleKey) {
+  const role = DEMO_ROLES[roleKey];
+
+  if (!role) return null;
+
+  const session = {
+    role: roleKey,
+    label: role.label,
+    email: role.email,
+    at: new Date().toISOString()
+  };
+
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  return session;
+}
+
+function signOut() {
+  localStorage.removeItem(SESSION_KEY);
+}
+
 /* ---------- التأخير وسجل تعديلات الحضور ---------- */
 
 function lateGraceMinutes(data) {
