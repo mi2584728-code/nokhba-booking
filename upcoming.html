@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>الالتزامات القادمة | مركز النخبة التعليمي</title>
+  <meta name="theme-color" content="#0f4c46" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f4c46'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Tahoma' fill='white' text-anchor='middle'%3E%D9%86%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="report.css?v=73" />
+  <style>
+    .up-wrap { max-width: 900px; margin: 0 auto 24px; padding: 0 12px; }
+    .up-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .up-top h1 { font-size: 18px; margin: 0; color: #0f4c46; }
+    .up-top small { display: block; font-size: 12px; color: #64778a; font-weight: 500; }
+    .up-sum { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); margin-bottom: 14px; }
+    .up-sum div { background: #fff; border: 1px solid #e3e9ee; border-radius: 14px; padding: 10px; }
+    .up-sum b { display: block; font-size: 17px; color: #0f4c46; }
+    .up-sum small { display: block; font-size: 11px; color: #64778a; }
+    .up-day { font-size: 13px; font-weight: 700; color: #0f4c46; margin: 14px 0 8px; }
+    .up-card { background: #fff; border: 1px solid #e3e9ee; border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+    .up-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .up-head b { font-size: 14px; }
+    .up-head small { display: block; font-size: 11.5px; color: #64778a; }
+    .up-nums { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 12.5px; color: #33475b; }
+    .up-nums span b { color: #0f4c46; }
+    .up-empty { background: #fff; border: 1px dashed #cfdbe3; border-radius: 16px; padding: 18px; text-align: center; color: #64778a; font-size: 13.5px; }
+  </style>
+</head>
+<body>
+  <div class="up-wrap">
+    <div class="up-top">
+      <div>
+        <h1>الالتزامات القادمة</h1>
+        <small id="up-range"></small>
+      </div>
+      <button class="small-btn" id="up-print" type="button">طباعة</button>
+    </div>
+    <div class="up-sum" id="up-sum"></div>
+    <div id="up-body"></div>
+    <p class="login-note">المتوقع = سعر الحصة × عدد الحجوزات غير الملغاة، والمحصّل = اللي اتدفع منها، والباقي = الفرق. الأرقام من البيانات المحفوظة على الجهاز ده (نسخة تجريبية).</p>
+  </div>
+
+  <script src="store.js?v=50"></script>
+  <script src="upcoming.js?v=1"></script>
+</body>
+</html>
