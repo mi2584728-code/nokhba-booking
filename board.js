@@ -56,7 +56,7 @@ function studentRow(booking) {
 
   return '<div class="b-student">' +
     '<div><b>' + (student ? student.name : 'طالب') + '</b>' +
-    '<small>' + booking.ref + (present ? ' · حاضر' : absent ? ' · غايب' : ' · لسه') + '</small></div>' +
+    '<small>' + booking.ref + (present ? ' · حاضر' + (booking.arrivedAt ? ' ' + booking.arrivedAt : '') : absent ? ' · غايب' : ' · لسه') + '</small></div>' +
     '<div class="b-acts">' +
     '<button class="b-btn' + (present ? ' on-ok' : '') + '" type="button" data-mark="' + booking.id + '" data-value="1">حاضر</button>' +
     '<button class="b-btn' + (absent ? ' on-bad' : '') + '" type="button" data-mark="' + booking.id + '" data-value="0">غايب</button>' +
