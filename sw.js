@@ -3,7 +3,7 @@
    immediately. Files are served from the cache and refreshed in the
    background. Bump CACHE_NAME with every deploy. */
 
-const CACHE_NAME = 'nokhba-v38';
+const CACHE_NAME = 'nokhba-v39';
 
 const SHELL = [
   'index.html',
@@ -35,6 +35,7 @@ const SHELL = [
   'pricing.html',
   'balances.html',
   'late.html',
+  'login.html',
   'messages.html',
   'weekly.html',
   'receipt.html',
@@ -83,6 +84,8 @@ const SHELL = [
   'pricing.js',
   'balances.js',
   'late.js',
+  'login.js',
+  'session-ui.js',
   'i18n.js',
   'csv.js',
   'theme.js',
