@@ -980,12 +980,19 @@ function renderAttendance() {
         ? '<span class="badge badge-due">غايب</span>'
         : '<span class="badge badge-neutral">لم يُسجل</span>';
 
+    const homework = booking.homework === true
+      ? '<span class="badge badge-ok">واجب ✓</span>'
+      : booking.homework === false
+        ? '<span class="badge badge-due">واجب ✗</span>'
+        : '';
+
     return '<div class="row">' +
       '<div class="avatar">' + student.name.trim().charAt(0) + '</div>' +
-      '<div class="row-main"><b>' + student.name + '</b><small>' + student.phone + ' · ' + state + '</small></div>' +
+      '<div class="row-main"><b>' + student.name + '</b><small>' + student.phone + ' · ' + state + ' ' + homework + '</small></div>' +
       '<div class="attend-actions">' +
       '<button class="small-btn ' + (booking.attended === true ? 'is-active' : '') + '" type="button" data-present="' + booking.id + '">حاضر</button>' +
       '<button class="small-btn ' + (booking.attended === false ? 'is-absent' : '') + '" type="button" data-absent="' + booking.id + '">غايب</button>' +
+      '<button class="small-btn" type="button" data-homework="' + booking.id + '">واجب</button>' +
       '</div>' +
       '</div>';
   }).join('');
@@ -1094,6 +1101,19 @@ function renderAttendance() {
       setAttendance(data, button.dataset.present, true);
       renderAttendance();
       showToast('تم تسجيل الحضور');
+    });
+  });
+
+  byId('view-attendance').querySelectorAll('[data-homework]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const booking = data.bookings.find(function (item) { return item.id === button.dataset.homework; });
+      const next = booking && booking.homework === true ? false : booking && booking.homework === false ? null : true;
+
+      guardButton(button, function () {
+        setHomework(data, button.dataset.homework, next);
+        renderAttendance();
+        showToast(next === true ? 'اتسجل إن الواجب اتسلّم' : next === false ? 'اتسجل واجب ناقص' : 'اتشال تسجيل الواجب');
+      });
     });
   });
 
