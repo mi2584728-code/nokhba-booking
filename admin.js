@@ -2571,7 +2571,8 @@ function messagesSection(student) {
     { key: 'welcome', label: 'ترحيب', text: welcomeMessage(data, student) },
     { key: 'dues', label: 'متأخرات', text: duesMessage(data, student) },
     { key: 'reminder', label: 'تذكير حصة', text: last ? reminderMessage(data, last) : reminderMessage(data, { studentId: student.id, sessionId: data.sessions[0].id, ref: '' }) },
-    { key: 'absence', label: 'غياب', text: last && last.attended === false ? absenceMessage(data, last) : '' }
+    { key: 'absence', label: 'غياب', text: last && last.attended === false ? absenceMessage(data, last) : '' },
+    { key: 'weekly', label: 'متابعة أسبوعية', text: typeof weeklyParentMessage === 'function' ? weeklyParentMessage(data, student.id) : '' }
   ];
 
   return '<div class="block-title">رسائل جاهزة <small>بتفتح واتساب والرسالة مكتوبة</small></div>' +
