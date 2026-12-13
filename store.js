@@ -1890,6 +1890,30 @@ function recentReceipts(data, limit) {
     .slice(0, limit || 10);
 }
 
+/* تسجيل دفعة على حساب الطالب: بتتوزع على أقدم الحصص اللي عليها متبقي،
+   وترجّع المبلغ اللي اتسدد فعلاً (ممكن يكون أقل من المطلوب لو مفيش متبقي). */
+function applyPayment(data, studentId, amount) {
+  let remaining = Math.max(0, Math.round(Number(amount) || 0));
+  let applied = 0;
+
+  bookingsOfStudent(data, studentId).slice().forEach(function (booking) {
+    if (remaining <= 0) return;
+
+    const price = bookingPrice(data, booking);
+    const short = Math.max(price - (Number(booking.paid) || 0), 0);
+
+    if (short <= 0) return;
+
+    const take = Math.min(short, remaining);
+
+    booking.paid = (Number(booking.paid) || 0) + take;
+    remaining -= take;
+    applied += take;
+  });
+
+  return applied;
+}
+
 /* إلغاء دفعة بإيصالها: الفلوس بتترجع من أحدث الحصص (عكس ما اتحصّلت)،
    والإيصال بيفضل موجود وعليه السبب، فمفيش تعديل مباشر على الأرقام. */
 function voidReceipt(data, receiptNo, reason) {
