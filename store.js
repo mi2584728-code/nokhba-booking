@@ -1753,6 +1753,61 @@ function addReceipt(data, receipt) {
   return row;
 }
 
+/* آخر الإيصالات في السنتر، الأحدث الأول. */
+function recentReceipts(data, limit) {
+  return (data.receipts || []).slice()
+    .sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; })
+    .slice(0, limit || 10);
+}
+
+/* إلغاء دفعة بإيصالها: الفلوس بتترجع من أحدث الحصص (عكس ما اتحصّلت)،
+   والإيصال بيفضل موجود وعليه السبب، فمفيش تعديل مباشر على الأرقام. */
+function voidReceipt(data, receiptNo, reason) {
+  const receipt = findReceipt(data, receiptNo);
+
+  if (!receipt) {
+    return { error: 'مفيش إيصال بالرقم ده' };
+  }
+
+  if (receipt.void) {
+    return { error: 'الإيصال ده ملغي بالفعل' };
+  }
+
+  const clean = String(reason || '').trim();
+
+  if (clean.length < 4) {
+    return { error: 'اكتب سبب الإلغاء (٤ حروف على الأقل)' };
+  }
+
+  let remaining = receipt.amount;
+  let taken = 0;
+
+  bookingsOfStudent(data, receipt.studentId).slice().reverse().forEach(function (booking) {
+    if (remaining <= 0) {
+      return;
+    }
+
+    const take = Math.min(booking.paid, remaining);
+
+    if (take <= 0) {
+      return;
+    }
+
+    booking.paid = booking.paid - take;
+    remaining = remaining - take;
+    taken = taken + take;
+  });
+
+  receipt.void = { at: new Date().toISOString(), reason: clean, amount: taken };
+  saveStore(data);
+
+  const student = findStudent(data, receipt.studentId);
+  logAction(data, 'payment', 'إلغاء دفعة ' + taken + ' ج.م — ' + (student ? student.name : 'طالب') +
+    ' · السبب: ' + clean);
+
+  return { receipt: receipt, amount: taken };
+}
+
 function receiptsOfStudent(data, studentId) {
   return (data.receipts || [])
     .filter(function (receipt) { return receipt.studentId === studentId; })
