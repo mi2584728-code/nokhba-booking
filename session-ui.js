@@ -21,9 +21,28 @@
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', chip);
-  } else {
+  function activity() {
+    if (typeof markActivity === 'function' && typeof currentSession === 'function' && currentSession()) {
+      markActivity();
+    }
+  }
+
+  function guard() {
+    if (typeof enforceIdle === 'function' && enforceIdle(loadStore())) {
+      return;
+    }
+
+    activity();
     chip();
   }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', guard);
+  } else {
+    guard();
+  }
+
+  ['click', 'keydown', 'touchstart'].forEach(function (name) {
+    document.addEventListener(name, activity, { passive: true });
+  });
 })();
